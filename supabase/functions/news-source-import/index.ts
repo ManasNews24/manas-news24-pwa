@@ -8,11 +8,25 @@ function getMeta(html:string,key:string,attr="property"):string{for(const tag of
 function cleanText(html:string):string{return decodeHtml(html.replace(/<!--[\s\S]*?-->/g," ").replace(/<(script|style|noscript|svg|nav|footer|header|aside|form|iframe|button)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/article|\/section)\b[^>]*>/gi,"\n").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim())}
 function extractStructuredArticle(html:string):string{
  const candidates:string[]=[];const seen=new Set<object>();
- const keys=["articleBody","article_body","bodyText","fullText","contentText","description","text"];
- const walk=(v:any,d=0)=>{if(d>12||v==null||typeof v!=="object")return;if(seen.has(v))return;seen.add(v);if(Array.isArray(v)){for(const x of v)walk(x,d+1);return}for(const k of keys){const x=v[k];if(typeof x==="string"&&x.trim().length>180)candidates.push(x)}for(const x of Object.values(v))if(typeof x==="object")walk(x,d+1)};
- for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){const attrs=m[1],raw=m[2].trim();if(!raw||raw.length>1200000)continue;if(!/application\/(?:ld\+json|json)/i.test(attrs)&&!/__NEXT_DATA__|__NUXT__|__APOLLO_STATE__/i.test(attrs)&&!/^[\[{]/.test(raw))continue;try{walk(JSON.parse(raw))}catch{}}
- candidates.sort((a,b)=>b.length-a.length);
- for(const x of candidates){const t=cleanText(x);if(t.length>180&&!/^\s*[\[{]/.test(t)&&!/"(?:_id|slug|status|type)"\s*:/.test(t.slice(0,500)))return t}
+ const keys=["articleBody","article_body","bodyText","fullText","contentText","description","text","content","body","story","storyText","articleText","newsContent","detail","details","paragraphs"];
+ const add=(s:string)=>{const value=s.trim();if(value.length>180&&/[\\u0900-\\u097F]/.test(value)&&!/^\\s*[\\[{]/.test(value)&&!/"(?:_id|slug|status|type)"\\s*:/.test(value.slice(0,500)))candidates.push(value)};
+ const walk=(v:any,d=0)=>{
+  if(d>16||v==null)return;
+  if(typeof v==="string"){
+   if(v.length>180){add(v);const decoded=v.replace(/\\\\u([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/\\\\n/g,"\\n");if(decoded!==v&&decoded.length>180)add(decoded);if((/^\\s*[\\[{]/.test(v)||/\\\\\"(?:articleBody|content|body|text)/i.test(v))&&v.length<1200000){try{walk(JSON.parse(v),d+1)}catch{}}}
+   return;
+  }
+  if(typeof v!=="object"||seen.has(v))return;seen.add(v);
+  if(Array.isArray(v)){for(const x of v)walk(x,d+1);return}
+  for(const [k,x] of Object.entries(v)){if(typeof x==="string"&&keys.includes(k)&&x.trim().length>120)add(x);walk(x,d+1)}
+ };
+ for(const m of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)){
+  const attrs=m[1],raw=m[2].trim();if(!raw||raw.length>1500000)continue;
+  if(!/application\\/(?:ld\\+json|json)/i.test(attrs)&&!/__NEXT_DATA__|__NUXT__|__APOLLO_STATE__/i.test(attrs)&&!/^[\\[{]/.test(raw))continue;
+  try{walk(JSON.parse(raw))}catch{}
+ }
+ candidates.sort((a,b)=>{const score=(s:string)=>s.length+((s.match(/[\\u0900-\\u097F]/g)||[]).length*2)+((s.match(/[।!?]/g)||[]).length*30);return score(b)-score(a)});
+ for(const x of candidates){const t=cleanText(x);if(t.length>180)return t}
  return "";
 }
 function looksLikeJsonPayload(value:string):boolean{const s=value.slice(0,1200);return /^\s*[\[{]/.test(s)||(/"(?:_id|slug|status|type|title_hn)"\s*:/.test(s)&&s.includes("{"))}
