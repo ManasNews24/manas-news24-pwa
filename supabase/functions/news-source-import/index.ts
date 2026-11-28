@@ -9,7 +9,7 @@ function cleanText(html:string):string{return decodeHtml(html.replace(/<!--[\s\S
 function extractStructuredArticle(html:string):string{
  const candidates:string[]=[];const seen=new Set<object>();
  const keys=["articleBody","article_body","bodyText","fullText","contentText","description","text","content","body","story","storyText","articleText","newsContent","detail","details","paragraphs"];
- const add=(s:string)=>{const value=s.trim();if(value.length>180&&/[\\u0900-\\u097F]/.test(value)&&!/^\\s*[\\[{]/.test(value)&&!/"(?:_id|slug|status|type)"\\s*:/.test(value.slice(0,500)))candidates.push(value)};
+ const add=(s:string)=>{const value=s.trim();if(value.length>180&&/[\u0900-\u097F]/.test(value)&&!/^\s*[\[{]/.test(value)&&!/"(?:_id|slug|status|type)"\s*:/.test(value.slice(0,500)))candidates.push(value)};
  const walk=(v:any,d=0)=>{
   if(d>16||v==null)return;
   if(typeof v==="string"){
