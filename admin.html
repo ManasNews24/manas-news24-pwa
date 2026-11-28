@@ -678,6 +678,115 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
 #reviewModal .formactions .btn{min-height:40px}
 @media(max-width:600px){#reviewModal{padding:7px!important}#reviewModal>div{margin:2vh auto!important;padding:12px!important}#reviewModal .formactions{display:grid;grid-template-columns:1fr 1fr}#reviewModal .formactions .btn{min-width:0;font-size:11px;padding:8px 7px}}
 
+
+/* Premium editor workspace: legible Devanagari + consistent modern controls */
+#appView.editor-role{
+ --editor-ink:#14233d;--editor-muted:#52627c;--editor-line:#d9e1ee;
+ --editor-blue:#1b3768;--editor-blue2:#315b9b;--editor-gold:#eabf63;
+ color:var(--editor-ink);font-size:16px;font-weight:650;letter-spacing:.005em;
+}
+#appView.editor-role .sidebar{border:1px solid #31466c;box-shadow:0 12px 30px rgba(13,28,55,.16)}
+#appView.editor-role .navbtn,
+#appView.editor-role .top-actions button,
+#appView.editor-role .btn,
+#appView.editor-role button,
+#appView.editor-role .actions button,
+#appView.editor-role .toolbar button,
+#appView.editor-role .panelhead button,
+#appView.editor-role .page-home-btn{
+ font-size:15px;font-weight:850;letter-spacing:.005em;line-height:1.35;
+ border-radius:12px;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+#appView.editor-role .navbtn{min-height:46px;padding:11px 13px}
+#appView.editor-role .navbtn.active{background:linear-gradient(120deg,#294879,#1b3158);box-shadow:inset 3px 0 var(--editor-gold),0 5px 14px #07152b44}
+#appView.editor-role .btn,
+#appView.editor-role .actions button,
+#appView.editor-role .toolbar button,
+#appView.editor-role .panelhead button{
+ border:1px solid #d3ddec;background:linear-gradient(145deg,#fff,#edf2f9);color:#1b3156;
+ box-shadow:0 4px 11px rgba(21,43,78,.09);min-height:46px;padding:11px 16px;
+}
+#appView.editor-role .btn.primary,
+#appView.editor-role .btn.gold,
+#appView.editor-role #rolePrimaryAction{
+ color:#fff;border:1px solid #284879;
+ background:linear-gradient(125deg,#142b52 0%,#315b94 58%,#416da5 100%);
+ box-shadow:0 7px 17px rgba(28,62,111,.24),inset 0 1px 0 #ffffff30;
+}
+#appView.editor-role .btn.gold{background:linear-gradient(125deg,#b87a20,#edbd5d);color:#18233a;border-color:#d7a54b}
+#appView.editor-role button:hover:not(:disabled),
+#appView.editor-role .btn:hover,
+#appView.editor-role .navbtn:hover{
+ filter:brightness(1.035);transform:translateY(-1px);
+ box-shadow:0 7px 17px rgba(21,43,78,.15);
+}
+#appView.editor-role button:active:not(:disabled),
+#appView.editor-role .btn:active{transform:translateY(0) scale(.985)}
+#appView.editor-role button:focus-visible,
+#appView.editor-role input:focus-visible,
+#appView.editor-role textarea:focus-visible,
+#appView.editor-role select:focus-visible{
+ outline:3px solid #7ca7ec;outline-offset:2px;
+}
+#appView.editor-role button:disabled{filter:grayscale(.15);opacity:.62;box-shadow:none}
+#appView.editor-role .dashboard-hero h2,
+#appView.editor-role .welcome h2,
+#appView.editor-role .page h2{font-size:clamp(23px,2.4vw,30px);font-weight:900;line-height:1.35;letter-spacing:0}
+#appView.editor-role .dashboard-subheading,
+#appView.editor-role .dashboard-hero p,
+#appView.editor-role .page p,
+#appView.editor-role .page label,
+#appView.editor-role .page th,
+#appView.editor-role .page td,
+#appView.editor-role .page .small,
+#appView.editor-role .page .muted,
+#appView.editor-role .page .notice,
+#appView.editor-role .page .empty,
+#appView.editor-role .page .stat,
+#appView.editor-role .page .status{
+ font-size:15px;font-weight:650;line-height:1.7;letter-spacing:.005em;
+}
+#appView.editor-role .page .field label,
+#appView.editor-role .page th,
+#appView.editor-role .page strong,
+#appView.editor-role .page .panelhead h3{font-weight:850}
+#appView.editor-role .page input,
+#appView.editor-role .page select,
+#appView.editor-role .page textarea{
+ font-size:16px!important;font-weight:650;line-height:1.75;color:#172641;
+ border:1.5px solid #cbd6e6;border-radius:11px;padding:12px 14px;
+}
+#appView.editor-role .page textarea{min-height:130px}
+#appView.editor-role .page .panel{border-color:#e0e6f0;box-shadow:0 7px 22px rgba(24,43,75,.07)}
+#appView.editor-role .page .stat strong{font-size:27px;font-weight:900}
+#appView.editor-role .page .status{font-weight:850}
+#appView.editor-role .dashboard-quickcard{border:1px solid #dbe3ef;border-radius:15px;box-shadow:0 5px 16px #1b376812}
+#appView.editor-role .dashboard-quickcard strong{font-size:16px;font-weight:900}
+#appView.editor-role .dashboard-quickcard small{font-size:13px;font-weight:700;line-height:1.55}
+@media(max-width:600px){
+ #appView.editor-role{font-size:15px}
+ #appView.editor-role .navbtn,
+ #appView.editor-role .top-actions button,
+ #appView.editor-role .btn,
+ #appView.editor-role button,
+ #appView.editor-role .actions button,
+ #appView.editor-role .toolbar button,
+ #appView.editor-role .panelhead button{font-size:14px;font-weight:850;min-height:46px}
+ #appView.editor-role .page p,
+ #appView.editor-role .page label,
+ #appView.editor-role .page th,
+ #appView.editor-role .page td,
+ #appView.editor-role .page .small,
+ #appView.editor-role .page .muted,
+ #appView.editor-role .page .notice,
+ #appView.editor-role .page .empty{font-size:14px;line-height:1.7}
+ #appView.editor-role .page input,
+ #appView.editor-role .page select,
+ #appView.editor-role .page textarea{font-size:16px!important;font-weight:650}
+ #appView.editor-role .dashboard-quickcard strong{font-size:15px}
+ #appView.editor-role .dashboard-quickcard small{font-size:12px}
+}
+
 </style>
 </head>
 <body>
