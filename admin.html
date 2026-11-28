@@ -1330,7 +1330,7 @@ async function runAiEditor(mode){
   const missing=(aiDraftResult.missing_facts||[]).map(x=>'• '+x).join('\n');
   const cautions=(aiDraftResult.cautions||[]).map(x=>'• '+x).join('\n');
   const audit=(aiDraftResult.fact_audit||[]).map(x=>'✓ '+x).join('\n');
-  $('aiResult').textContent=(audit?'तथ्य-कवरेज जाँच:\n'+audit+'\n\n':'')+(missing?'पुष्टि करें:\n'+missing+'\n\n':'')+(cautions?'सावधानी:\n'+cautions:'');
+  $('aiResult').textContent=(audit?'AI की तथ्य-समीक्षा सूची:\n'+audit+'\n\n':'')+(missing?'पुष्टि करें:\n'+missing+'\n\n':'')+(cautions?'सावधानी:\n'+cautions:'');
   $('aiResult').classList.toggle('hidden',!audit&&!missing&&!cautions);
   $('title').value=aiDraftResult.title||$('title').value||'';$('summary').value=aiDraftResult.summary||'';$('body').value=aiDraftResult.body;$('rawFacts').value=aiDraftResult.body;updateWordCounts();
   $('generatedTitleWrap').classList.remove('hidden');$('generatedSummaryWrap').classList.add('hidden');$('rawInputPanel').classList.remove('hidden');
