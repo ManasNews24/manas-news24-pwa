@@ -50,7 +50,7 @@ Deno.serve(async(req:Request)=>{
  if(!response||!response.ok)return reply(502,{error:"स्रोत वेबसाइट से खबर नहीं मिली ("+(response?.status||"network")+")."});if(!(response.headers.get("content-type")||"").includes("text/html"))return reply(415,{error:"यह लिंक HTML समाचार पेज नहीं है।"});
  const declared=Number(response.headers.get("content-length")||0);if(declared>1500000)return reply(413,{error:"स्रोत पेज बहुत बड़ा है।"});const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>1500000)return reply(413,{error:"स्रोत पेज 1.5 MB से बड़ा है।"});
  const html=new TextDecoder("utf-8").decode(bytes);const title=decodeHtml(getMeta(html,"og:title")||getMeta(html,"twitter:title","name")||html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"").replace(/<[^>]+>/g," ").trim().slice(0,240);const description=decodeHtml(getMeta(html,"og:description")||getMeta(html,"description","name")||"").slice(0,600);
- const article=html.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i)?.[1]||html.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i)?.[1]||html;let extracted=cleanText(article);if(extracted.length<250||looksLikeJsonPayload(extracted)){const structured=extractStructuredArticle(html);if(structured.length>extracted.length)extracted=structured}if(looksLikeJsonPayload(extracted))extracted="";let text=(extracted.length>=250?extracted:cleanText(html)).slice(0,9000);
+ const article=html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1]||html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1]||html;let extracted=cleanText(article);if(extracted.length<250||looksLikeJsonPayload(extracted)){const structured=extractStructuredArticle(html);if(structured.length>extracted.length)extracted=structured}if(looksLikeJsonPayload(extracted))extracted="";let text=(extracted.length>=250?extracted:cleanText(html)).slice(0,9000);
 // Publisher anti-bot pages often return a tiny HTML shell. Retry through a fixed text-reader proxy,
 // but only after the original URL has passed the strict publisher-domain allowlist above.
 if(text.length<120||looksLikeJsonPayload(text)){
@@ -60,7 +60,7 @@ if(text.length<120||looksLikeJsonPayload(text)){
   let readerResponse:Response;
   try{readerResponse=await fetch(readerUrl,{signal:controller.signal,headers:{"Accept":"text/plain","X-Return-Format":"text","User-Agent":"ManasNews24Editorial/1.0"}})}finally{clearTimeout(timer)}
   if(readerResponse.ok){
-   const readerText=(await readerResponse.text()).replace(/^Title:\\s*[^\\n]*\\n+/i,"").replace(/^URL Source:\\s*[^\\n]*\\n+/i,"").replace(/^Markdown Content:\\s*/i,"").trim();
+   const readerText=(await readerResponse.text()).replace(/^Title:\s*[^\n]*\n+/i,"").replace(/^URL Source:\s*[^\n]*\n+/i,"").replace(/^Markdown Content:\s*/i,"").trim();
    if(readerText.length>180&&!looksLikeJsonPayload(readerText))text=readerText.slice(0,9000);
   }else console.warn("Reader fallback status:",readerResponse.status);
  }catch(error){console.warn("Reader fallback failed:",error instanceof Error?error.message:String(error))}
