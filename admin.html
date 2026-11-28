@@ -1385,14 +1385,15 @@ async function importSourceArticle(){
   const response=await fetch(SUPABASE_URL+'/functions/v1/news-source-import',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({url:parsed.href})});
   const data=await response.json().catch(()=>({error:'स्रोत सेवा से उत्तर नहीं मिला।'}));if(!response.ok)throw new Error(data.error||'स्रोत पेज नहीं पढ़ा जा सका।');
   sourceImportMeta=data;$('rawFacts').value=data.source_text;// बाहरी स्रोत का शीर्षक सीधे हेडलाइन में न डालें; AI स्वतंत्र शीर्षक बनाएगा।
-  $('sourceNote').value='आंतरिक स्रोत रिकॉर्ड (प्रकाशित न करें): '+(data.source_name||data.source_domain)+' | '+data.source_url;
+  $('sourceNote').value='INTERNAL EDITORIAL METADATA ONLY | स्रोत: '+(data.source_name||data.source_domain)+' | URL: '+data.source_url+' | प्राप्त पाठ: '+(data.source_text_length||data.source_text?.length||0)+' अक्षर | अनुच्छेद: '+(data.source_paragraphs||0)+' | निष्कर्षण: '+(data.extraction_method||'unknown');
   reporterRawBackup=data.source_text;reporterGeneratedText='';reporterShowingRaw=false;reporterAiReady=false;$('rawToggleBtn').classList.add('hidden');updateWordCounts();
-  $('sourceImportStatus').textContent='स्रोत सामग्री प्राप्त हुई। अब AI इसे स्वतंत्र भाषा और संरचना में समाचार के रूप में तैयार कर रहा है… स्रोत: '+(data.source_name||data.source_domain);
+  $('sourceImportStatus').textContent='स्रोत सामग्री प्राप्त: '+(data.source_text_length||data.source_text?.length||0)+' अक्षर, '+(data.source_paragraphs||0)+' अनुच्छेद। निष्कर्षण: '+(data.extraction_method||'वेब लेख')+'. '+(data.quality_warning||'अब AI इसे स्वतंत्र भाषा और संरचना में तैयार कर रहा है…')+' स्रोत: '+(data.source_name||data.source_domain);
   $('aiStatus').textContent='स्रोत से तथ्य मिल गए हैं। अब AI मौलिक मानस न्यूज-24 खबर तैयार कर रहा है…';
   button.textContent='AI खबर तैयार हो रही है…';
-  const aiReady=await runAiEditor('draft');
-  if(aiReady){$('sourceImportStatus').textContent='AI खबर सफलतापूर्वक तैयार हो गई। तथ्य-जाँच और संपादकीय समीक्षा करें। स्रोत रिकॉर्ड सुरक्षित है।';}
-  else{$('sourceImportStatus').textContent='स्रोत से तथ्य प्राप्त हो गए, लेकिन AI खबर तैयार नहीं कर सका। नीचे दिख रही AI त्रुटि सुधारकर दोबारा प्रयास करें।';}
+  const aiReady=data.quality_warning?false:await runAiEditor('draft');
+  if(aiReady){$('sourceImportStatus').textContent='AI खबर तैयार है। स्रोत से '+(data.source_text_length||data.source_text?.length||0)+' अक्षर प्राप्त हुए। मूल लेख से नाम, संख्या, बयान और घटनाक्रम मिलाकर संपादकीय समीक्षा करें।';}
+  else if(data.quality_warning){$('sourceImportStatus').textContent='AI ड्राफ्ट रोका गया: '+data.quality_warning+' मूल खबर का पूरा पाठ विवरण बॉक्स में पेस्ट करें; अधूरी सामग्री से खबर तैयार नहीं की जाएगी.';}
+  else{$('sourceImportStatus').textContent='स्रोत से तथ्य प्राप्त हुए, लेकिन AI खबर तैयार नहीं कर सका। नीचे दिख रही AI त्रुटि सुधारकर दोबारा प्रयास करें।';}
  }catch(error){$('sourceImportStatus').textContent='लिंक आयात नहीं हुआ: '+error.message;toast(error.message)}
  finally{button.disabled=false;button.textContent='लिंक से तथ्य प्राप्त करें'}
 }
