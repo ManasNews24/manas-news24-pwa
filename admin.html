@@ -1254,6 +1254,50 @@ $('approveAndOpenBlogger').onclick=()=>finishEditorialReview('approved',true);
 $('requestChanges').onclick=()=>finishEditorialReview('changes_requested');
 async function loadMedia(){const {data,error}=await supabase.from('media_assets').select('*').order('created_at',{ascending:false}).limit(80);if(error){$('mediaList').innerHTML='<div class="empty">मीडिया लोड नहीं हुआ: '+esc(error.message)+'</div>';return}$('mediaList').innerHTML=data.length?'<div class="tablewrap"><table><thead><tr><th>फोटो</th><th>विवरण</th><th>तिथि</th><th>कार्य</th></tr></thead><tbody>'+data.map(m=>'<tr><td>'+(m.media_type==='video'?'<video src="'+esc(m.public_url||'')+'" controls muted style="width:90px;height:58px;object-fit:cover;border-radius:7px"></video>':'<img src="'+esc(m.public_url||'')+'" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:7px">')+'</td><td><strong>'+esc(m.alt_text||'बिना विवरण')+'</strong><div class="small muted">'+esc(m.caption||'')+'</div></td><td>'+new Date(m.created_at).toLocaleDateString('hi-IN')+'</td><td><div class="actions"><button data-copy="'+esc(m.public_url||'')+'">URL कॉपी</button></div></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">अभी कोई फोटो अपलोड नहीं है।</div>';$('mediaList').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{await navigator.clipboard.writeText(b.dataset.copy);toast('फोटो URL कॉपी हो गया।')})}
 $('reloadMedia').onclick=loadMedia;$('uploadMedia').onclick=async()=>{const f=$('mediaFile').files[0];if(!f){toast('पहले फोटो चुनें।');return}if(!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(f.type)||f.size>50*1024*1024){toast('केवल JPG, PNG, WebP, MP4, WebM और अधिकतम 50 MB फाइल।');return}const path=currentUser.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error}=await supabase.storage.from('news-media').upload(path,f,{contentType:f.type,upsert:false});if(error){toast('अपलोड विफल: '+error.message);return}const {data}=supabase.storage.from('news-media').getPublicUrl(path);const meta=await supabase.from('media_assets').insert({uploaded_by:currentUser.id,object_path:path,public_url:data.publicUrl,media_type:f.type.startsWith('video/')?'video':'image',alt_text:$('altText').value.trim(),caption:$('caption').value.trim()});if(meta.error){toast('फोटो अपलोड हुआ, विवरण सेव नहीं हुआ: '+meta.error.message);return}$('mediaFile').value='';$('altText').value='';$('caption').value='';toast(f.type.startsWith('video/')?'वीडियो सफलतापूर्वक अपलोड हो गया।':'फोटो सफलतापूर्वक अपलोड हो गया।');loadMedia()};
+
+async function teamAdminAction(payload){
+ const {data:{session}}=await supabase.auth.getSession();
+ if(!session)throw new Error('लॉगिन सत्र समाप्त है। दोबारा लॉगिन करें।');
+ const response=await fetch(SUPABASE_URL+'/functions/v1/team-admin',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_PUBLISHABLE_KEY},
+  body:JSON.stringify(payload)
+ });
+ const result=await response.json().catch(()=>({error:'सर्वर से सही उत्तर नहीं मिला।'}));
+ if(!response.ok)throw new Error(result.error||'टीम प्रबंधन अनुरोध विफल।');
+ return result;
+}
+async function loadTeam(){
+ const box=$('teamList');
+ if(role!=='admin'){box.innerHTML='<div class="empty">टीम प्रबंधन केवल एडमिन के लिए उपलब्ध है।</div>';return}
+ box.innerHTML='<div class="empty">टीम विवरण लोड हो रहा है…</div>';
+ const {data,error}=await supabase.from('user_profiles')
+  .select('id,display_name,role,is_active,created_at,phone_e164,login_identifier,dateline,access_requested_at')
+  .order('created_at',{ascending:false});
+ if(error){box.innerHTML='<div class="empty">टीम विवरण नहीं मिला: '+esc(error.message)+'</div>';return}
+ const rows=data||[],pending=rows.filter(x=>x.is_active===false),requested=pending.filter(x=>x.access_requested_at);
+ box.innerHTML='<div class="notice">कुल खाते: '+rows.length+' | सक्रिय: '+rows.filter(x=>x.is_active).length+' | अनुमति लंबित: '+pending.length+' | अनुरोध प्राप्त: '+requested.length+'</div>'+
+ (rows.length?'<div class="tablewrap"><table><thead><tr><th>सदस्य</th><th>भूमिका</th><th>लॉगिन / संपर्क</th><th>स्थिति</th><th>कार्य</th></tr></thead><tbody>'+
+ rows.map(p=>'<tr><td><strong>'+esc(p.display_name||'नाम दर्ज नहीं')+'</strong><div class="small muted">'+esc(p.dateline||'डेटलाइन दर्ज नहीं')+'</div><div class="small muted">जुड़े: '+(p.created_at?new Date(p.created_at).toLocaleDateString('hi-IN'):'—')+'</div></td><td>'+(p.role==='admin'?'<strong>एडमिन</strong>':'<select data-team-role="'+p.id+'" aria-label="भूमिका बदलें"><option value="reporter" '+(p.role==='reporter'?'selected':'')+'>रिपोर्टर</option><option value="editor" '+(p.role==='editor'?'selected':'')+'>संपादक</option></select>')+'</td><td>'+esc(p.login_identifier||p.phone_e164||'—')+'</td><td><span class="status '+(p.is_active?'published':(p.access_requested_at?'submitted':'draft'))+'">'+(p.is_active?'सक्रिय':(p.access_requested_at?'अनुमति अनुरोध प्राप्त':'अनुमति लंबित'))+'</span><div class="small muted">'+(p.access_requested_at?'अनुरोध: '+new Date(p.access_requested_at).toLocaleString('hi-IN'):'')+'</div></td><td>'+(p.role==='admin'?'—':'<div class="actions"><button type="button" data-team-active="'+p.id+'" data-active="'+(p.is_active?'true':'false')+'">'+(p.is_active?'लॉगिन रोकें':'अनुमति दें')+'</button><button type="button" data-team-delete="'+p.id+'">खाता हटाएं</button></div>')+'</td></tr>').join('')+
+ '</tbody></table></div>':'<div class="empty">अभी कोई रिपोर्टर या संपादक पंजीकृत नहीं है। ऊपर दिए फॉर्म से नया सदस्य जोड़ें।</div>');
+ box.querySelectorAll('[data-team-role]').forEach(el=>el.addEventListener('change',async()=>{
+  const next=el.value;if(!confirm('इस सदस्य की भूमिका '+(next==='editor'?'संपादक':'रिपोर्टर')+' करें?')){await loadTeam();return}
+  el.disabled=true;const {error}=await supabase.from('user_profiles').update({role:next}).eq('id',el.dataset.teamRole);
+  if(error){toast('भूमिका नहीं बदली: '+error.message);await loadTeam();return}
+  await supabase.from('audit_logs').insert({actor_id:currentUser.id,event_type:'user_role_changed',entity_type:'user_profile',entity_id:el.dataset.teamRole,details:{role:next}});
+  toast('भूमिका अपडेट हो गई।');await loadTeam();
+ }));
+ box.querySelectorAll('[data-team-active]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const active=btn.dataset.active!=='true';if(!confirm(active?'इस सदस्य को न्यूज़रूम में प्रवेश की अनुमति दें?':'इस सदस्य का लॉगिन रोक दें?'))return;
+  btn.disabled=true;try{await teamAdminAction({action:'set_active',user_id:btn.dataset.teamActive,is_active:active});toast(active?'सदस्य को अनुमति मिल गई।':'सदस्य का लॉगिन रोक दिया गया।');await loadTeam()}catch(e){toast(e.message);btn.disabled=false}
+ }));
+ box.querySelectorAll('[data-team-delete]').forEach(btn=>btn.addEventListener('click',async()=>{
+  if(!confirm('क्या इस टीम सदस्य का खाता स्थायी रूप से हटाना चाहते हैं?'))return;
+  btn.disabled=true;try{await teamAdminAction({action:'delete',user_id:btn.dataset.teamDelete});toast('टीम सदस्य का खाता हटा दिया गया।');await loadTeam()}catch(e){toast(e.message);btn.disabled=false}
+ }));
+}
+$('reloadTeam').onclick=loadTeam;
+
 $('teamCreateForm')?.addEventListener('submit',async e=>{e.preventDefault();const b=$('teamCreateBtn');b.disabled=true;try{const rawPhone=$('teamPhone').value.trim(),phone=rawPhone?normalizeIndiaPhone(rawPhone):'';const email=$('teamEmail').value.trim();if(!phone&&!email)throw new Error('मोबाइल नंबर या ईमेल आईडी में से कम से कम एक दर्ज करें।');const roleValue=$('teamRole').value,dateline=$('teamDateline').value.trim();if(roleValue==='reporter'&&!dateline)throw new Error('रिपोर्टर की डेटलाइन आवश्यक है।');const result=await teamAdminAction({action:'create',display_name:$('teamName').value.trim(),phone,email,role:roleValue,dateline});$('teamCreateForm').reset();const appLink='https://manasnews24.github.io/manas-news24-pwa/admin.html?role='+roleValue;$('generatedLoginId').value=result.user.login_id;$('generatedPassword').value=result.user.generated_password;$('generatedAppLink').value=appLink;const message='मानस न्यूज-24 न्यूजरूम\nनाम: '+result.user.display_name+'\nलॉगिन आईडी: '+result.user.login_id+'\nपासवर्ड: '+result.user.generated_password+'\nऐप लिंक: '+appLink+'\nपहली बार लॉगिन कर एडमिन की अनुमति का अनुरोध भेजें।';$('shareCredentialsBtn').href='https://wa.me/?text='+encodeURIComponent(message);$('credentialResult').classList.remove('hidden');toast('लॉगिन विवरण तैयार है। पासवर्ड सुरक्षित रूप से साझा करें।');await loadTeam()}catch(err){toast(err.message)}finally{b.disabled=false}});
 let pendingAdminPhone='';
 $('adminPhoneForm')?.addEventListener('submit',async e=>{e.preventDefault();const b=$('adminPhoneBtn');b.disabled=true;try{pendingAdminPhone=normalizeIndiaPhone($('adminPhone').value);const {error}=await supabase.auth.updateUser({phone:pendingAdminPhone});if(error)throw error;$('adminPhoneVerifyArea').classList.remove('hidden');$('adminPhoneOtp').focus();toast('सत्यापन OTP भेजा गया है। SMS में आया कोड दर्ज करें।')}catch(err){toast('OTP नहीं भेजा गया: '+err.message)}finally{b.disabled=false}});
