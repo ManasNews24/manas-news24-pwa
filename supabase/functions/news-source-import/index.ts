@@ -50,6 +50,21 @@ Deno.serve(async(req:Request)=>{
  if(!response||!response.ok)return reply(502,{error:"स्रोत वेबसाइट से खबर नहीं मिली ("+(response?.status||"network")+")."});if(!(response.headers.get("content-type")||"").includes("text/html"))return reply(415,{error:"यह लिंक HTML समाचार पेज नहीं है।"});
  const declared=Number(response.headers.get("content-length")||0);if(declared>1500000)return reply(413,{error:"स्रोत पेज बहुत बड़ा है।"});const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>1500000)return reply(413,{error:"स्रोत पेज 1.5 MB से बड़ा है।"});
  const html=new TextDecoder("utf-8").decode(bytes);const title=decodeHtml(getMeta(html,"og:title")||getMeta(html,"twitter:title","name")||html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"").replace(/<[^>]+>/g," ").trim().slice(0,240);const description=decodeHtml(getMeta(html,"og:description")||getMeta(html,"description","name")||"").slice(0,600);
- const article=html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1]||html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1]||html;let extracted=cleanText(article);if(extracted.length<250||looksLikeJsonPayload(extracted)){const structured=extractStructuredArticle(html);if(structured.length>extracted.length)extracted=structured}if(looksLikeJsonPayload(extracted))extracted="";const fallback=cleanText(html);const text=(extracted.length>=250?extracted:fallback).slice(0,9000);if(text.length<120||looksLikeJsonPayload(text))return reply(422,{error:"इस पेज से पढ़ने योग्य समाचार सामग्री नहीं मिली। वेबसाइट ने लेख के बजाय तकनीकी डेटा दिया है या सामग्री पेवाल के पीछे है।"});
+ const article=html.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i)?.[1]||html.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i)?.[1]||html;let extracted=cleanText(article);if(extracted.length<250||looksLikeJsonPayload(extracted)){const structured=extractStructuredArticle(html);if(structured.length>extracted.length)extracted=structured}if(looksLikeJsonPayload(extracted))extracted="";let text=(extracted.length>=250?extracted:cleanText(html)).slice(0,9000);
+// Publisher anti-bot pages often return a tiny HTML shell. Retry through a fixed text-reader proxy,
+// but only after the original URL has passed the strict publisher-domain allowlist above.
+if(text.length<120||looksLikeJsonPayload(text)){
+ const readerUrl="https://r.jina.ai/http://"+url.hostname+url.pathname+url.search;
+ try{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+  let readerResponse:Response;
+  try{readerResponse=await fetch(readerUrl,{signal:controller.signal,headers:{"Accept":"text/plain","X-Return-Format":"text","User-Agent":"ManasNews24Editorial/1.0"}})}finally{clearTimeout(timer)}
+  if(readerResponse.ok){
+   const readerText=(await readerResponse.text()).replace(/^Title:\\s*[^\\n]*\\n+/i,"").replace(/^URL Source:\\s*[^\\n]*\\n+/i,"").replace(/^Markdown Content:\\s*/i,"").trim();
+   if(readerText.length>180&&!looksLikeJsonPayload(readerText))text=readerText.slice(0,9000);
+  }else console.warn("Reader fallback status:",readerResponse.status);
+ }catch(error){console.warn("Reader fallback failed:",error instanceof Error?error.message:String(error))}
+}
+if(text.length<120||looksLikeJsonPayload(text))return reply(422,{error:"समाचार वेबसाइट ने सर्वर को पूरा लेख नहीं दिया। स्वचालित पाठ-प्राप्ति भी सफल नहीं हुई। कृपया खबर का पाठ कॉपी करके विवरण बॉक्स में पेस्ट करें।",diagnostic:{http_status:response.status,html_bytes:bytes.length,page_title:title,extracted_chars:extracted.length}});
  const sourceDomain=url.hostname.replace(/^www\./,"");const sourceNames:Record<string,string>={"amarujala.com":"अमर उजाला","jagran.com":"दैनिक जागरण","livehindustan.com":"हिंदुस्तान","bhaskar.com":"दैनिक भास्कर","ndtv.com":"NDTV","aajtak.in":"आज तक","indiatoday.in":"इंडिया टुडे","thehindu.com":"द हिंदू","news18.com":"News18","abplive.com":"ABP न्यूज़","tv9hindi.com":"TV9 भारतवर्ष","prabhatkhabar.com":"प्रभात खबर","navbharattimes.indiatimes.com":"नवभारत टाइम्स"};const sourceName=Object.entries(sourceNames).find(([domain])=>sourceDomain===domain||sourceDomain.endsWith("."+domain))?.[1]||sourceDomain;return reply(200,{source_title:title,source_description:description,source_domain:sourceDomain,source_name:sourceName,source_url:url.href,source_text:text});
 });
