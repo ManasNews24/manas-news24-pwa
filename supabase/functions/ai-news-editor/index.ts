@@ -51,17 +51,55 @@ Deno.serve(async (req: Request) => {
   const prompt = `आप मानस न्यूज-24 के वरिष्ठ हिंदी समाचार संपादक हैं। केवल दिए गए इनपुट के आधार पर काम करें। कोई नाम, पद, तारीख, समय, संख्या, स्थान, आरोप, बयान, कारण या परिणाम न गढ़ें। जो जानकारी नहीं है उसे missing_facts में लिखें। आरोप को आरोप की तरह और अपुष्ट बात को अपुष्ट की तरह लिखें। मानहानिकारक निष्कर्ष न जोड़ें। भाषा शुद्ध, सरल, स्वाभाविक, प्रभावशाली और मानस न्यूज-24 की स्वतंत्र संपादकीय पहचान के अनुरूप हो। खबर की लंबाई उपलब्ध तथ्यों, घटनाक्रम और समाचार के महत्व के अनुपात में रखें; केवल छोटा करने के लिए जरूरी विवरण न हटाएं। सभी महत्वपूर्ण तथ्य, नाम, पद, स्थान, तारीख, आंकड़े, बयान और घटनाक्रम क्रमबद्ध रूप से शामिल करें। खबर को पर्याप्त विस्तार, स्पष्ट पृष्ठभूमि और सहज प्रवाह के साथ पूर्ण रूप दें, लेकिन दोहराव या अनावश्यक विस्तार न जोड़ें। शीर्षक तथ्यपरक और आकर्षक हो, सनसनीखेज नहीं। इनपुट का अर्थ न बदलें। ${importedSource ? "विशेष अनिवार्य नियम: यह दूसरे प्रकाशक के लेख से प्राप्त तथ्य-सामग्री है। मूल लेख की भाषा, वाक्य, शीर्षक, लीड, अनुच्छेद क्रम, संरचना या विशिष्ट अभिव्यक्ति की नकल न करें। केवल तथ्य लेकर अलग समाचार कोण, स्वतंत्र शीर्षक, नई लीड और पूरी तरह अलग भाषा/वाक्य-विन्यास में मौलिक खबर लिखें। मूल प्रकाशक/अखबार/चैनल/वेबसाइट का नाम, डोमेन, श्रेय या attribution शीर्षक, सारांश, खबर और SEO फ़ील्ड में बिल्कुल न लिखें। स्रोत विवरण केवल आंतरिक संपादकीय मेटाडेटा है, प्रकाशित सामग्री नहीं।" : ""} मोड: ${modeInstruction}\nसंपादकीय निर्देश: ${String(input.instruction || "")}\nश्रेणी: ${String(input.category || "")}\nदिया शीर्षक: ${String(input.headline || "")}\nदिया सार: ${String(input.summary || "")}\nस्रोत/सत्यापन नोट: ${String(input.source_note || "")}\nकच्चे तथ्य/खबर:\n${facts}\nकेवल वैध JSON लौटाएं: { "title": string, "summary": string, "body": string, "seo_title": string, "seo_description": string, "missing_facts": string[], "cautions": string[] }`
 
   const model = "gemini-2.5-flash";
-  const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-    }),
-  });
-  if (!aiRes.ok) return reply(502, { error: "AI सेवा से उत्तर नहीं मिला। कुछ देर बाद पुनः प्रयास करें।" });
+  let aiRes: Response;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 70000);
+    try {
+      aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+        }),
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+  } catch (error) {
+    console.error("Gemini request failed:", error instanceof Error ? error.message : String(error));
+    return reply(503, { error: error instanceof Error && error.name === "AbortError"
+      ? "AI सेवा का उत्तर आने में अधिक समय लगा। कुछ देर बाद दोबारा प्रयास करें।"
+      : "AI सेवा तक कनेक्शन नहीं हो सका। इंटरनेट या AI सेवा की उपलब्धता जाँचकर पुनः प्रयास करें।" });
+  }
+  if (!aiRes.ok) {
+    const errorBody = await aiRes.text().catch(() => "");
+    let providerMessage = "";
+    try {
+      const parsed = JSON.parse(errorBody);
+      providerMessage = String(parsed?.error?.message || parsed?.message || "");
+    } catch {
+      providerMessage = errorBody.slice(0, 300);
+    }
+    console.error("Gemini API error:", aiRes.status, providerMessage);
+    const friendly = aiRes.status === 400 || aiRes.status === 403
+      ? "AI सेवा की API कुंजी या अनुमति में समस्या है। एडमिन को Gemini API सेटिंग जाँचनी होगी।"
+      : aiRes.status === 429
+      ? "AI सेवा की उपयोग सीमा पूरी हो गई है। कुछ मिनट बाद पुनः प्रयास करें।"
+      : aiRes.status === 404
+      ? "AI मॉडल उपलब्ध नहीं है। सर्वर पर मॉडल सेटिंग जाँचनी होगी।"
+      : "AI प्रदाता ने अनुरोध स्वीकार नहीं किया। कुछ देर बाद पुनः प्रयास करें।";
+    return reply(503, { error: friendly, provider_status: aiRes.status, provider_message: providerMessage.slice(0, 240) });
+  }
   const ai = await aiRes.json();
   const text = ai?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "";
+  if (!text) {
+    const reason = String(ai?.promptFeedback?.blockReason || ai?.candidates?.[0]?.finishReason || "उत्तर खाली");
+    console.error("Gemini returned no content:", reason);
+    return reply(502, { error: "AI सेवा ने खबर का पाठ नहीं लौटाया। कारण: " + reason });
+  }
   try {
     const result = JSON.parse(text);
     if (!result.title || !result.body) throw new Error("incomplete");
