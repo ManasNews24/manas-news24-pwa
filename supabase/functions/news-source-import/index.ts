@@ -22,9 +22,17 @@ function extractStructuredArticle(html:string):string{
  };
  for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
   const attrs=m[1],raw=m[2].trim();if(!raw||raw.length>1500000)continue;
-  if(!/application\/(?:ld\+json|json)/i.test(attrs)&&!/__NEXT_DATA__|__NUXT__|__APOLLO_STATE__/i.test(attrs)&&!/^[\[{]/.test(raw))continue;
-  try{walk(JSON.parse(raw))}catch{}
+  if(/application\/(?:ld\+json|json)/i.test(attrs)||/__NEXT_DATA__|__NUXT__|__APOLLO_STATE__/i.test(attrs)||/^[\[{]/.test(raw)){try{walk(JSON.parse(raw))}catch{}}
+  // Some publisher pages wrap JSON state in a JavaScript assignment rather than a JSON script tag.
+  if(/articleBody|bodyText|fullText|contentText|__INITIAL_STATE__|__PRELOADED_STATE__/i.test(raw)){
+   const bodyMatches=raw.matchAll(/"(?:articleBody|bodyText|fullText|contentText)"\s*:\s*"((?:\\\\.|[^"\\\\]){120,})"/gi);
+   for(const hit of bodyMatches){try{add(JSON.parse('"'+hit[1]+'"'))}catch{add(hit[1].replace(/\\\\n/g," ").replace(/\\\\"/g,'"'))}}
+   const assigned=raw.match(/(?:window\.)?(?:__INITIAL_STATE__|__PRELOADED_STATE__|__NEXT_DATA__)\s*=\s*([\[{][\s\S]*)/);
+   if(assigned){const payload=assigned[1].replace(/;\s*$/,"");try{walk(JSON.parse(payload))}catch{}}
+  }
  }
+ // Also inspect common article-body HTML attributes when scripts are unavailable.
+ for(const match of html.matchAll(/<(?:div|section|article)[^>]*(?:itemprop=["']articleBody["']|class=["'][^"']*(?:article-body|articleBody|story-content|article-content)[^"']*["'])[^>]*>([\s\S]*?)<\/(?:div|section|article)>/gi)){const body=cleanText(match[1]);if(body.length>180)candidates.push(body)}
  candidates.sort((a,b)=>{const score=(s:string)=>s.length+((s.match(/[\u0900-\u097F]/g)||[]).length*2)+((s.match(/[।!?]/g)||[]).length*30);return score(b)-score(a)});
  for(const x of candidates){const t=cleanText(x);if(t.length>180)return t}
  return "";
