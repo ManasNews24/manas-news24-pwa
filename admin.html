@@ -1281,9 +1281,11 @@ async function runAiEditor(mode){
   $('title').value=aiDraftResult.title||$('title').value||'';$('summary').value=aiDraftResult.summary||'';$('body').value=aiDraftResult.body;$('rawFacts').value=aiDraftResult.body;updateWordCounts();
   $('generatedTitleWrap').classList.remove('hidden');$('generatedSummaryWrap').classList.add('hidden');$('rawInputPanel').classList.remove('hidden');
   $('aiStatus').textContent='खबर तैयार है। इसी बॉक्स में पढ़ें और संशोधन करें। दोबारा दबाने पर नया प्रारूप बनेगा।';
+  return true;
  }catch(err){
   const message=err.name==='AbortError'?'AI को उत्तर देने में 90 सेकंड से अधिक लगे। इंटरनेट जांचकर दोबारा प्रयास करें।':(err.message||'AI खबर तैयार नहीं हो सकी।');
   $('aiStatus').textContent='खबर तैयार नहीं हुई: '+message;$('aiResult').textContent='समस्या: '+message+'\nकच्ची खबर सुरक्षित है। आप दोबारा प्रयास कर सकते हैं।';$('aiResult').classList.remove('hidden');
+  return false;
  }finally{
   btn.disabled=false;btn.textContent=mode==='draft'?'सर्वश्रेष्ठ खबर तैयार करें / दोबारा तैयार करें':(mode==='revise'?'निर्देशानुसार फिर से संपादित करें':(mode==='translate'?'चुनी भाषा में अनुवाद':'भाषा और व्याकरण सुधारें'));
  }
@@ -1335,8 +1337,9 @@ async function importSourceArticle(){
   $('sourceImportStatus').textContent='स्रोत सामग्री प्राप्त हुई। अब AI इसे स्वतंत्र भाषा और संरचना में समाचार के रूप में तैयार कर रहा है… स्रोत: '+(data.source_name||data.source_domain);
   $('aiStatus').textContent='स्रोत से तथ्य मिल गए हैं। अब AI मौलिक मानस न्यूज-24 खबर तैयार कर रहा है…';
   button.textContent='AI खबर तैयार हो रही है…';
-  await runAiEditor('draft');
-  $('sourceImportStatus').textContent='स्रोत से खबर तैयार करने की प्रक्रिया पूरी हुई। AI द्वारा बनाई गई खबर की तथ्य-जाँच और संपादकीय समीक्षा अवश्य करें। स्रोत: '+(data.source_name||data.source_domain);
+  const aiReady=await runAiEditor('draft');
+  if(aiReady){$('sourceImportStatus').textContent='AI खबर सफलतापूर्वक तैयार हो गई। तथ्य-जाँच और संपादकीय समीक्षा करें। स्रोत रिकॉर्ड सुरक्षित है।';}
+  else{$('sourceImportStatus').textContent='स्रोत से तथ्य प्राप्त हो गए, लेकिन AI खबर तैयार नहीं कर सका। नीचे दिख रही AI त्रुटि सुधारकर दोबारा प्रयास करें।';}
  }catch(error){$('sourceImportStatus').textContent='लिंक आयात नहीं हुआ: '+error.message;toast(error.message)}
  finally{button.disabled=false;button.textContent='लिंक से तथ्य प्राप्त करें'}
 }
