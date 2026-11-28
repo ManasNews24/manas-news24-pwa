@@ -13,14 +13,14 @@ function extractStructuredArticle(html:string):string{
  const walk=(v:any,d=0)=>{
   if(d>16||v==null)return;
   if(typeof v==="string"){
-   if(v.length>180){add(v);const decoded=v.replace(/\\\\u([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/\\\\n/g,"\\n");if(decoded!==v&&decoded.length>180)add(decoded);if((/^\\s*[\\[{]/.test(v)||/\\\\\"(?:articleBody|content|body|text)/i.test(v))&&v.length<1200000){try{walk(JSON.parse(v),d+1)}catch{}}}
+   if(v.length>180){add(v);const decoded=v.replace(/\\u([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/\\n/g,"\\n");if(decoded!==v&&decoded.length>180)add(decoded);if((/^\\s*[\\[{]/.test(v)||/\\\"(?:articleBody|content|body|text)/i.test(v))&&v.length<1200000){try{walk(JSON.parse(v),d+1)}catch{}}}
    return;
   }
   if(typeof v!=="object"||seen.has(v))return;seen.add(v);
   if(Array.isArray(v)){for(const x of v)walk(x,d+1);return}
   for(const [k,x] of Object.entries(v)){if(typeof x==="string"&&keys.includes(k)&&x.trim().length>120)add(x);walk(x,d+1)}
  };
- for(const m of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)){
+ for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
   const attrs=m[1],raw=m[2].trim();if(!raw||raw.length>1500000)continue;
   if(!/application\\/(?:ld\\+json|json)/i.test(attrs)&&!/__NEXT_DATA__|__NUXT__|__APOLLO_STATE__/i.test(attrs)&&!/^[\\[{]/.test(raw))continue;
   try{walk(JSON.parse(raw))}catch{}
