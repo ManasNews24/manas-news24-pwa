@@ -1329,11 +1329,12 @@ async function runAiEditor(mode){
   if(mode==='draft'){reporterRawBackup=raw;reporterAiReady=true;}reporterGeneratedText=aiDraftResult.body;reporterShowingRaw=false;$('rawToggleBtn').classList.remove('hidden');$('rawToggleBtn').textContent='कच्ची जानकारी देखें';
   const missing=(aiDraftResult.missing_facts||[]).map(x=>'• '+x).join('\n');
   const cautions=(aiDraftResult.cautions||[]).map(x=>'• '+x).join('\n');
-  $('aiResult').textContent=(missing?'पुष्टि करें:\n'+missing+'\n\n':'')+(cautions?'सावधानी:\n'+cautions:'');
-  $('aiResult').classList.toggle('hidden',!missing&&!cautions);
+  const audit=(aiDraftResult.fact_audit||[]).map(x=>'✓ '+x).join('\n');
+  $('aiResult').textContent=(audit?'तथ्य-कवरेज जाँच:\n'+audit+'\n\n':'')+(missing?'पुष्टि करें:\n'+missing+'\n\n':'')+(cautions?'सावधानी:\n'+cautions:'');
+  $('aiResult').classList.toggle('hidden',!audit&&!missing&&!cautions);
   $('title').value=aiDraftResult.title||$('title').value||'';$('summary').value=aiDraftResult.summary||'';$('body').value=aiDraftResult.body;$('rawFacts').value=aiDraftResult.body;updateWordCounts();
   $('generatedTitleWrap').classList.remove('hidden');$('generatedSummaryWrap').classList.add('hidden');$('rawInputPanel').classList.remove('hidden');
-  $('aiStatus').textContent='खबर तैयार है। इसी बॉक्स में पढ़ें और संशोधन करें। दोबारा दबाने पर नया प्रारूप बनेगा।';
+  $('aiStatus').textContent=sourceImportMeta?'मौलिक खबर तैयार है। तथ्य-कवरेज जाँचें, मूल पाठ से नाम/आंकड़े/घटनाक्रम मिलाएं और फिर संपादकीय मंजूरी दें।':'खबर तैयार है। इसी बॉक्स में पढ़ें और संशोधन करें। दोबारा दबाने पर नया प्रारूप बनेगा।';
   return true;
  }catch(err){
   const message=err.name==='AbortError'?'AI को उत्तर देने में 90 सेकंड से अधिक लगे। इंटरनेट जांचकर दोबारा प्रयास करें।':(err.message||'AI खबर तैयार नहीं हो सकी।');
