@@ -22,10 +22,10 @@ function extractStructuredArticle(html:string):string{
  };
  for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
   const attrs=m[1],raw=m[2].trim();if(!raw||raw.length>1500000)continue;
-  if(!/application\\/(?:ld\\+json|json)/i.test(attrs)&&!/__NEXT_DATA__|__NUXT__|__APOLLO_STATE__/i.test(attrs)&&!/^[\\[{]/.test(raw))continue;
+  if(!/application\/(?:ld\+json|json)/i.test(attrs)&&!/__NEXT_DATA__|__NUXT__|__APOLLO_STATE__/i.test(attrs)&&!/^[\[{]/.test(raw))continue;
   try{walk(JSON.parse(raw))}catch{}
  }
- candidates.sort((a,b)=>{const score=(s:string)=>s.length+((s.match(/[\\u0900-\\u097F]/g)||[]).length*2)+((s.match(/[।!?]/g)||[]).length*30);return score(b)-score(a)});
+ candidates.sort((a,b)=>{const score=(s:string)=>s.length+((s.match(/[\u0900-\u097F]/g)||[]).length*2)+((s.match(/[।!?]/g)||[]).length*30);return score(b)-score(a)});
  for(const x of candidates){const t=cleanText(x);if(t.length>180)return t}
  return "";
 }
