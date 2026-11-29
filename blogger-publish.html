@@ -157,7 +157,7 @@ async function updatePublished(articleId){
   await ensureBlogReady();
   const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(article),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
   const url=updated.url||log.target_url;
-  const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'संपादकीय सदस्य'}).eq('id',articleId).eq('status','published');
+  const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'मानसदीप मिश्र',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
   if(error)throw new Error('Blogger पोस्ट अपडेट हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+error.message);
   await sb.from('editorial_actions').insert({article_id:articleId,actor_id:user.id,action:'published_updated',note:'मौजूदा Blogger पोस्ट अपडेट की गई: '+url});
   await sb.from('audit_logs').insert({actor_id:user.id,event_type:'blogger_post_update',entity_type:'news_article',entity_id:articleId,details:{published_url:url,blogger_post_id:postId}});
@@ -169,6 +169,10 @@ function postContent(a){
  const safeBody=String(a.body||'').split(/\n{2,}/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
  const pieces=[];
  if(a.dateline)pieces.push('<p><strong>'+esc(a.dateline)+'</strong></p>');
+ const bylines=[];
+ if(a.reporter_name_snapshot)bylines.push('<div><strong>'+esc(a.reporter_designation_snapshot||'संवाददाता')+':</strong> '+esc(a.reporter_name_snapshot)+(a.reporter_dateline_snapshot?' · '+esc(a.reporter_dateline_snapshot):'')+'</div>');
+ if(a.editor_name_snapshot)bylines.push('<div><strong>'+esc(a.editor_designation_snapshot||'संपादक')+':</strong> '+esc(a.editor_name_snapshot)+(a.editor_dateline_snapshot?' · '+esc(a.editor_dateline_snapshot):'')+'</div>');
+ if(bylines.length)pieces.push('<div style="border-left:3px solid #d2a64f;padding:7px 12px;margin:8px 0 14px;line-height:1.7">'+bylines.join('')+'</div>');
  if(a.summary)pieces.push('<p><strong>'+esc(a.summary)+'</strong></p>');
  if(a.featured_image_url){try{const u=new URL(a.featured_image_url);if(u.protocol==='https:')pieces.push('<p><img src="'+esc(u.href)+'" alt="'+esc(a.title)+'" style="max-width:100%;height:auto"></p>')}catch{}}
  pieces.push(safeBody);
@@ -176,7 +180,7 @@ function postContent(a){
  return pieces.join('\n');
 }
 async function syncArticle(articleId,url){
- const payload={status:'published',published_url:url,published_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'एडमिन',updated_at:new Date().toISOString()};
+ const payload={status:'published',published_url:url,published_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'मानसदीप मिश्र',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null,updated_at:new Date().toISOString()};
  const {error}=await sb.from('news_articles').update(payload).eq('id',articleId).eq('status','approved');
  if(error)throw new Error('Blogger पर खबर लाइव है, लेकिन न्यूज़रूम स्थिति अपडेट नहीं हुई: '+error.message);
  await sb.from('editorial_actions').insert({article_id:articleId,actor_id:user.id,action:'published',note:'Blogger API से प्रकाशित: '+url});
