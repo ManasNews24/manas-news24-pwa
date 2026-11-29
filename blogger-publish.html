@@ -118,9 +118,9 @@ function disconnect(){accessToken=null;tokenExpiry=0;blogInfo=null;say('Google a
 async function loadData(){
  $('queue').innerHTML='<div class="muted">स्वीकृत खबरें लोड हो रही हैं…</div>';
  const [ar,lg,pub]=await Promise.all([
-  sb.from('news_articles').select('id,title,summary,body,dateline,featured_image_url,seo_title,seo_description,status,published_url,updated_at,news_categories(name)').eq('status','approved').order('updated_at',{ascending:false}).limit(100),
+  sb.from('news_articles').select('id,title,summary,body,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,seo_title,seo_description,status,published_url,updated_at,news_categories(name)').eq('status','approved').order('updated_at',{ascending:false}).limit(100),
   sb.from('distribution_logs').select('id,article_id,status,target_url,external_message_id,error_message,sent_at,created_at').eq('content_type','article').like('external_message_id','blogger:%').order('created_at',{ascending:false}).limit(300),
-  sb.from('news_articles').select('id,title,summary,body,dateline,featured_image_url,published_url,published_at,updated_at').eq('status','published').order('published_at',{ascending:false}).limit(20)
+  sb.from('news_articles').select('id,title,summary,body,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,published_url,published_at,updated_at').eq('status','published').order('published_at',{ascending:false}).limit(20)
  ]);
  if(ar.error){$('queue').innerHTML='<div class="muted">खबरें लोड नहीं हुईं: '+esc(ar.error.message)+'</div>';return}
  if(lg.error){$('queue').innerHTML='<div class="muted">प्रकाशन रिकॉर्ड नहीं पढ़े जा सके: '+esc(lg.error.message)+'</div>';return}
@@ -244,7 +244,7 @@ async function boot(){
  const {data:{session},error:sessionError}=await sb.auth.getSession();
  if(sessionError||!session){$('login').classList.remove('hidden');$('who').textContent='लॉगिन आवश्यक';return}
  user=session.user;
- const {data:p,error}=await sb.from('user_profiles').select('display_name,role,is_active').eq('id',user.id).maybeSingle();
+ const {data:p,error}=await sb.from('user_profiles').select('display_name,role,is_active,dateline').eq('id',user.id).maybeSingle();
  if(error||!p||p.is_active===false){$('login').classList.remove('hidden');$('who').textContent='अनुमति उपलब्ध नहीं';return}
  profile=p;
  if(!['editor','admin'].includes(p.role)){$('denied').classList.remove('hidden');$('who').textContent='प्रकाशन अनुमति नहीं';return}
