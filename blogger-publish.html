@@ -168,11 +168,23 @@ let publishedRowsCache=[];
 function postContent(a){
  const safeBody=String(a.body||'').split(/\n{2,}/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
  const pieces=[];
- if(a.dateline)pieces.push('<p><strong>'+esc(a.dateline)+'</strong></p>');
- const bylines=[];
- if(a.reporter_name_snapshot)bylines.push('<div><strong>'+esc(a.reporter_designation_snapshot||'संवाददाता')+':</strong> '+esc(a.reporter_name_snapshot)+(a.reporter_dateline_snapshot?' · '+esc(a.reporter_dateline_snapshot):'')+'</div>');
- if(a.editor_name_snapshot)bylines.push('<div><strong>'+esc(a.editor_designation_snapshot||'संपादक')+':</strong> '+esc(a.editor_name_snapshot)+(a.editor_dateline_snapshot?' · '+esc(a.editor_dateline_snapshot):'')+'</div>');
- if(bylines.length)pieces.push('<div style="border-left:3px solid #d2a64f;padding:7px 12px;margin:8px 0 14px;line-height:1.7">'+bylines.join('')+'</div>');
+ // एक खबर की सार्वजनिक बाइलाइन केवल मूल खबर-निर्माता की होगी;
+ // संपादकीय समीक्षा/प्रकाशन करने वाले का नाम अलग से नहीं जोड़ा जाएगा।
+ const byline=a.reporter_name_snapshot?{
+  name:a.reporter_name_snapshot,
+  designation:a.reporter_designation_snapshot||'संवाददाता',
+  dateline:a.reporter_dateline_snapshot||a.dateline
+ }:(a.editor_name_snapshot?{
+  name:a.editor_name_snapshot,
+  designation:a.editor_designation_snapshot||'संपादक',
+  dateline:a.editor_dateline_snapshot||a.dateline
+ }:null);
+ if(byline){
+  const line='<strong>'+esc(byline.designation)+':</strong> '+esc(byline.name)+(byline.dateline?' · '+esc(byline.dateline):'');
+  pieces.push('<p style="border-left:3px solid #d2a64f;padding:7px 12px;margin:8px 0 14px;line-height:1.7">'+line+'</p>');
+ }else if(a.dateline){
+  pieces.push('<p><strong>'+esc(a.dateline)+'</strong></p>');
+ }
  if(a.summary)pieces.push('<p><strong>'+esc(a.summary)+'</strong></p>');
  if(a.featured_image_url){try{const u=new URL(a.featured_image_url);if(u.protocol==='https:')pieces.push('<p><img src="'+esc(u.href)+'" alt="'+esc(a.title)+'" style="max-width:100%;height:auto"></p>')}catch{}}
  pieces.push(safeBody);
