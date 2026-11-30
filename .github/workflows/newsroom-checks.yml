@@ -16,6 +16,7 @@ jobs:
         shell: bash
         run: |
           test -s admin.html
+          test -s media-lab.html
           python3 - <<'PY'
           import re
           from pathlib import Path
