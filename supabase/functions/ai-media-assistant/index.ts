@@ -13,7 +13,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply(405, { error: "केवल POST अनुरोध स्वीकार है।" });
 
   const auth = req.headers.get("Authorization") || "";
-  const token = auth.replace(/^Bearer\\s+/i, "");
+  const token = auth.replace(/^Bearer\s+/i, "");
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
   if (!token) return reply(401, { error: "लॉगिन आवश्यक है।" });
@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
     `दिया गया स्थान: ${String(input.location || "").slice(0, 150)}`,
     `दिया गया विवरण: ${String(input.notes || "").slice(0, 1200)}`,
     `मौजूदा कैप्शन: ${String(input.caption || "").slice(0, 500)}`,
-  ].join("\\n");
+  ].join("\n");
   const prompt = `आप मानस न्यूज-24 के मीडिया डेस्क सहायक हैं। संलग्न फोटो को केवल दृश्य सामग्री के आधार पर सावधानी से देखें। हिंदी में छोटा, तथ्यपरक कैप्शन, वेबसाइट Alt Text, दृश्य का तटस्थ विवरण, संभावित समाचार श्रेणी और खोज टैग बनाएं। किसी व्यक्ति की पहचान/नाम, उम्र, जाति, धर्म, पद, घटना की तारीख या स्थान फोटो से अनुमान न लगाएं। फोटो में दिख रही गतिविधि को घटना का प्रमाण न बताएं। संदिग्ध बात को cautions में रखें। यदि दृश्य स्पष्ट नहीं है तो साफ बताएं। फोटो में लिखे पोस्टर/बैनर के पाठ को तभी शामिल करें जब स्पष्ट पढ़ा जा सके। फोटो को सनसनीखेज या प्रचारात्मक न बनाएं। पत्रकार द्वारा दिया गया संदर्भ केवल संकेत है, उसे फोटो से पुष्ट तथ्य न मानें। संदर्भ: ${context}
 केवल वैध JSON लौटाएं: {"caption":string,"alt_text":string,"description":string,"category":string,"tags":string[],"cautions":string[]}`;
   let aiRes: Response | null = null;
