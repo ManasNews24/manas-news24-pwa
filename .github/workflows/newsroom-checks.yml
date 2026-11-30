@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-      - name: Check newsroom HTML and JavaScript syntax
+      - name: Check newsroom and media center HTML / JavaScript syntax
         shell: bash
         run: |
           test -s admin.html
@@ -20,36 +20,42 @@ jobs:
           python3 - <<'PY'
           import re
           from pathlib import Path
-          html = Path("admin.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, re.I)
-          inline = [s for s in scripts if s.strip()]
-          if not inline:
-              raise SystemExit("No inline JavaScript found")
-          Path("/tmp/newsroom-check.mjs").write_text("\n".join(inline), encoding="utf-8")
-          for required in ["loginForm", "articleForm", "ai-news-editor", "aiApplyBtn"]:
-              if required not in html:
+          for name in ["admin.html", "media-lab.html"]:
+              html = Path(name).read_text(encoding="utf-8")
+              scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script>", html, re.I)
+              inline = [s for s in scripts if s.strip()]
+              if not inline:
+                  raise SystemExit(f"No inline JavaScript found in {name}")
+              Path(f"/tmp/{name}.mjs").write_text("\\n".join(inline), encoding="utf-8")
+              print(f"{name}: found {len(inline)} inline script block(s).")
+          admin = Path("admin.html").read_text(encoding="utf-8")
+          for required in ["loginForm", "articleForm", "ai-news-editor", "aiApplyBtn", "स्मार्ट एआई मीडिया सेंटर"]:
+              if required not in admin:
                   raise SystemExit(f"Missing required newsroom element: {required}")
-          print(f"Found {len(inline)} inline script block(s) and required UI elements.")
+          media = Path("media-lab.html").read_text(encoding="utf-8")
+          for required in ["media_assets", "ai-media-assistant", "news-media", "photoCanvas", "reelCanvas", "editArticle"]:
+              if required not in media:
+                  raise SystemExit(f"Missing required media center feature: {required}")
           PY
-          node --check /tmp/newsroom-check.mjs
-          python3 - <<'PY'
-          from pathlib import Path
-          admin = Path('admin.html').read_text(encoding='utf-8')
-          sw = Path('sw.js').read_text(encoding='utf-8')
-          if 'smart-pagemaker.html' in admin or 'smart-pagemaker.html' in sw:
-              raise SystemExit('Retired newsroom PageMaker is still referenced')
-          if 'खबर और थीम कटिंग खोलें' not in admin:
-              raise SystemExit('Published stories are not linked to the Blogger theme cutting studio')
-          print('Retired PageMaker removed; published articles route to theme cutting studio.')
-          PY
+          node --check /tmp/admin.html.mjs
+          node --check /tmp/media-lab.html.mjs
+      - name: Check retired PageMaker references
+        shell: bash
+        run: |
+          if grep -Eiq 'smart-pagemaker.html' admin.html sw.js; then
+            echo "Retired newsroom PageMaker is still referenced."
+            exit 1
+          fi
+          grep -q 'खबर और थीम कटिंग खोलें' admin.html
+          echo "Retired PageMaker removed; published articles route to theme cutting studio."
       - name: Check frontend contains no privileged secrets
         shell: bash
         run: |
-          if grep -Eiq 'service_role|SUPABASE_SERVICE_ROLE_KEY|GEMINI_API_KEY' admin.html; then
+          if grep -Eiq 'service_role|SUPABASE_SERVICE_ROLE_KEY|GEMINI_API_KEY' admin.html media-lab.html; then
             echo "Privileged secret reference found in frontend."
             exit 1
           fi
-          echo "No privileged service-role or Gemini secret reference in admin.html."
+          echo "No privileged service-role or Gemini secret reference in frontend."
       - name: Check AI function security guards
         shell: bash
         run: |
@@ -57,4 +63,8 @@ jobs:
           grep -q 'user_profiles' supabase/functions/ai-news-editor/index.ts
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-news-editor/index.ts
           grep -q 'facts.length > 12000' supabase/functions/ai-news-editor/index.ts
+          grep -q 'auth/v1/user' supabase/functions/ai-media-assistant/index.ts
+          grep -q 'user_profiles' supabase/functions/ai-media-assistant/index.ts
+          grep -q 'GEMINI_API_KEY' supabase/functions/ai-media-assistant/index.ts
+          grep -q '8 \* 1024 \* 1024' supabase/functions/ai-media-assistant/index.ts
           echo "AI function security guard checks passed."
