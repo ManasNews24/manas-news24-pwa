@@ -1238,6 +1238,20 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
   <div id="reviewMeta" class="small muted" style="margin-bottom:12px"></div>
   <div id="reviewMediaPreview" class="notice" style="margin:10px 0;display:grid;gap:10px"></div>
   <div class="field" style="margin:8px 0 14px"><label for="reviewImageCaption">रिपोर्टर द्वारा भेजा गया फोटो कैप्शन — यहां संपादित करें</label><input id="reviewImageCaption" maxlength="240" placeholder="फोटो का कैप्शन लिखें…"></div>
+  <div class="panel" style="padding:12px;margin:8px 0 14px">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>फोटो संपादन</strong><button class="btn soft" type="button" id="reviewPhotoEditOpen">✎ फोटो एडिट करें</button></div>
+   <div id="reviewPhotoEditPanel" class="hidden" style="margin-top:12px">
+    <img id="reviewPhotoEditPreview" alt="फोटो संपादन प्रीव्यू" style="display:block;width:100%;max-height:340px;object-fit:contain;background:#101828;border-radius:10px">
+    <div class="formgrid" style="margin-top:10px">
+     <div class="field"><label for="reviewPhotoCrop">क्रॉप (केंद्र से) <output id="reviewPhotoCropValue">100%</output></label><input id="reviewPhotoCrop" type="range" min="50" max="100" value="100"></div>
+     <div class="field"><label for="reviewPhotoBrightness">चमक <output id="reviewPhotoBrightnessValue">100%</output></label><input id="reviewPhotoBrightness" type="range" min="60" max="150" value="100"></div>
+     <div class="field"><label for="reviewPhotoContrast">कॉन्ट्रास्ट <output id="reviewPhotoContrastValue">100%</output></label><input id="reviewPhotoContrast" type="range" min="60" max="150" value="100"></div>
+     <div class="field"><label for="reviewPhotoSaturation">रंग <output id="reviewPhotoSaturationValue">100%</output></label><input id="reviewPhotoSaturation" type="range" min="0" max="160" value="100"></div>
+    </div>
+    <div class="formactions"><button class="btn soft" type="button" id="reviewPhotoRotateLeft">↶ 90° बाएं</button><button class="btn soft" type="button" id="reviewPhotoRotateRight">↷ 90° दाएं</button><button class="btn soft" type="button" id="reviewPhotoEditReset">रीसेट</button><button class="btn primary" type="button" id="reviewPhotoEditApply">सुधार लागू करें</button><button class="btn soft" type="button" id="reviewPhotoEditClose">बंद करें</button></div>
+    <div id="reviewPhotoEditStatus" class="small muted" style="margin-top:7px">फोटो का क्रॉप, घुमाव और रंग-सुधार करें। मूल फोटो सुरक्षित रहेगी।</div>
+   </div>
+  </div>
   <div class="panel" style="padding:12px;margin:10px 0">
    <strong>फोटो और वीडियो प्रबंधन</strong>
    <div class="formgrid" style="margin-top:8px">
@@ -1268,7 +1282,7 @@ var aiDraftResult=null; // var is hoisted, preventing temporal-dead-zone failure
 let reporterRawBackup='',reporterGeneratedText='',reporterShowingRaw=false,reporterAiReady=false,sourceImportMeta=null;
 // Early global bridge: make the AI action available as soon as the module initializes.
 window.runAiEditor=(mode='draft')=>runAiEditor(mode);
-let currentUser=null,profile=null,role='reporter',categories=[],articles=[],overview=null,activeReviewImageAsset=null;
+let currentUser=null,profile=null,role='reporter',categories=[],articles=[],overview=null,activeReviewImageAsset=null,reviewEditImage=null,reviewEditedImageFile=null;
 const statusHi={draft:'ड्राफ्ट',submitted:'समीक्षा हेतु',in_review:'समीक्षा में',changes_requested:'सुधार जरूरी',approved:'स्वीकृत',published:'प्रकाशित',scheduled:'निर्धारित',rejected:'अस्वीकृत'};
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.add('hidden'),3800)}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -1747,6 +1761,51 @@ $('approveAndQueueBtn').onclick=()=>saveArticle('approved');
 $('resetArticleBtnEditor').onclick=resetArticle;
 
 let activeReviewId=null,activeReviewArticle=null;
+let reviewPhotoRotation=0;
+function resetReviewPhotoEditor(){reviewPhotoRotation=0;['reviewPhotoCrop','reviewPhotoBrightness','reviewPhotoContrast','reviewPhotoSaturation'].forEach((id,i)=>$(id).value=i===0?100:100);drawReviewPhotoEdit()}
+async function openReviewPhotoEditor(url){
+ try{
+  if(reviewEditImage)reviewEditImage.close?.();
+  reviewEditImage=await createImageBitmap(await (await fetch(url)).blob());
+  $('reviewPhotoEditPanel').classList.remove('hidden');resetReviewPhotoEditor();
+ }catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
+}
+function drawReviewPhotoEdit(){
+ if(!reviewEditImage)return;
+ const crop=Number($('reviewPhotoCrop').value)/100,sw=reviewEditImage.width,sh=reviewEditImage.height,angle=reviewPhotoRotation*Math.PI/180;
+ const bw=Math.ceil(Math.abs(sw*Math.cos(angle))+Math.abs(sh*Math.sin(angle))),bh=Math.ceil(Math.abs(sw*Math.sin(angle))+Math.abs(sh*Math.cos(angle)));
+ const rotated=document.createElement('canvas');rotated.width=bw;rotated.height=bh;const rc=rotated.getContext('2d');rc.translate(bw/2,bh/2);rc.rotate(angle);rc.drawImage(reviewEditImage,-sw/2,-sh/2);
+ const cw=bw*crop,ch=bh*crop,x=(bw-cw)/2,y=(bh-ch)/2,scale=Math.min(1200/Math.max(cw,ch),1),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(cw*scale));canvas.height=Math.max(1,Math.round(ch*scale));
+ const c=canvas.getContext('2d');c.filter='brightness('+ $('reviewPhotoBrightness').value+'%) contrast('+ $('reviewPhotoContrast').value+'%) saturate('+ $('reviewPhotoSaturation').value+'%)';c.drawImage(rotated,x,y,cw,ch,0,0,canvas.width,canvas.height);
+ $('reviewPhotoEditPreview').src=canvas.toDataURL('image/jpeg',.88);
+ for(const [id,out] of [['reviewPhotoCrop','reviewPhotoCropValue'],['reviewPhotoBrightness','reviewPhotoBrightnessValue'],['reviewPhotoContrast','reviewPhotoContrastValue'],['reviewPhotoSaturation','reviewPhotoSaturationValue']])$(out).textContent=$(id).value+'%';
+}
+async function applyReviewPhotoEdit(){
+ if(!reviewEditImage||!activeReviewId)return;
+ const btn=$('reviewPhotoEditApply');btn.disabled=true;btn.textContent='फोटो तैयार हो रही है…';
+ try{
+  const crop=Number($('reviewPhotoCrop').value)/100,sw=reviewEditImage.width,sh=reviewEditImage.height,angle=reviewPhotoRotation*Math.PI/180;
+  const bw=Math.ceil(Math.abs(sw*Math.cos(angle))+Math.abs(sh*Math.sin(angle))),bh=Math.ceil(Math.abs(sw*Math.sin(angle))+Math.abs(sh*Math.cos(angle))),rotated=document.createElement('canvas');rotated.width=bw;rotated.height=bh;
+  const rc=rotated.getContext('2d');rc.translate(bw/2,bh/2);rc.rotate(angle);rc.drawImage(reviewEditImage,-sw/2,-sh/2);
+  const cw=bw*crop,ch=bh*crop,x=(bw-cw)/2,y=(bh-ch)/2,scale=Math.min(1600/Math.max(cw,ch),1),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(cw*scale));canvas.height=Math.max(1,Math.round(ch*scale));
+  const c=canvas.getContext('2d');c.filter='brightness('+ $('reviewPhotoBrightness').value+'%) contrast('+ $('reviewPhotoContrast').value+'%) saturate('+ $('reviewPhotoSaturation').value+'%)';c.drawImage(rotated,x,y,cw,ch,0,0,canvas.width,canvas.height);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('संपादित फोटो तैयार नहीं हुई')),'image/webp',.92));
+  const raw=new File([blob],'review-edited.webp',{type:'image/webp'}),finalFile=await optimizeArticleImage(raw);reviewEditedImageFile=finalFile;
+  const url=URL.createObjectURL(finalFile);$('reviewMediaPreview').querySelector('img')?.setAttribute('src',url);
+  $('reviewPhotoEditStatus').textContent='✓ फोटो एडिट हो गई। अंतिम आकार और मानस न्यूज-24 लोगो सहित तैयार है। खबर स्वीकृत/सुरक्षित करते समय यही फोटो अपलोड होगी।';
+  toast('संपादित फोटो तैयार है।');
+ }catch(e){$('reviewPhotoEditStatus').textContent='फोटो एडिट नहीं हुई: '+e.message}
+ finally{btn.disabled=false;btn.textContent='सुधार लागू करें'}
+}
+async function uploadReviewEditedImage(articleId,caption){
+ const file=reviewEditedImageFile;if(!file)throw new Error('संपादित फोटो उपलब्ध नहीं है।');
+ const path=currentUser.id+'/'+new Date().toISOString().slice(0,10)+'/'+Date.now()+'-review-'+file.name;
+ const {error}=await supabase.storage.from('news-media').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'31536000'});if(error)throw new Error('संपादित फोटो अपलोड नहीं हुई: '+error.message);
+ const url=supabase.storage.from('news-media').getPublicUrl(path).data.publicUrl;
+ const {error:metaError}=await supabase.from('media_assets').insert({uploaded_by:currentUser.id,bucket_name:'news-media',object_path:path,public_url:url,media_type:'image',alt_text:caption||activeReviewArticle?.title||'समाचार फोटो',caption,original_filename:file.name,mime_type:file.type,file_size_bytes:file.size,location:activeReviewArticle?.dateline||null,category:'समाचार',credit:'मानस न्यूज-24',rights_status:'permission_pending',status:'pending_review',article_id:articleId,ai_metadata:{processing:{optimized:true,watermarked:true,manual_review_edit:true,brand:'मानस न्यूज-24'}}});
+ if(metaError){await supabase.storage.from('news-media').remove([path]);throw new Error('फोटो विवरण सुरक्षित नहीं हुआ: '+metaError.message)}
+ return url;
+}
 async function reviewArticle(id){
  const {data:a,error}=await supabase.from('news_articles').select('*,user_profiles!news_articles_author_id_fkey(display_name,phone_e164,login_identifier,dateline),news_categories(name)').eq('id',id).single();
  if(error||!a){toast('खबर समीक्षा के लिए नहीं खुली: '+(error?.message||''));return}
@@ -1763,6 +1822,17 @@ async function reviewArticle(id){
  $('reviewMediaPreview').innerHTML=reviewMedia.length?reviewMedia.join(''):'<span class="small muted">इस खबर के साथ फोटो या वीडियो संलग्न नहीं है।</span>';
  $('reviewImageCaption').value=imageCaption;
  $('reviewImageCaption').disabled=!imageUrl;
+ reviewEditedImageFile=null;
+ $('reviewPhotoEditPanel').classList.add('hidden');
+ $('reviewPhotoEditPreview').removeAttribute('src');
+ $('reviewPhotoEditOpen').disabled=!imageUrl;
+ $('reviewPhotoEditOpen').onclick=()=>openReviewPhotoEditor(imageUrl);
+ $('reviewPhotoEditClose').onclick=()=>{$('reviewPhotoEditPanel').classList.add('hidden');if(reviewEditImage){reviewEditImage.close?.();reviewEditImage=null}};
+ $('reviewPhotoEditReset').onclick=()=>resetReviewPhotoEditor();
+ $('reviewPhotoEditApply').onclick=applyReviewPhotoEdit;
+ ['reviewPhotoCrop','reviewPhotoBrightness','reviewPhotoContrast','reviewPhotoSaturation'].forEach(id=>$(id).oninput=drawReviewPhotoEdit);
+ $('reviewPhotoRotateLeft').onclick=()=>{reviewPhotoRotation-=90;drawReviewPhotoEdit()};
+ $('reviewPhotoRotateRight').onclick=()=>{reviewPhotoRotation+=90;drawReviewPhotoEdit()};
  $('reviewImageFile').onchange=()=>{$('reviewImageCaption').disabled=!($('reviewImageFile').files?.[0]||imageUrl);};
  $('removeReviewImage').onchange=()=>{$('reviewImageCaption').disabled=$('removeReviewImage').checked||!($('reviewImageFile').files?.[0]||imageUrl);};
  $('reviewTitle').textContent=a.title;
@@ -1772,7 +1842,7 @@ async function reviewArticle(id){
  $('reviewNote').value='';$('reviewModal').classList.remove('hidden');
 }
 $('closeReview').onclick=()=>{$('reviewModal').classList.add('hidden');activeReviewId=null;activeReviewArticle=null};
-$('editReviewedStory').onclick=()=>{if(!activeReviewId)return;const id=activeReviewId;$('reviewModal').classList.add('hidden');activeReviewId=null;activeReviewArticle=null;activeReviewImageAsset=null;editArticle(id)};
+$('editReviewedStory').onclick=()=>{if(!activeReviewId)return;const id=activeReviewId;$('reviewModal').classList.add('hidden');activeReviewId=null;activeReviewArticle=null;activeReviewImageAsset=null;reviewEditedImageFile=null;if(reviewEditImage){reviewEditImage.close?.();reviewEditImage=null}editArticle(id)};
 async function finishEditorialReview(choice,openBlogger=false){
  if(!activeReviewId)return;const id=activeReviewId,note=$('reviewNote').value.trim();
  const title=$('reviewEditTitle').value.trim(),summary=$('reviewEditSummary').value.trim(),body=$('reviewEditBody').value.trim();
@@ -1785,7 +1855,7 @@ async function finishEditorialReview(choice,openBlogger=false){
   if($('removeReviewImage').checked){payload.featured_image_url=null;await supabase.from('media_assets').update({article_id:null}).eq('article_id',id).eq('media_type','image')}else if(imageFile)payload.featured_image_url=await uploadEditorMedia(imageFile,'image',id,$('reviewImageCaption').value.trim());
   if($('removeReviewVideo').checked)payload.featured_video_url=null;else if(videoFile)payload.featured_video_url=await uploadEditorMedia(videoFile,'video');
  }catch(error){toast('मीडिया अपडेट नहीं हुआ: '+error.message);return}
- if(!$('removeReviewImage').checked&&!imageFile&&activeReviewImageAsset){
+ if(!$('removeReviewImage').checked&&!imageFile&&!reviewEditedImageFile&&activeReviewImageAsset){
   const caption=$('reviewImageCaption').value.trim();
   const {error:captionError}=await supabase.from('media_assets').update({caption,alt_text:caption||activeReviewImageAsset.alt_text,updated_at:new Date().toISOString()}).eq('id',activeReviewImageAsset.id);
   if(captionError){toast('फोटो कैप्शन सुरक्षित नहीं हुआ: '+captionError.message);return}
