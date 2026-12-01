@@ -1801,7 +1801,7 @@ async function saveArticle(statusOverride,publishNow=false){
   const log=await supabase.from('editorial_actions').insert({article_id:articleId,actor_id:currentUser.id,action,note:'न्यूज़रूम से सुरक्षित: '+(statusHi[status]||status)});
   await supabase.from('audit_logs').insert({actor_id:currentUser.id,event_type:id?'article_updated':'article_created',entity_type:'news_article',entity_id:articleId,details:{title,status}});
   $('editorSaveStatus').textContent=log.error?'खबर सुरक्षित हुई; गतिविधि लॉग में समस्या: '+log.error.message:'खबर सफलतापूर्वक सुरक्षित हुई।';
-  toast(status==='approved'?'खबर स्वीकृत होकर Blogger प्रकाशन कतार में भेज दी गई।':status==='submitted'?'खबर संपादक को भेज दी गई।':'खबर के सुधार सुरक्षित हो गए।');
+  toast(status==='approved'?(publishNow?'खबर स्वीकृत। Blogger पर प्रकाशन शुरू हो रहा है…':'खबर स्वीकृत होकर Blogger कतार में भेज दी गई।'):status==='submitted'?'खबर संपादक को भेज दी गई।':'खबर के सुधार सुरक्षित हो गए।');
   await loadArticles();await loadOverview();
   if(status==='approved'&&publishNow){
    window.location.href='./blogger-publish.html?article='+encodeURIComponent(articleId)+'&autopublish=1';
