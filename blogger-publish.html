@@ -215,7 +215,7 @@ async function syncArticle(articleId,url){
 }
 async function syncPublished(articleId){
  const log=latestLog(articleId);if(!log||log.status!=='sent'||!log.target_url){toast('सफल Blogger प्रकाशन रिकॉर्ड नहीं मिला।');return}
- try{const media=await getArticleMedia(articleId);await syncArticle(articleId,log.target_url);const archived=await verifyAndCleanupPublishedMedia(log.external_message_id.slice(8),media);toast('Blogger प्रकाशित लिंक न्यूज़रूम में सुरक्षित हो गया।'+(archived?' '+archived+' मीडिया फाइलें आर्काइव की गईं; मूल फाइलें सुरक्षित हैं.':''));await loadData()}catch(e){toast(e.message)}
+ try{const {data:media,error:mediaError}=await sb.from('media_assets').select('id,article_id').eq('article_id',articleId).in('status',['approved','pending_review']);if(mediaError)throw new Error('प्रकाशित खबर की मीडिया सूची नहीं मिली: '+mediaError.message);await syncArticle(articleId,log.target_url);const archived=await verifyAndCleanupPublishedMedia(log.external_message_id.slice(8),media||[]);toast('Blogger प्रकाशित लिंक न्यूज़रूम में सुरक्षित हो गया।'+(archived?' '+archived+' मीडिया फाइलें आर्काइव की गईं; मूल फाइलें सुरक्षित हैं.':''));await loadData()}catch(e){toast(e.message)}
 }
 async function ensureBlogReady(){
  if(!saveConfig())throw new Error('Blogger सेटिंग अधूरी है।');
