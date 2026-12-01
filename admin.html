@@ -1329,8 +1329,8 @@ async function editArticle(id){
 }
 const articleBrandLogo=new Image();articleBrandLogo.src='./icon-192.png';
 async function optimizeArticleImage(file){
- const bmp=await createImageBitmap(file),scale=Math.min(1,1600/Math.max(bmp.width,bmp.height)),w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale)),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.filter='contrast(1.025) saturate(1.02)';ctx.drawImage(bmp,0,0,w,h);ctx.filter='none';bmp.close();
+ const bmp=await createImageBitmap(file);let sx=0,sy=0,sw=bmp.width,sh=bmp.height;if(bmp.width/bmp.height>2){sw=bmp.height*16/9;sx=(bmp.width-sw)/2}const scale=Math.min(1,1600/Math.max(sw,sh)),w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale)),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.filter='contrast(1.025) saturate(1.02)';ctx.drawImage(bmp,sx,sy,sw,sh,0,0,w,h);ctx.filter='none';bmp.close();
  if(articleBrandLogo.complete&&articleBrandLogo.naturalWidth){const lw=Math.min(Math.round(w*.13),116),lh=lw*articleBrandLogo.height/articleBrandLogo.width;ctx.save();ctx.globalAlpha=.88;ctx.drawImage(articleBrandLogo,w-lw-18,h-lh-18,lw,lh);ctx.restore()}else{ctx.fillStyle='rgba(16,28,54,.76)';ctx.fillRect(w-190,h-42,178,30);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='right';ctx.fillText('मानस न्यूज-24',w-14,h-16)}
  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('फोटो WebP में तैयार नहीं हुई')),'image/webp',.84));
  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webp',{type:'image/webp',lastModified:Date.now()});
