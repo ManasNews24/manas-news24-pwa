@@ -1446,6 +1446,7 @@ async function autoDescribeArticleImage(assetId,url,caption){
   const response=await fetch('https://umgtkiwnvzahvdxafypt.supabase.co/functions/v1/ai-media-assistant',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':'sb_publishable_VsLBwd7OWwnbpCiBXnWyQA_FtRaDTh_'},body:JSON.stringify({public_url:url,subject:$('title').value.trim(),location:$('dateline').value.trim(),caption})});
   const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'AI विवरण उपलब्ध नहीं');const x=result.result||{};
   const patch={alt_text:x.alt_text||caption||$('title').value.trim(),ai_description:x.description||'',category:x.category||'समाचार',tags:Array.isArray(x.tags)?x.tags:[],ai_metadata:{processing:{image_optimized:true,brand:'मानस न्यूज-24',ai_analysed:true},cautions:x.cautions||[]},updated_at:new Date().toISOString()};
+  if(!caption&&x.caption){patch.caption=x.caption;const capInput=$('articleImageCaption');if(capInput&&!capInput.value.trim())capInput.value=x.caption}
   const {error}=await supabase.from('media_assets').update(patch).eq('id',assetId);if(error)throw error;
  }catch(e){console.warn('AI media description skipped',e);toast('फोटो सुरक्षित है, AI विवरण नहीं बना: '+e.message)}
 }
