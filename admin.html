@@ -1915,6 +1915,10 @@ async function finishEditorialReview(choice,openBlogger=false){
   if($('removeReviewImage').checked){payload.featured_image_url=null;await supabase.from('media_assets').update({article_id:null}).eq('article_id',id).eq('media_type','image')}else if(reviewEditedImageFile)payload.featured_image_url=await uploadReviewEditedImage(id,$('reviewImageCaption').value.trim());else if(imageFile)payload.featured_image_url=await uploadEditorMedia(imageFile,'image',id,$('reviewImageCaption').value.trim(),$('reviewMediaRights').value);
   if($('removeReviewVideo').checked)payload.featured_video_url=null;else if(videoFile)payload.featured_video_url=await uploadEditorMedia(videoFile,'video',id,$('reviewImageCaption').value.trim(),$('reviewMediaRights').value);
  }catch(error){toast('मीडिया अपडेट नहीं हुआ: '+error.message);return}
+ if(choice==='approved'){
+  const {error:rightsError}=await supabase.from('media_assets').update({rights_status:$('reviewMediaRights').value,updated_at:new Date().toISOString()}).eq('article_id',id).in('status',['approved','pending_review']);
+  if(rightsError){toast('मीडिया अधिकार स्थिति सुरक्षित नहीं हुई: '+rightsError.message);return}
+ }
  if(!$('removeReviewImage').checked&&!imageFile&&!reviewEditedImageFile&&activeReviewImageAsset){
   const caption=$('reviewImageCaption').value.trim();
   const {error:captionError}=await supabase.from('media_assets').update({caption,alt_text:caption||activeReviewImageAsset.alt_text,rights_status:$('reviewMediaRights').value,updated_at:new Date().toISOString()}).eq('article_id',id);
