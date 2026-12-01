@@ -200,8 +200,10 @@ async function verifyAndCleanupPublishedMedia(postId,mediaAssets){
  const html=String(post.content||'');let removed=0;
  for(const m of mediaAssets){
   if(m.media_type!=='image')continue;
-  const marker='data-manas-media-id="'+m.id+'"',tag=html.split('<').find(part=>part.includes(marker));if(!tag)continue;
-  const srcMatch=tag.match(/src=["']([^"']+)["']/i);if(!srcMatch)continue;
+  const marker='data-manas-media-id="'+m.id+'"';
+  const mediaPattern=new RegExp('<figure[^>]*'+marker.replace(/[.*+?^${}()|[\]\\]/g,'\\const marker='data-manas-media-id="'+m.id+'"',tag=html.split('<').find(part=>part.includes(marker));if(!tag)continue;
+  const srcMatch=tag.match(/src=["']([^"']+)["']/i);if(!srcMatch)continue;')+'[\\s\\S]*?<img[^>]*src=["\\']([^"\\']+)["\\']','i');
+  const srcMatch=html.match(mediaPattern);if(!srcMatch)continue;
   let host='';try{host=new URL(srcMatch[1]).hostname}catch{continue}
   if(host!=='blogger.googleusercontent.com')continue;
   const {data:row}=await sb.from('media_assets').select('id,object_path,bucket_name').eq('id',m.id).maybeSingle();if(!row)continue;
