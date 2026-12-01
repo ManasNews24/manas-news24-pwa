@@ -1342,7 +1342,8 @@ async function openArticleMediaEditor(){
  const input=$('articleImageFile'),file=articleProcessedFiles.get(input);if(!file){toast('पहले फोटो का ऑटो प्रीव्यू तैयार करें।');return}
  try{articleEditImage=await createImageBitmap(file);$('articleMediaEditor').classList.remove('hidden');drawArticleMediaEdit();$('articleMediaEditor').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
 }
-['articleEditBrightness','articleEditContrast','articleEditSaturation','articleEditRotation','articleEditCropW','articleEditCropH','articleEditCropX','articleEditCropY'].forEach(id=>$(id).oninput=drawArticleMediaEdit);\n$('articleRotateLeft').onclick=()=>{$('articleEditRotation').value=Number($('articleEditRotation').value)-90;drawArticleMediaEdit()};\n$('articleRotateRight').onclick=()=>{$('articleEditRotation').value=Number($('articleEditRotation').value)+90;drawArticleMediaEdit()};
+['articleEditBrightness','articleEditContrast','articleEditSaturation','articleEditRotation','articleEditCropW','articleEditCropH','articleEditCropX','articleEditCropY'].forEach(id=>$(id).oninput=drawArticleMediaEdit);
+$('articleRotateLeft').onclick=()=>{$('articleEditRotation').value=Number($('articleEditRotation').value)-90;drawArticleMediaEdit()};\n$('articleRotateRight').onclick=()=>{$('articleEditRotation').value=Number($('articleEditRotation').value)+90;drawArticleMediaEdit()};
 $('closeArticleMediaEditor').onclick=()=>{$('articleMediaEditor').classList.add('hidden');if(articleEditImage){articleEditImage.close?.();articleEditImage=null}};
 $('resetArticleMediaEdit').onclick=()=>{['articleEditBrightness','articleEditContrast','articleEditSaturation'].forEach(id=>$(id).value=100);$('articleEditRotation').value=0;$('articleEditCropW').value=100;$('articleEditCropH').value=100;$('articleEditCropX').value=0;$('articleEditCropY').value=0;drawArticleMediaEdit()};
 $('applyArticleMediaEdit').onclick=async()=>{
