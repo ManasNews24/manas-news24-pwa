@@ -1763,6 +1763,8 @@ async function reviewArticle(id){
  $('reviewMediaPreview').innerHTML=reviewMedia.length?reviewMedia.join(''):'<span class="small muted">इस खबर के साथ फोटो या वीडियो संलग्न नहीं है।</span>';
  $('reviewImageCaption').value=imageCaption;
  $('reviewImageCaption').disabled=!imageUrl;
+ $('reviewImageFile').onchange=()=>{$('reviewImageCaption').disabled=!($('reviewImageFile').files?.[0]||imageUrl);};
+ $('removeReviewImage').onchange=()=>{$('reviewImageCaption').disabled=$('removeReviewImage').checked||!($('reviewImageFile').files?.[0]||imageUrl);};
  $('reviewTitle').textContent=a.title;
  $('reviewMeta').textContent=(a.dateline||'स्थान नहीं दिया')+' · रिपोर्टर: '+(a.reporter_name_snapshot||a.user_profiles?.display_name||'रिपोर्टर')+' · '+(a.news_categories?.name||'अश्रेणीकृत')+' · '+(statusHi[a.status]||a.status);
  $('reviewEditTitle').value=a.title||'';$('reviewEditSummary').value=a.summary||'';$('reviewEditBody').value=a.body||'';
@@ -1780,7 +1782,7 @@ async function finishEditorialReview(choice,openBlogger=false){
  if($('removeReviewImage').checked&&imageFile){toast('फोटो हटाने या नई फोटो अपलोड करने में से एक विकल्प चुनें।');return}
  if($('removeReviewVideo').checked&&videoFile){toast('वीडियो हटाने या नया वीडियो अपलोड करने में से एक विकल्प चुनें।');return}
  try{
-  if($('removeReviewImage').checked){payload.featured_image_url=null;await supabase.from('media_assets').update({status:'archived',updated_at:new Date().toISOString()}).eq('article_id',id).eq('media_type','image')}else if(imageFile)payload.featured_image_url=await uploadEditorMedia(imageFile,'image',id,$('reviewImageCaption').value.trim());
+  if($('removeReviewImage').checked){payload.featured_image_url=null}else if(imageFile)payload.featured_image_url=await uploadEditorMedia(imageFile,'image',id,$('reviewImageCaption').value.trim());
   if($('removeReviewVideo').checked)payload.featured_video_url=null;else if(videoFile)payload.featured_video_url=await uploadEditorMedia(videoFile,'video');
  }catch(error){toast('मीडिया अपडेट नहीं हुआ: '+error.message);return}
  if(!$('removeReviewImage').checked&&!imageFile&&activeReviewImageAsset){
