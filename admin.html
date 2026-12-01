@@ -1495,8 +1495,13 @@ function setupArticleCropDrag(){
 setupArticleCropDrag();
 
 async function openArticleMediaEditor(){
- const input=$('articleImageFile'),file=articleProcessedFiles.get(input);if(!file){toast('पहले फोटो का ऑटो प्रीव्यू तैयार करें।');return}
- try{articleEditImage=await createImageBitmap(file);$('articleMediaEditor').classList.remove('hidden');drawArticleMediaEdit();$('articleMediaEditor').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
+ const input=$('articleImageFile'),file=input.files?.[0];if(!file){toast('पहले मूल फोटो चुनें।');return}
+ try{
+  // Always edit the clean original. Final export applies Blogger sizing and the brand mark once, after manual edits.
+  articleEditImage=await createImageBitmap(file);
+  $('articleMediaEditor').classList.remove('hidden');drawArticleMediaEdit();
+  $('articleMediaEditor').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
 }
 ['articleEditBrightness','articleEditContrast','articleEditSaturation','articleEditRotation','articleEditCropW','articleEditCropH','articleEditCropX','articleEditCropY'].forEach(id=>$(id).oninput=drawArticleMediaEdit);
 // Gallery-style tool tabs and live value labels
@@ -1515,15 +1520,27 @@ $('closeArticleMediaEditor').onclick=()=>{$('articleMediaEditor').classList.add(
 $('resetArticleMediaEdit').onclick=()=>{['articleEditBrightness','articleEditContrast','articleEditSaturation'].forEach(id=>$(id).value=100);$('articleEditRotation').value=0;$('articleEditCropW').value=100;$('articleEditCropH').value=100;$('articleEditCropX').value=0;$('articleEditCropY').value=0;drawArticleMediaEdit()};
 $('applyArticleMediaEdit').onclick=async()=>{
  if(!articleEditImage)return;
- const input=$('articleImageFile'),blob=await new Promise((resolve,reject)=>articleEditCanvas.toBlob(b=>b?resolve(b):reject(new Error('संपादित फोटो तैयार नहीं हुई')),'image/webp',.86));
- const base=input.files?.[0],edited=new File([blob],(base?.name||'manas-photo').replace(/\.[^.]+$/,'')+'-edited.webp',{type:'image/webp',lastModified:Date.now()});
- articleProcessedFiles.set(input,edited);
- const box=$('articleImagePreview'),oldImg=box.querySelector('img');if(oldImg?.src?.startsWith('blob:'))URL.revokeObjectURL(oldImg.src);
- const url=URL.createObjectURL(edited),img=document.createElement('img');img.src=url;img.alt='मैनुअल एडिट के बाद तैयार फोटो';img.style.cssText='display:block;width:100%;max-width:340px;max-height:230px;object-fit:contain;border-radius:9px;margin-top:7px;background:#eef1f5';
- if(oldImg)oldImg.replaceWith(img);else box.insertBefore(img,box.querySelector('[data-edit-picked]'));
- const title=box.querySelector('.small');if(title)title.textContent='✓ मैनुअल एडिट सेव · अंतिम प्रीव्यू';
- const info=box.querySelector('.small.muted');if(info)info.textContent=(base?.name||'फोटो')+' · अंतिम '+(edited.size/1024/1024).toFixed(1)+' MB';
- $('articleMediaEditor').classList.add('hidden');articleEditImage.close?.();articleEditImage=null;toast('मैनुअल फोटो सुधार प्रीव्यू में सुरक्षित हो गया।');
+ const btn=$('applyArticleMediaEdit'),input=$('articleImageFile'),base=input.files?.[0];
+ btn.disabled=true;btn.textContent='AI अंतिम फोटो तैयार कर रहा है…';
+ try{
+  const editBlob=await new Promise((resolve,reject)=>articleEditCanvas.toBlob(b=>b?resolve(b):reject(new Error('संपादित फोटो तैयार नहीं हुई')),'image/webp',.92));
+  const rawEdited=new File([editBlob],(base?.name||'manas-photo').replace(/\.[^.]+$/,'')+'-manual.webp',{type:'image/webp',lastModified:Date.now()});
+  // One final pass, regardless of Auto or Manual mode: fit Blogger-safe dimensions,
+  // preserve the chosen crop ratio, apply subtle newsroom enhancement and stamp the logo once.
+  const finalImage=await optimizeArticleImage(rawEdited);
+  articleProcessedFiles.set(input,finalImage);
+  const box=$('articleImagePreview'),oldImg=box.querySelector('img');
+  if(oldImg?.src?.startsWith('blob:'))URL.revokeObjectURL(oldImg.src);
+  const url=URL.createObjectURL(finalImage),img=document.createElement('img');
+  img.src=url;img.alt='ब्लॉगर के लिए अंतिम आकार और लोगो सहित तैयार फोटो';
+  img.style.cssText='display:block;width:100%;max-width:340px;max-height:230px;object-fit:contain;border-radius:9px;margin-top:7px;background:#eef1f5';
+  if(oldImg)oldImg.replaceWith(img);else box.insertBefore(img,box.querySelector('[data-edit-picked]'));
+  const title=box.querySelector('.small');if(title)title.textContent='✓ मैनुअल सुधार + AI ब्लॉगर फाइनलाइजेशन पूरा';
+  const info=box.querySelector('.small.muted');if(info)info.textContent=(base?.name||'फोटो')+' · अंतिम '+(finalImage.size/1024/1024).toFixed(1)+' MB · WebP';
+  $('articleMediaEditor').classList.add('hidden');articleEditImage.close?.();articleEditImage=null;
+  toast('फोटो का मैनुअल सुधार, ब्लॉगर-अनुकूल आकार और मानस न्यूज-24 लोगो अंतिम रूप से तैयार हैं।');
+ }catch(error){toast('अंतिम फोटो तैयार नहीं हुई: '+error.message)}
+ finally{btn.disabled=false;btn.textContent='✓ सुधार लागू करें'}
 };
 $('articleImagePreview').addEventListener('click',e=>{if(e.target.closest('[data-edit-picked]'))openArticleMediaEditor()});
 let articleVideoEditUrl=null;
