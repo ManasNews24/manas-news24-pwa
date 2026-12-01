@@ -156,7 +156,7 @@ async function updatePublished(articleId){
  try{
   await ensureBlogReady();
   const linkedMedia=await getArticleMedia(articleId);
-  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(article,linkedMedia),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
+  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(publishArticle,linkedMedia),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
   const url=updated.url||log.target_url;
   const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'मानसदीप मिश्र',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
   if(error)throw new Error('Blogger पोस्ट अपडेट हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+error.message);
@@ -193,9 +193,12 @@ function postContent(a,mediaAssets=[]){
 async function getArticleMedia(articleId){
  const {data,error}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status').eq('article_id',articleId).in('status',['approved','pending_review']).order('created_at',{ascending:true});
  if(error)throw new Error('खबर की मीडिया फाइलें प्राप्त नहीं हुईं: '+error.message);
- const media=data||[],blocked=media.filter(x=>['permission_pending','restricted'].includes(x.rights_status));
- if(blocked.length)throw new Error('इस खबर की '+blocked.length+' मीडिया फाइलों के उपयोग अधिकार की पुष्टि लंबित/सीमित है। पहले अधिकार स्थिति ठीक करें।');
- return media;
+ const all=data||[];
+ // अधिकार लंबित/सीमित मीडिया से पूरी खबर का प्रकाशन न रोकें।
+ // ऐसी फाइलें Blogger सामग्री में शामिल नहीं होंगी; केवल स्पष्ट रूप से स्वीकृत अधिकार वाली मीडिया जाएगी।
+ const blocked=all.filter(x=>['permission_pending','restricted'].includes(x.rights_status));
+ const allowed=all.filter(x=>['owned','licensed','public_domain'].includes(x.rights_status));
+ return {media:allowed,blocked};
 }
 async function verifyAndCleanupPublishedMedia(postId,mediaAssets){
  // प्रकाशन के बाद सक्रिय न्यूज़रूम सूची से हटाएं, लेकिन मूल स्टोरेज फाइलें कभी न मिटाएं।
@@ -242,7 +245,13 @@ async function publish(articleId,retryExisting,options={}){
  let logId=log?.id||null,postId=null;
  try{
   await ensureBlogReady();
-  const linkedMedia=await getArticleMedia(articleId);
+  const mediaCheck=await getArticleMedia(articleId);
+  const linkedMedia=mediaCheck.media;
+  const blockedMedia=mediaCheck.blocked;
+  const blockedUrls=new Set(blockedMedia.map(m=>m.public_url).filter(Boolean));
+  const publishArticle={...article};
+  if(publishArticle.featured_image_url&&blockedUrls.has(publishArticle.featured_image_url))publishArticle.featured_image_url=null;
+  if(publishArticle.featured_video_url&&blockedUrls.has(publishArticle.featured_video_url))publishArticle.featured_video_url=null;
   if(retryExisting&&log?.external_message_id?.startsWith('blogger:'))postId=log.external_message_id.slice(8);
   if(!postId){
    const ins=await sb.from('distribution_logs').insert({article_id:articleId,content_type:'article',status:'queued',external_message_id:'blogger:pending',created_by:user.id}).select('id').single();
@@ -263,7 +272,7 @@ async function publish(articleId,retryExisting,options={}){
   if(logUpdate.error)throw new Error('Blogger पोस्ट लाइव हो गई, लेकिन वितरण लॉग अपडेट नहीं हुआ। उसी पोस्ट ID से पुनः सिंक करें: '+postId);
   await syncArticle(articleId,liveUrl);
   const cleanedMedia=await verifyAndCleanupPublishedMedia(postId,linkedMedia);
-  toast('खबर Blogger पर प्रकाशित और न्यूज़रूम में दर्ज हो गई।'+(cleanedMedia?' '+cleanedMedia+' मीडिया फाइलें आर्काइव की गईं; मूल फाइलें सुरक्षित हैं।':(linkedMedia.length?' मीडिया आर्काइव नहीं हो सका; फाइलें सुरक्षित हैं।':'')));await loadData();
+  toast('खबर Blogger पर प्रकाशित और न्यूज़रूम में दर्ज हो गई।'+(blockedMedia.length?' अधिकार पुष्टि लंबित/सीमित '+blockedMedia.length+' मीडिया फाइलें इस पोस्ट में शामिल नहीं की गईं।':'')+(cleanedMedia?' '+cleanedMedia+' मीडिया फाइलें आर्काइव की गईं; मूल फाइलें सुरक्षित हैं।':(linkedMedia.length?' मीडिया आर्काइव नहीं हो सका; फाइलें सुरक्षित हैं।':'')));await loadData();
  }catch(error){
   if(logId){await sb.from('distribution_logs').update({status:'failed',error_message:String(error.message||error).slice(0,900),external_message_id:postId?'blogger:'+postId:'blogger:failed'}).eq('id',logId)}
   toast(error.message||'Blogger प्रकाशन विफल।');
