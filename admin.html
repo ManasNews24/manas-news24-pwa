@@ -905,6 +905,45 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
  .article-photo-tuning .formgrid{grid-template-columns:1fr!important}
  .article-photo-tuning input[type=range]{min-height:36px}
 }
+/* Gallery-style full-screen mobile photo editor: image and tools stay in one viewport */
+@media(max-width:700px){
+ #articleMediaEditor:not(.hidden){
+  position:fixed!important;inset:0!important;z-index:99999!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;
+  max-width:none!important;max-height:none!important;margin:0!important;
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important;
+  border:0!important;border-radius:0!important;background:#101827!important;color:#fff!important;
+  box-shadow:none!important;display:flex!important;flex-direction:column!important;
+  gap:6px!important;overflow:hidden!important;
+ }
+ #articlePhotoEditorHeader{flex:0 0 42px!important;min-height:42px!important;margin:0!important;padding:0 2px!important;align-items:center!important;color:#fff!important}
+ #articlePhotoEditorHeader .btn{min-height:36px!important;padding:6px 11px!important}
+ #articleMediaCanvasStage{flex:1 1 auto!important;min-height:90px!important;min-width:0!important;width:100%!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;
+  background:#050a13!important;border-radius:12px!important}
+ #articleMediaEditCanvas{display:block!important;width:100%!important;height:100%!important;max-height:none!important;
+  object-fit:contain!important;border-radius:10px!important}
+ #articlePhotoQuickActions{position:static!important;flex:0 0 auto!important;display:grid!important;
+  grid-template-columns:1fr 1fr!important;gap:6px!important;margin:0!important;padding:6px 0!important;
+  border:0!important;background:#101827!important;box-shadow:none!important}
+ #articlePhotoQuickActions .btn{min-height:40px!important;padding:7px 6px!important;font-size:13px!important}
+ #articlePhotoQuickActions #applyArticleMediaEdit{grid-column:1/-1!important;min-height:46px!important;font-size:15px!important}
+ #articlePhotoQuickActions #resetArticleMediaEdit{grid-column:1/-1!important;min-height:36px!important}
+ #articleMediaEditor .article-photo-tuning{flex:0 0 auto!important;max-height:26dvh!important;overflow:auto!important;
+  margin:0!important;padding:6px 9px!important;background:#f4f6fa!important;color:#182238!important}
+ #articleMediaEditor .article-photo-tuning summary{font-size:12px!important;padding:4px!important}
+ #articleMediaEditor .article-photo-tuning[open]{max-height:30dvh!important}
+ #articleMediaEditor .article-photo-tuning .formgrid{grid-template-columns:1fr 1fr!important;gap:4px 10px!important;margin-top:5px!important}
+ #articleMediaEditor .article-photo-tuning .field{margin:2px 0!important;gap:2px!important}
+ #articleMediaEditor .article-photo-tuning label{font-size:11px!important}
+ #articleMediaEditor .article-photo-tuning input[type=range]{min-height:24px!important;height:24px!important}
+ #articleMediaEditor .article-photo-tuning .field.full{margin:4px 0!important;padding:6px!important}
+ #articleMediaEditor>.small.muted{display:none!important}
+}
+@media(max-width:380px){
+ #articleMediaEditor{padding-left:7px!important;padding-right:7px!important}
+ #articlePhotoQuickActions .btn{font-size:12px!important}
+}
 </style>
 </head>
 <body>
@@ -1016,9 +1055,9 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
          <input type="hidden" id="imageUrl"><input type="hidden" id="videoUrl">
          
         </div>
-       <div id="articleMediaEditor" class="panel hidden" style="margin:10px 0;border:1px solid #d9dfeb">
-        <div class="panelhead"><strong>फोटो मैनुअल एडिट</strong><button class="btn soft" type="button" id="closeArticleMediaEditor">बंद करें</button></div>
-        <canvas id="articleMediaEditCanvas" width="900" height="600" style="display:block;width:100%;height:auto;max-height:300px;object-fit:contain;background:#eef1f5;border-radius:9px"></canvas>
+       <div id="articleMediaEditor" class="panel hidden" role="dialog" aria-modal="true" aria-label="फोटो मैनुअल एडिट" style="margin:10px 0;border:1px solid #d9dfeb">
+        <div class="panelhead" id="articlePhotoEditorHeader"><strong>फोटो मैनुअल एडिट</strong><button class="btn soft" type="button" id="closeArticleMediaEditor">✕ बंद करें</button></div>
+        <div id="articleMediaCanvasStage"><canvas id="articleMediaEditCanvas" width="900" height="600" style="display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#eef1f5;border-radius:9px"></canvas></div>
         <div class="formactions" id="articlePhotoQuickActions" style="position:sticky;top:8px;z-index:8;background:#fff;padding:9px 0;margin:8px 0;border-bottom:1px solid #e4e8f0;display:grid;grid-template-columns:1fr 1fr;gap:7px">
          <button class="btn soft" type="button" id="articleRotateLeft">↶ 90° बाएं</button>
          <button class="btn soft" type="button" id="articleRotateRight">↷ 90° दाएं</button>
