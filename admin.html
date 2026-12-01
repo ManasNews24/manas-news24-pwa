@@ -1056,6 +1056,28 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
  #page-editor #editorSaveActions{gap:8px!important;padding:8px!important}
  #page-editor #editorSaveActions .btn{min-height:44px!important;padding:8px 6px!important;font-size:12px!important}
 }
+
+/* Manas Newsroom premium button system — visual layer only */
+#appView button,#loginView button,#pendingAccessView button,#credentialsModal button,#reviewModal button{font-family:inherit;font-weight:800;letter-spacing:.005em;text-rendering:optimizeLegibility;-webkit-tap-highlight-color:transparent;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease,transform .18s ease}
+#appView .btn,#loginView .btn,#pendingAccessView .btn,#credentialsModal .btn,#reviewModal .btn{border:1px solid rgba(35,57,91,.12);border-radius:12px;box-shadow:0 3px 9px rgba(20,38,70,.07),inset 0 1px 0 rgba(255,255,255,.55)}
+#appView .btn.primary,#loginView .btn.primary,#pendingAccessView .btn.primary,#credentialsModal .btn.primary,#reviewModal .btn.primary{background:linear-gradient(135deg,#244879,#142b50);border-color:#17365f;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.16);box-shadow:0 5px 13px rgba(24,52,95,.2),inset 0 1px 0 rgba(255,255,255,.16)}
+#appView .btn.gold,#loginView .btn.gold,#reviewModal .btn.gold{background:linear-gradient(135deg,#f3bd55,#e69a20);border-color:#df9b2d;color:#182943;box-shadow:0 5px 13px rgba(214,147,36,.18),inset 0 1px 0 rgba(255,255,255,.45)}
+#appView .btn.soft,#loginView .btn.soft,#pendingAccessView .btn.soft,#credentialsModal .btn.soft,#reviewModal .btn.soft{background:linear-gradient(180deg,#fff,#f0f4fa);border-color:#d8e1ee;color:#203653}
+#appView button:not(:disabled):hover,#loginView button:not(:disabled):hover,#pendingAccessView button:not(:disabled):hover,#credentialsModal button:not(:disabled):hover,#reviewModal button:not(:disabled):hover{filter:brightness(1.025);box-shadow:0 6px 15px rgba(20,38,70,.13)}
+#appView button:not(:disabled):active,#loginView button:not(:disabled):active,#pendingAccessView button:not(:disabled):active,#credentialsModal button:not(:disabled):active,#reviewModal button:not(:disabled):active{transform:translateY(1px)}
+#appView button:focus-visible,#loginView button:focus-visible,#pendingAccessView button:focus-visible,#credentialsModal button:focus-visible,#reviewModal button:focus-visible{outline:3px solid rgba(66,133,210,.42);outline-offset:2px}
+#appView button:disabled,#loginView button:disabled,#pendingAccessView button:disabled,#credentialsModal button:disabled,#reviewModal button:disabled{opacity:.58;cursor:not-allowed;box-shadow:none}
+#appView .navbtn::before{display:inline-block;margin-right:8px;font-size:1.05em;line-height:1}
+#appView .navbtn[data-page="overview"]::before{content:"⌂"}#appView .navbtn[data-page="features"]::before{content:"✦"}#appView .navbtn[data-page="articles"]::before{content:"▤"}#appView .navbtn[data-page="editor"]::before{content:"✎"}#appView .navbtn[data-page="readerReports"]::before{content:"☷"}#appView .navbtn[data-page="confidential"]::before{content:"▣"}#appView .navbtn[data-page="analytics"]::before{content:"▥"}#appView .navbtn[data-page="team"]::before{content:"♙"}#appView .navbtn[data-page="ads"]::before{content:"◈"}#appView .navbtn[data-page="settings"]::before{content:"⚙"}
+#appView .featurecard::before{display:inline-block;margin-right:8px;font-size:1.15em;line-height:1}
+#appView .featurecard[data-feature="editor"]::before{content:"✎"}#appView .featurecard[data-feature="fact"]::before{content:"✓"}#appView .featurecard[data-feature="voice"]::before{content:"♫"}#appView .featurecard[data-feature="translate"]::before{content:"文"}#appView .featurecard[data-feature="confidential"]::before{content:"▣"}#appView .featurecard[data-feature="analytics"]::before{content:"▥"}#appView .featurecard[data-feature="ads"]::before{content:"◈"}#appView .featurecard[data-feature="seo"]::before{content:"⌕"}
+#appView #refreshBtn::before,#appView #reloadMedia::before,#appView #reloadReaderReports::before,#appView #reloadTips::before,#appView #reloadAnalytics::before,#appView #reloadTeam::before,#appView #reloadAds::before{content:"↻";margin-right:7px;font-size:1.1em}
+#appView #logoutBtn::before,#appView #pendingLogoutBtn::before{content:"↪";margin-right:7px}
+#appView #rolePrimaryAction::before{content:"▣";margin-right:8px}#appView #roleSecondaryAction::before{content:"＋";margin-right:8px}
+#appView #sendToEditorBtn::before{content:"➤";margin-right:8px}#appView #saveReporterDraftBtn::before,#appView #saveEditorDraftBtn::before{content:"▣";margin-right:8px}#appView #approveAndQueueBtn::before,#appView #approveAndOpenBlogger::before{content:"↗";margin-right:8px}#appView #resetArticleBtnEditor::before{content:"＋";margin-right:8px}
+#appView #aiDraftBtn::before{content:"✦";margin-right:9px}#appView #aiTranslateBtn::before{content:"文";margin-right:7px}#appView #aiReviseBtn::before{content:"✎";margin-right:7px}#appView #aiPolishBtn::before{content:"✧";margin-right:7px}#appView #voiceInputBtn::before{content:"🎙";margin-right:7px}#appView #pasteHelpBtn::before{content:"▤";margin-right:7px}#appView #uploadMedia::before{content:"↑";margin-right:8px}#appView #saveReview::before{content:"✓";margin-right:8px}#appView #requestChanges::before{content:"↶";margin-right:8px}#appView #reviewAiRevise::before{content:"✦";margin-right:8px}
+#loginView #loginBtn::before{content:"↪";margin-right:8px}#loginView #forgotPasswordBtn::before{content:"⌁";margin-right:8px}#loginView #saveNewPasswordBtn::before{content:"✓";margin-right:8px}#loginView #requestAccessBtn::before{content:"＋";margin-right:8px}
+
 </style>
 </head>
 <body>
