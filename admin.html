@@ -896,6 +896,15 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
 @media(max-width:600px){#appView.editor-role .dashboard-user-meta{max-width:calc(100vw - 115px)}#appView.editor-role .dashboard-user-meta strong{font-size:14px}#appView.editor-role .dashboard-user-meta span{font-size:12px}}
 
 #appView .dashboard-brandline{display:flex;align-items:center;gap:11px;flex-wrap:nowrap}#appView .dashboard-user-meta{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:210px}#appView .dashboard-user-meta strong{font-size:15px;font-weight:950;line-height:1.35;color:#fff;overflow-wrap:anywhere}#appView .dashboard-user-meta span{font-size:12px;font-weight:850;line-height:1.4;color:#f2d48d}#appView .dashboard-heading-meta{display:none}@media(max-width:600px){#appView .dashboard-user-meta{max-width:calc(100vw - 115px)}#appView .dashboard-user-meta strong{font-size:14px}#appView .dashboard-user-meta span{font-size:12px}}
+@media(max-width:560px){
+ #articleMediaEditor{padding:10px!important;scroll-margin-top:10px}
+ #articleMediaEditCanvas{max-height:260px!important;width:100%;object-fit:contain}
+ #articlePhotoQuickActions{position:sticky;top:6px;grid-template-columns:1fr 1fr;box-shadow:0 4px 12px rgba(16,28,54,.08);border-radius:10px}
+ #articlePhotoQuickActions .btn{min-height:44px;padding:9px 7px;font-size:13px}
+ .article-photo-tuning summary{font-size:14px;line-height:1.5}
+ .article-photo-tuning .formgrid{grid-template-columns:1fr!important}
+ .article-photo-tuning input[type=range]{min-height:36px}
+}
 </style>
 </head>
 <body>
@@ -1008,16 +1017,17 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
          
         </div>
        <div id="articleMediaEditor" class="panel hidden" style="margin:10px 0;border:1px solid #d9dfeb">
-        <div class="panelhead"><strong>फोटो मैनुअल एडिट</strong><span class="small muted">फोटो और नियंत्रण एक साथ</span></div>
-        <canvas id="articleMediaEditCanvas" width="900" height="600" style="display:block;width:100%;height:auto;max-height:360px;object-fit:contain;background:#eef1f5;border-radius:9px"></canvas>
-        <div class="formactions" style="position:sticky;top:72px;z-index:4;background:#fff;padding:9px 0;margin:8px 0;border-bottom:1px solid #e4e8f0;display:flex;flex-wrap:wrap;gap:7px">
+        <div class="panelhead"><strong>फोटो मैनुअल एडिट</strong><button class="btn soft" type="button" id="closeArticleMediaEditor">बंद करें</button></div>
+        <canvas id="articleMediaEditCanvas" width="900" height="600" style="display:block;width:100%;height:auto;max-height:300px;object-fit:contain;background:#eef1f5;border-radius:9px"></canvas>
+        <div class="formactions" id="articlePhotoQuickActions" style="position:sticky;top:8px;z-index:8;background:#fff;padding:9px 0;margin:8px 0;border-bottom:1px solid #e4e8f0;display:grid;grid-template-columns:1fr 1fr;gap:7px">
          <button class="btn soft" type="button" id="articleRotateLeft">↶ 90° बाएं</button>
          <button class="btn soft" type="button" id="articleRotateRight">↷ 90° दाएं</button>
-         <button class="btn primary" type="button" id="applyArticleMediaEdit">सुधार लागू करें</button>
-         <button class="btn soft" type="button" id="resetArticleMediaEdit">रीसेट</button>
-         <button class="btn soft" type="button" id="closeArticleMediaEditor">बंद करें</button>
+         <button class="btn primary" type="button" id="applyArticleMediaEdit" style="grid-column:1/-1">✓ सुधार लागू करें और प्रीव्यू अपडेट करें</button>
+         <button class="btn soft" type="button" id="resetArticleMediaEdit" style="grid-column:1/-1">रीसेट</button>
         </div>
-        <div class="formgrid" style="margin-top:10px">
+        <details class="article-photo-tuning" style="margin-top:8px;border:1px solid #d9dfeb;border-radius:11px;background:#f7f9fc;padding:10px">
+         <summary style="font-weight:800;cursor:pointer;padding:5px">रंग, चमक और मैनुअल क्रॉप नियंत्रण खोलें</summary>
+         <div class="formgrid" style="margin-top:10px">
          <div class="field"><label for="articleEditBrightness">चमक</label><input id="articleEditBrightness" type="range" min="60" max="150" value="100"></div>
          <div class="field"><label for="articleEditContrast">कॉन्ट्रास्ट</label><input id="articleEditContrast" type="range" min="60" max="150" value="100"></div>
          <div class="field"><label for="articleEditSaturation">रंग</label><input id="articleEditSaturation" type="range" min="0" max="160" value="100"></div>
@@ -1032,8 +1042,8 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
          <label for="articleEditCropX" style="margin-top:8px">क्षैतिज स्थान — बाएं / दाएं</label><input id="articleEditCropX" type="range" min="-100" max="100" value="0">
          <label for="articleEditCropY" style="margin-top:8px">ऊर्ध्वाधर स्थान — ऊपर / नीचे</label><input id="articleEditCropY" type="range" min="-100" max="100" value="0">
         </div>
-        <div class="small muted">सुधार लागू करने का बटन फोटो के ठीक नीचे हमेशा उपलब्ध रहेगा।</div>
-        <div class="small muted">मैनुअल सुधार के बाद तैयार फोटो दोबारा प्रीव्यू में दिखेगी। खबर सुरक्षित करते समय यही संस्करण अपलोड होगा।</div>
+        </details>
+        <div class="small muted" style="margin-top:8px">फोटो के नीचे दिए बटन हमेशा उपलब्ध रहेंगे। सुधार लागू करने पर तैयार फोटो प्रीव्यू में अपडेट होगी और खबर सुरक्षित करते समय यही संस्करण अपलोड होगा।</div>
        </div>
        <div id="articleVideoEditor" class="panel hidden" style="margin:10px 0;border:1px solid #d9dfeb">
         <div class="panelhead"><strong>वीडियो मैनुअल एडिट</strong><button class="btn soft" type="button" id="closeArticleVideoEditor">बंद करें</button></div>
@@ -1347,7 +1357,7 @@ function drawArticleMediaEdit(){
 }
 async function openArticleMediaEditor(){
  const input=$('articleImageFile'),file=articleProcessedFiles.get(input);if(!file){toast('पहले फोटो का ऑटो प्रीव्यू तैयार करें।');return}
- try{articleEditImage=await createImageBitmap(file);$('articleMediaEditor').classList.remove('hidden');drawArticleMediaEdit();$('articleMediaEditor').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
+ try{articleEditImage=await createImageBitmap(file);$('articleMediaEditor').classList.remove('hidden');drawArticleMediaEdit();$('articleMediaEditor').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
 }
 ['articleEditBrightness','articleEditContrast','articleEditSaturation','articleEditRotation','articleEditCropW','articleEditCropH','articleEditCropX','articleEditCropY'].forEach(id=>$(id).oninput=drawArticleMediaEdit);
 $('articleRotateLeft').onclick=()=>{$('articleEditRotation').value=Number($('articleEditRotation').value)-90;drawArticleMediaEdit()};
