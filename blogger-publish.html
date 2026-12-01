@@ -199,8 +199,8 @@ async function verifyAndCleanupPublishedMedia(postId,mediaAssets){
  let post;try{post=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'GET'})}catch(e){console.warn('Blogger media verification failed',e);return 0}
  const html=String(post.content||'');let removed=0;
  for(const m of mediaAssets){
-  if(m.media_type!=='image')continue;
-  const mediaPattern=new RegExp('<figure[^>]*data-manas-media-id="'+m.id+'"[\\s\\S]*?<img[^>]*src="([^"]+)"','i');
+  if(!['image','video'].includes(m.media_type))continue;
+  const mediaPattern=new RegExp('<figure[^>]*data-manas-media-id="'+m.id+'"[\\s\\S]*?<(?:img|source)[^>]*src="([^"]+)"','i');
   const srcMatch=html.match(mediaPattern);if(!srcMatch)continue;
   let host='';try{host=new URL(srcMatch[1]).hostname}catch{continue}
   if(host!=='blogger.googleusercontent.com')continue;
