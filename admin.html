@@ -1448,7 +1448,7 @@ function drawArticleMediaEdit(){
  articleEditCtx.clearRect(0,0,w,h);articleEditCtx.save();
  articleEditCtx.filter='brightness('+$('articleEditBrightness').value+'%) contrast('+$('articleEditContrast').value+'%) saturate('+$('articleEditSaturation').value+'%)';
  articleEditCtx.drawImage(rotated,crop.left,crop.top,crop.width,crop.height,0,0,w,h);articleEditCtx.restore();
- if(articleBrandLogo.complete&&articleBrandLogo.naturalWidth){const lw=Math.min(Math.round(w*.13),116),lh=lw*articleBrandLogo.height/articleBrandLogo.width;articleEditCtx.save();articleEditCtx.globalAlpha=.88;articleEditCtx.drawImage(articleBrandLogo,w-lw-18,h-lh-18,lw,lh);articleEditCtx.restore()}
+ // The auto-processed source already contains the watermark; do not stamp it twice in manual edits.
  drawArticleCropOverlay(rotated,bw,bh,crop);
 }
 function drawArticleCropOverlay(rotated,bw,bh,crop){
@@ -1600,10 +1600,34 @@ async function editArticle(id){
 }
 const articleBrandLogo=new Image();articleBrandLogo.src='./icon-192.png';
 async function optimizeArticleImage(file){
- const bmp=await createImageBitmap(file);let sx=0,sy=0,sw=bmp.width,sh=bmp.height;const scale=Math.min(1,1600/Math.max(sw,sh)),w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale)),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(bmp,sx,sy,sw,sh,0,0,w,h);bmp.close();
- if(articleBrandLogo.complete&&articleBrandLogo.naturalWidth){const lw=Math.min(Math.round(w*.13),116),lh=lw*articleBrandLogo.height/articleBrandLogo.width;ctx.save();ctx.globalAlpha=.88;ctx.drawImage(articleBrandLogo,w-lw-18,h-lh-18,lw,lh);ctx.restore()}else{ctx.fillStyle='rgba(16,28,54,.76)';ctx.fillRect(w-190,h-42,178,30);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='right';ctx.fillText('मानस न्यूज-24',w-14,h-16)}
- const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('फोटो WebP में तैयार नहीं हुई')),'image/webp',.90));
+ // Blogger responsive post images use the complete photograph: fit the long edge,
+ // retain the source aspect ratio and never crop the reporter's frame automatically.
+ const bmp=await createImageBitmap(file);
+ const sourceW=bmp.width,sourceH=bmp.height;
+ const scale=Math.min(1,1600/Math.max(sourceW,sourceH));
+ const w=Math.max(1,Math.round(sourceW*scale)),h=Math.max(1,Math.round(sourceH*scale));
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d',{alpha:false});
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ // Gentle, restrained enhancement keeps documentary/news colours credible.
+ ctx.filter='brightness(1.015) contrast(1.035) saturate(1.025)';
+ ctx.drawImage(bmp,0,0,w,h);ctx.filter='none';bmp.close();
+ // Responsive watermark: size and safe margin follow the actual output dimensions.
+ if(articleBrandLogo.complete&&articleBrandLogo.naturalWidth){
+  const shortSide=Math.min(w,h),lw=Math.max(64,Math.min(136,Math.round(shortSide*.115)));
+  const lh=Math.round(lw*articleBrandLogo.height/articleBrandLogo.width);
+  const pad=Math.max(10,Math.round(shortSide*.018)),cardPad=Math.max(4,Math.round(lw*.045));
+  const x=w-lw-pad,y=h-lh-pad;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=Math.max(5,Math.round(lw*.07));ctx.shadowOffsetY=2;
+  ctx.fillStyle='rgba(255,255,255,.96)';ctx.fillRect(x-cardPad,y-cardPad,lw+cardPad*2,lh+cardPad*2);
+  ctx.shadowColor='transparent';ctx.globalAlpha=.96;ctx.drawImage(articleBrandLogo,x,y,lw,lh);ctx.restore();
+ }else{
+  const font=Math.max(14,Math.min(26,Math.round(Math.min(w,h)*.035))),pad=Math.max(10,Math.round(font*.65));
+  ctx.save();ctx.font='700 '+font+'px system-ui';const label='मानस न्यूज-24',tw=ctx.measureText(label).width;
+  ctx.fillStyle='rgba(16,28,54,.82)';ctx.fillRect(w-tw-pad*2,h-font-pad*1.8,tw+pad*2,font+pad);
+  ctx.fillStyle='#fff';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(label,w-pad,h-font/2-pad*.4);ctx.restore();
+ }
+ const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('फोटो WebP में तैयार नहीं हुई')),'image/webp',.92));
  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webp',{type:'image/webp',lastModified:Date.now()});
 }
 async function watermarkArticleVideo(file,settings={}){
