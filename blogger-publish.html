@@ -100,7 +100,7 @@ async function token(){if(accessToken&&Date.now()<tokenExpiry)return accessToken
 async function bloggerFetch(path,options){
  const t=await token();const response=await fetch('https://www.googleapis.com/blogger/v3'+path,{...options,headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json',...(options?.headers||{})}});
  const data=await response.json().catch(()=>({}));
- if(!response.ok){const message=data?.error?.message||'Blogger API अनुरोध विफल ('+response.status+')';throw new Error(message)}
+ if(!response.ok){const error=new Error(data?.error?.message||'Blogger API अनुरोध विफल ('+response.status+')');error.status=response.status;error.apiReason=data?.error?.errors?.[0]?.reason||'';throw error}
  return data;
 }
 async function connect(){
@@ -225,57 +225,63 @@ async function syncPublished(articleId){
 async function ensureBlogReady(){
  if(!saveConfig())throw new Error('Blogger सेटिंग अधूरी है।');
  await token();
- let saved={};try{saved=JSON.parse(localStorage.getItem(CONFIG_KEY)||'{}')}catch{}
- if(!blogInfo||saved.clientId!==cfg().clientId||saved.blogUrl!==cfg().blogUrl||saved.blogId!==blogInfo.id){
-  const blog=await bloggerFetch('/blogs/byurl?url='+encodeURIComponent(cfg().blogUrl),{method:'GET'});
-  if(!blog.id)throw new Error('Blogger Blog ID नहीं मिली।');
-  blogInfo=blog;localStorage.setItem(CONFIG_KEY,JSON.stringify({...cfg(),blogId:blog.id,blogName:blog.name||''}));
-  say('जुड़ गया: '+(blog.name||'Blogger ब्लॉग')+' · Blog ID '+blog.id,'good');
- }
+ const blog=await bloggerFetch('/blogs/byurl?url='+encodeURIComponent(cfg().blogUrl),{method:'GET'});
+ if(!blog.id)throw new Error('इस Blogger URL से Blog ID नहीं मिली।');
+ blogInfo=blog;
+ localStorage.setItem(CONFIG_KEY,JSON.stringify({...cfg(),blogId:blog.id,blogName:blog.name||''}));
  return blogInfo;
 }
 async function publish(articleId,retryExisting,options={}){
  const article=articles.find(x=>x.id===articleId);if(!article)return;
  const log=latestLog(articleId);
  if(log?.status==='sent'){await syncPublished(articleId);return}
- if(log?.external_message_id==='blogger:pending'){toast('पिछला प्रयास बीच में रुका था। Blogger Drafts जाँचें; नया पोस्ट न बनाएँ।');return}
- const prompt=retryExisting?'क्या उसी मौजूदा Blogger ड्राफ्ट को लाइव करना है? नया पोस्ट नहीं बनेगा।':'क्या इस स्वीकृत खबर को Blogger पर प्रकाशित करना है? पहले Blogger ड्राफ्ट बनेगा, फिर उसे लाइव किया जाएगा।';
- if(!options.silentConfirm&&!confirm(prompt))return;
- const button=document.querySelector('[data-publish="'+articleId+'"],[data-retry="'+articleId+'"]');if(button){button.disabled=true;button.textContent='प्रकाशन प्रक्रिया…'}
+ if(!options.silentConfirm&&!confirm('क्या इस स्वीकृत खबर को Blogger पर प्रकाशित करना है?'))return;
+ const button=document.querySelector('[data-publish="'+articleId+'"],[data-retry="'+articleId+'"]');
+ if(button){button.disabled=true;button.textContent='खबर प्रकाशित हो रही है…'}
  let logId=log?.id||null,postId=null;
  try{
   await ensureBlogReady();
   const mediaCheck=await getArticleMedia(articleId);
-  const linkedMedia=mediaCheck.media;
-  const blockedMedia=mediaCheck.blocked;
+  const linkedMedia=mediaCheck.media,blockedMedia=mediaCheck.blocked;
   const blockedUrls=new Set(blockedMedia.map(m=>m.public_url).filter(Boolean));
   const publishArticle={...article};
   if(publishArticle.featured_image_url&&blockedUrls.has(publishArticle.featured_image_url))publishArticle.featured_image_url=null;
   if(publishArticle.featured_video_url&&blockedUrls.has(publishArticle.featured_video_url))publishArticle.featured_video_url=null;
-  if(retryExisting&&log?.external_message_id?.startsWith('blogger:'))postId=log.external_message_id.slice(8);
-  if(!postId){
+  if(log?.external_message_id?.startsWith('blogger:')&&!['blogger:pending','blogger:failed'].includes(log.external_message_id))postId=log.external_message_id.slice(8);
+  if(!logId){
    const ins=await sb.from('distribution_logs').insert({article_id:articleId,content_type:'article',status:'queued',external_message_id:'blogger:pending',created_by:user.id}).select('id').single();
-   if(ins.error)throw new Error('प्रकाशन प्रयास का सुरक्षित रिकॉर्ड नहीं बना: '+ins.error.message);
+   if(ins.error)throw new Error('प्रकाशन रिकॉर्ड सुरक्षित नहीं हुआ: '+ins.error.message);
    logId=ins.data.id;
-   const created=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts?isDraft=true',{method:'POST',body:JSON.stringify({kind:'blogger#post',blog:{id:blogInfo.id},title:article.title,content:postContent(article,linkedMedia),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
-   if(!created.id)throw new Error('Blogger ने पोस्ट ID नहीं लौटाई।');
+  }else await sb.from('distribution_logs').update({status:'queued',error_message:null}).eq('id',logId);
+  const base='/blogs/'+encodeURIComponent(blogInfo.id)+'/posts';
+  if(postId){
+   try{
+    const existing=await bloggerFetch(base+'/'+encodeURIComponent(postId),{method:'GET'});
+    if(existing.status==='LIVE'||existing.published){
+     const url=existing.url||('https://www.blogger.com/blog/post/edit/'+encodeURIComponent(blogInfo.id)+'/'+encodeURIComponent(postId));
+     await sb.from('distribution_logs').update({status:'sent',target_url:url,error_message:null,external_message_id:'blogger:'+postId,sent_at:new Date().toISOString()}).eq('id',logId);
+     await syncArticle(articleId,url);await loadData();return;
+    }
+   }catch(e){if(e.status!==404)throw e;postId=null}
+  }
+  if(!postId){
+   const created=await bloggerFetch(base+'?isDraft=true',{method:'POST',body:JSON.stringify({kind:'blogger#post',blog:{id:blogInfo.id},title:publishArticle.title,content:postContent(publishArticle,linkedMedia),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
+   if(!created.id)throw new Error('Blogger ने नई पोस्ट पहचान नहीं लौटाई।');
    postId=String(created.id);
    const stored=await sb.from('distribution_logs').update({external_message_id:'blogger:'+postId,target_url:created.url||null,error_message:null}).eq('id',logId);
-   if(stored.error)throw new Error('Blogger ड्राफ्ट बन गया, लेकिन उसका ID सुरक्षित नहीं हुआ। Blogger Drafts जाँचें; दोबारा पोस्ट न बनाएँ।');
+   if(stored.error)throw new Error('ड्राफ्ट बन गया, लेकिन उसकी पहचान सुरक्षित नहीं हुई।');
   }
-  let post=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'GET'});
-  if(!(post.status==='LIVE'||post.published)){
-   post=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId)+'/publish',{method:'POST'});
-  }
+  const post=await bloggerFetch(base+'/'+encodeURIComponent(postId)+'/publish',{method:'POST'});
   const liveUrl=post.url||('https://www.blogger.com/blog/post/edit/'+encodeURIComponent(blogInfo.id)+'/'+encodeURIComponent(postId));
   const logUpdate=await sb.from('distribution_logs').update({status:'sent',target_url:liveUrl,external_message_id:'blogger:'+postId,error_message:null,sent_at:new Date().toISOString()}).eq('id',logId);
-  if(logUpdate.error)throw new Error('Blogger पोस्ट लाइव हो गई, लेकिन वितरण लॉग अपडेट नहीं हुआ। उसी पोस्ट ID से पुनः सिंक करें: '+postId);
+  if(logUpdate.error)throw new Error('पोस्ट प्रकाशित हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+logUpdate.error.message);
   await syncArticle(articleId,liveUrl);
-  const cleanedMedia=await verifyAndCleanupPublishedMedia(postId,linkedMedia);
-  toast('खबर Blogger पर प्रकाशित और न्यूज़रूम में दर्ज हो गई।'+(blockedMedia.length?' अधिकार पुष्टि लंबित/सीमित '+blockedMedia.length+' मीडिया फाइलें इस पोस्ट में शामिल नहीं की गईं।':'')+(cleanedMedia?' '+cleanedMedia+' मीडिया फाइलें आर्काइव की गईं; मूल फाइलें सुरक्षित हैं।':(linkedMedia.length?' मीडिया आर्काइव नहीं हो सका; फाइलें सुरक्षित हैं।':'')));await loadData();
+  await verifyAndCleanupPublishedMedia(postId,linkedMedia);
+  toast('खबर Blogger पर प्रकाशित हो गई।'+(blockedMedia.length?' अधिकार पुष्टि लंबित/सीमित मीडिया शामिल नहीं हुई।':''));
+  await loadData();
  }catch(error){
-  if(logId){await sb.from('distribution_logs').update({status:'failed',error_message:String(error.message||error).slice(0,900),external_message_id:postId?'blogger:'+postId:'blogger:failed'}).eq('id',logId)}
-  toast(error.message||'Blogger प्रकाशन विफल।');
+  if(logId)await sb.from('distribution_logs').update({status:'failed',error_message:String(error.message||error).slice(0,900),external_message_id:postId?'blogger:'+postId:'blogger:failed'}).eq('id',logId);
+  say('प्रकाशन की स्थिति पूरी नहीं हुई। विवरण सुरक्षित किया गया; पुनः प्रयास करें।','warn');
   await loadData();
  }finally{if(button)button.disabled=false}
 }
