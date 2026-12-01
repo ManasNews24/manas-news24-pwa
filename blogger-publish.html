@@ -196,21 +196,15 @@ async function getArticleMedia(articleId){
  return media;
 }
 async function verifyAndCleanupPublishedMedia(postId,mediaAssets){
+ // प्रकाशन के बाद सक्रिय न्यूज़रूम सूची से हटाएं, लेकिन मूल स्टोरेज फाइलें कभी न मिटाएं।
+ // Blogger पोस्ट में यदि मूल URL लगा है तो उसे सुरक्षित रखना अनिवार्य है।
  if(!mediaAssets.length)return 0;
- let post;try{post=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'GET'})}catch(e){console.warn('Blogger media verification failed',e);return 0}
- const html=String(post.content||'');let removed=0;
- for(const m of mediaAssets){
-  if(!['image','video'].includes(m.media_type))continue;
-  const mediaPattern=new RegExp('<figure[^>]*data-manas-media-id="'+m.id+'"[\\s\\S]*?<(?:img|source)[^>]*src="([^"]+)"','i');
-  const srcMatch=html.match(mediaPattern);if(!srcMatch)continue;
-  let host='';try{host=new URL(srcMatch[1]).hostname}catch{continue}
-  if(host!=='blogger.googleusercontent.com')continue;
-  const {data:row}=await sb.from('media_assets').select('id,object_path,bucket_name').eq('id',m.id).maybeSingle();if(!row)continue;
-  const {error:storageError}=await sb.storage.from(row.bucket_name||'news-media').remove([row.object_path]);if(storageError){console.warn('Blogger copy verified but source cleanup failed',storageError);continue}
-  const {error:rowError}=await sb.from('media_assets').delete().eq('id',m.id);if(rowError){console.warn('Media row cleanup failed',rowError);continue}
-  removed++;
- }
- return removed;
+ const ids=mediaAssets.map(m=>m.id).filter(Boolean);
+ if(!ids.length)return 0;
+ const {data,error}=await sb.from('media_assets').update({status:'archived',updated_at:new Date().toISOString()}).in('id',ids).in('status',['approved','pending_review']).select('id');
+ if(error){console.warn('Published media archive failed',error);return 0}
+ try{await sb.from('audit_logs').insert({actor_id:user.id,event_type:'media_auto_archived_after_publish',entity_type:'news_article',entity_id:mediaAssets[0]?.article_id||null,details:{article_id:mediaAssets[0]?.article_id||null,media_ids:ids,archived_count:(data||[]).length,blogger_post_id:String(postId)}})}catch(e){console.warn('Media archive audit skipped',e)}
+ return (data||[]).length;
 }
 async function syncArticle(articleId,url){
  const payload={status:'published',published_url:url,published_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'मानसदीप मिश्र',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null,updated_at:new Date().toISOString()};
@@ -267,7 +261,7 @@ async function publish(articleId,retryExisting){
   if(logUpdate.error)throw new Error('Blogger पोस्ट लाइव हो गई, लेकिन वितरण लॉग अपडेट नहीं हुआ। उसी पोस्ट ID से पुनः सिंक करें: '+postId);
   await syncArticle(articleId,liveUrl);
   const cleanedMedia=await verifyAndCleanupPublishedMedia(postId,linkedMedia);
-  toast('खबर Blogger पर प्रकाशित और न्यूज़रूम में दर्ज हो गई।'+(cleanedMedia?' '+cleanedMedia+' Blogger-hosted फोटो प्रतियां हटाई गईं।':(linkedMedia.length?' मीडिया फाइलें सुरक्षित रखी गई हैं; Blogger-hosted प्रति की पुष्टि नहीं हुई।':'')));await loadData();
+  toast('खबर Blogger पर प्रकाशित और न्यूज़रूम में दर्ज हो गई।'+(cleanedMedia?' '+cleanedMedia+' मीडिया फाइलें आर्काइव की गईं; मूल फाइलें सुरक्षित हैं।':(linkedMedia.length?' मीडिया आर्काइव नहीं हो सका; फाइलें सुरक्षित हैं।':'')));await loadData();
  }catch(error){
   if(logId){await sb.from('distribution_logs').update({status:'failed',error_message:String(error.message||error).slice(0,900),external_message_id:postId?'blogger:'+postId:'blogger:failed'}).eq('id',logId)}
   toast(error.message||'Blogger प्रकाशन विफल।');
