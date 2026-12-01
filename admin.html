@@ -1020,6 +1020,18 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
         <div class="formactions"><button class="btn primary" type="button" id="applyArticleMediaEdit">सुधार लागू करें और प्रीव्यू अपडेट करें</button><button class="btn soft" type="button" id="resetArticleMediaEdit">रीसेट</button></div>
         <div class="small muted">मैनुअल सुधार के बाद तैयार फोटो दोबारा प्रीव्यू में दिखेगी। खबर सुरक्षित करते समय यही संस्करण अपलोड होगा।</div>
        </div>
+       <div id="articleVideoEditor" class="panel hidden" style="margin:10px 0;border:1px solid #d9dfeb">
+        <div class="panelhead"><strong>वीडियो मैनुअल एडिट</strong><button class="btn soft" type="button" id="closeArticleVideoEditor">बंद करें</button></div>
+        <video id="articleVideoEditPreview" controls playsinline style="display:block;width:100%;max-width:520px;max-height:300px;background:#111;border-radius:9px"></video>
+        <div class="formgrid" style="margin-top:10px">
+         <div class="field"><label for="articleVideoEditBrightness">चमक</label><input id="articleVideoEditBrightness" type="range" min="60" max="150" value="100"></div>
+         <div class="field"><label for="articleVideoEditContrast">कॉन्ट्रास्ट</label><input id="articleVideoEditContrast" type="range" min="60" max="150" value="100"></div>
+         <div class="field"><label for="articleVideoEditSaturation">रंग</label><input id="articleVideoEditSaturation" type="range" min="0" max="160" value="100"></div>
+         <div class="field"><label for="articleVideoEditCrop">वीडियो अनुपात</label><select id="articleVideoEditCrop"><option value="original">मूल अनुपात</option><option value="1.7778">16:9 लैंडस्केप</option><option value="1">1:1 वर्ग</option><option value="0.5625">9:16 वर्टिकल</option></select></div>
+        </div>
+        <div class="formactions"><button class="btn primary" type="button" id="applyArticleVideoEdit">सुधार लागू करें और प्रीव्यू अपडेट करें</button><button class="btn soft" type="button" id="resetArticleVideoEdit">रीसेट</button></div>
+        <div class="small muted">वीडियो का नया संस्करण लोगो और ऑडियो सहित तैयार होगा। अधिकतम 90 सेकंड और 50 MB।</div>
+       </div>
        <div class="editor-topic-location">
         <div class="field"><label for="category">विषय चुनें</label><select id="category"></select></div>
         <div class="field"><label for="dateline">स्थान चुनें</label><input id="dateline" maxlength="120" placeholder="एडमिन द्वारा निर्धारित डेटलाइन स्वतः दर्ज होगी"></div>
@@ -1292,7 +1304,7 @@ function bindSingleMediaPicker(inputId,previewId,kind){
    const media=kind==='image'
     ?'<img src="'+previewUrl+'" alt="ऑटो प्रोसेस्ड फोटो प्रीव्यू" style="display:block;width:100%;max-width:340px;max-height:230px;object-fit:contain;border-radius:9px;margin-top:7px;background:#eef1f5">'
     :'<video src="'+previewUrl+'" controls playsinline preload="metadata" style="display:block;width:100%;max-width:340px;max-height:230px;border-radius:9px;margin-top:7px;background:#111"></video>';
-   box.innerHTML='<div class="small" style="font-weight:700;color:#16794b">✓ ऑटो प्रोसेस्ड प्रीव्यू</div>'+media+'<div class="small muted" style="margin-top:5px">'+esc(file.name)+' · मूल '+(file.size/1024/1024).toFixed(1)+' MB · तैयार '+(processed.size/1024/1024).toFixed(1)+' MB</div><button type="button" class="btn soft" data-edit-picked="'+kind+'" style="margin:7px 6px 0 0">'+(kind==='image'?'✎ फोटो एडिट':'वीडियो बदलें')+'</button><button type="button" class="btn danger" data-clear-picked="'+kind+'" style="margin-top:7px">चुनी '+(kind==='image'?'फोटो':'वीडियो')+' हटाएं</button>';
+   box.innerHTML='<div class="small" style="font-weight:700;color:#16794b">✓ ऑटो प्रोसेस्ड प्रीव्यू</div>'+media+'<div class="small muted" style="margin-top:5px">'+esc(file.name)+' · मूल '+(file.size/1024/1024).toFixed(1)+' MB · तैयार '+(processed.size/1024/1024).toFixed(1)+' MB</div><button type="button" class="btn soft" data-edit-picked="'+kind+'" style="margin:7px 6px 0 0">'+(kind==='image'?'✎ फोटो एडिट':'✎ वीडियो एडिट')+'</button><button type="button" class="btn danger" data-clear-picked="'+kind+'" style="margin-top:7px">चुनी '+(kind==='image'?'फोटो':'वीडियो')+' हटाएं</button>';
    box.querySelector('[data-clear-picked]').onclick=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;articleProcessedFiles.delete(input);input.value='';box.innerHTML='';};
   }catch(error){articleProcessedFiles.delete(input);box.innerHTML='<div class="small" style="color:#b42332">ऑटो प्रोसेसिंग विफल: '+esc(error.message||'त्रुटि')+' · मूल फाइल अपलोड नहीं की गई।</div>';input.value='';}
  };
@@ -1332,7 +1344,31 @@ $('applyArticleMediaEdit').onclick=async()=>{
  $('articleMediaEditor').classList.add('hidden');articleEditImage.close?.();articleEditImage=null;toast('मैनुअल फोटो सुधार प्रीव्यू में सुरक्षित हो गया।');
 };
 $('articleImagePreview').addEventListener('click',e=>{if(e.target.closest('[data-edit-picked]'))openArticleMediaEditor()});
-$('articleVideoPreview').addEventListener('click',e=>{if(e.target.closest('[data-edit-picked]'))$('articleVideoFile').click()});
+let articleVideoEditUrl=null;
+function videoEditSettings(){return {brightness:$('articleVideoEditBrightness').value,contrast:$('articleVideoEditContrast').value,saturation:$('articleVideoEditSaturation').value,crop:$('articleVideoEditCrop').value}}
+function openArticleVideoEditor(){
+ const file=$('articleVideoFile').files?.[0];if(!file){toast('पहले वीडियो चुनें।');return}
+ if(articleVideoEditUrl)URL.revokeObjectURL(articleVideoEditUrl);articleVideoEditUrl=URL.createObjectURL(file);
+ const v=$('articleVideoEditPreview');v.src=articleVideoEditUrl;v.style.filter='brightness(100%) contrast(100%) saturate(100%)';
+ $('articleVideoEditor').classList.remove('hidden');$('articleVideoEditor').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function updateVideoEditPreview(){const v=$('articleVideoEditPreview'),s=videoEditSettings();v.style.filter='brightness('+s.brightness+'%) contrast('+s.contrast+'%) saturate('+s.saturation+'%)';v.style.objectFit=s.crop==='original'?'contain':'cover';}
+['articleVideoEditBrightness','articleVideoEditContrast','articleVideoEditSaturation','articleVideoEditCrop'].forEach(id=>$(id).oninput=updateVideoEditPreview);
+$('resetArticleVideoEdit').onclick=()=>{['articleVideoEditBrightness','articleVideoEditContrast','articleVideoEditSaturation'].forEach(id=>$(id).value=100);$('articleVideoEditCrop').value='original';updateVideoEditPreview()};
+$('closeArticleVideoEditor').onclick=()=>{$('articleVideoEditor').classList.add('hidden');$('articleVideoEditPreview').pause();if(articleVideoEditUrl){URL.revokeObjectURL(articleVideoEditUrl);articleVideoEditUrl=null}};
+$('applyArticleVideoEdit').onclick=async()=>{
+ const file=$('articleVideoFile').files?.[0];if(!file)return;const btn=$('applyArticleVideoEdit');btn.disabled=true;btn.textContent='वीडियो तैयार हो रहा है…';
+ try{
+  const processed=await watermarkArticleVideo(file,videoEditSettings());articleProcessedFiles.set($('articleVideoFile'),processed);
+  const box=$('articleVideoPreview'),old=box.querySelector('video');if(old?.src?.startsWith('blob:'))URL.revokeObjectURL(old.src);
+  const url=URL.createObjectURL(processed),v=document.createElement('video');v.src=url;v.controls=true;v.playsInline=true;v.preload='metadata';v.style.cssText='display:block;width:100%;max-width:340px;max-height:230px;border-radius:9px;background:#111;margin-top:7px';
+  if(old)old.replaceWith(v);else box.insertBefore(v,box.querySelector('[data-edit-picked]'));
+  const title=box.querySelector('.small');if(title)title.textContent='✓ मैनुअल वीडियो एडिट · अंतिम प्रीव्यू';
+  const info=box.querySelector('.small.muted');if(info)info.textContent=(file.name||'वीडियो')+' · अंतिम '+(processed.size/1024/1024).toFixed(1)+' MB';
+  $('articleVideoEditor').classList.add('hidden');$('articleVideoEditPreview').pause();if(articleVideoEditUrl){URL.revokeObjectURL(articleVideoEditUrl);articleVideoEditUrl=null}toast('मैनुअल वीडियो सुधार प्रीव्यू में सुरक्षित हो गया।');
+ }catch(error){toast('वीडियो एडिट नहीं हुआ: '+error.message)}finally{btn.disabled=false;btn.textContent='सुधार लागू करें और प्रीव्यू अपडेट करें'}
+};
+$('articleVideoPreview').addEventListener('click',e=>{if(e.target.closest('[data-edit-picked]'))openArticleVideoEditor()});
 async function editArticle(id){
  sourceImportMeta=null;$('sourceArticleUrl').value='';$('sourceImportStatus').textContent='स्रोत से प्राप्त सामग्री की पुष्टि करें। स्रोत का नाम और लिंक संपादकीय रिकॉर्ड में सुरक्षित रहेगा।';
  try{
@@ -1388,19 +1424,19 @@ async function optimizeArticleImage(file){
  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('फोटो WebP में तैयार नहीं हुई')),'image/webp',.84));
  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webp',{type:'image/webp',lastModified:Date.now()});
 }
-async function watermarkArticleVideo(file){
+async function watermarkArticleVideo(file,settings={}){
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('इस ब्राउजर में वीडियो वॉटरमार्क उपलब्ध नहीं; वीडियो अपलोड नहीं हुआ।');
  const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';
  try{
   await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('वीडियो पढ़ा नहीं जा सका'))});
   if(!Number.isFinite(video.duration)||video.duration>90)throw new Error('वीडियो 90 सेकंड या उससे कम होना चाहिए।');
-  const scale=Math.min(1,1280/video.videoWidth),w=Math.max(2,Math.round(video.videoWidth*scale/2)*2),h=Math.max(2,Math.round(video.videoHeight*scale/2)*2),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ratio=settings.crop&&settings.crop!=='original'?Number(settings.crop):video.videoWidth/video.videoHeight;let sx=0,sy=0,sw=video.videoWidth,sh=video.videoHeight;if(sw/sh>ratio){sw=sh*ratio;sx=(video.videoWidth-sw)/2}else if(sw/sh<ratio){sh=sw/ratio;sy=(video.videoHeight-sh)/2}const scale=Math.min(1,1280/Math.max(sw,sh)),w=Math.max(2,Math.round(sw*scale/2)*2),h=Math.max(2,Math.round(sh*scale/2)*2),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d'),stream=canvas.captureStream(24),capture=video.captureStream?video.captureStream():(video.mozCaptureStream?video.mozCaptureStream():null);
   if(!capture)throw new Error('इस ब्राउजर में वीडियो की मूल ध्वनि सुरक्षित नहीं रखी जा सकती; वीडियो अपलोड नहीं हुआ।');capture.getAudioTracks().forEach(t=>stream.addTrack(t));
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('समर्थित वीडियो कोडेक उपलब्ध नहीं।');
   const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:1400000,audioBitsPerSecond:96000}),chunks=[];
   const stopped=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};recorder.onerror=()=>reject(new Error('वीडियो प्रोसेसिंग विफल'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}))});
-  let raf=0;const draw=()=>{if(video.ended||video.paused)return;ctx.drawImage(video,0,0,w,h);if(articleBrandLogo.complete&&articleBrandLogo.naturalWidth){const lw=Math.min(92,w*.14),lh=lw*articleBrandLogo.height/articleBrandLogo.width;ctx.save();ctx.globalAlpha=.88;ctx.drawImage(articleBrandLogo,w-lw-14,h-lh-14,lw,lh);ctx.restore()}else{ctx.fillStyle='rgba(16,28,54,.76)';ctx.fillRect(w-190,h-42,178,30);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='right';ctx.fillText('मानस न्यूज-24',w-20,h-21)}raf=requestAnimationFrame(draw)};
+  let raf=0;const draw=()=>{if(video.ended||video.paused)return;ctx.filter='brightness('+(Number(settings.brightness)||100)+'%) contrast('+(Number(settings.contrast)||100)+'%) saturate('+(Number(settings.saturation)||100)+'%)';ctx.drawImage(video,sx,sy,sw,sh,0,0,w,h);ctx.filter='none';if(articleBrandLogo.complete&&articleBrandLogo.naturalWidth){const lw=Math.min(92,w*.14),lh=lw*articleBrandLogo.height/articleBrandLogo.width;ctx.save();ctx.globalAlpha=.88;ctx.drawImage(articleBrandLogo,w-lw-14,h-lh-14,lw,lh);ctx.restore()}else{ctx.fillStyle='rgba(16,28,54,.76)';ctx.fillRect(w-190,h-42,178,30);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='right';ctx.fillText('मानस न्यूज-24',w-20,h-21)}raf=requestAnimationFrame(draw)};
   recorder.start(1000);await video.play();draw();await new Promise(resolve=>video.onended=resolve);cancelAnimationFrame(raf);recorder.stop();
   const blob=await stopped;stream.getTracks().forEach(t=>t.stop());capture.getTracks().forEach(t=>t.stop());if(!blob.size)throw new Error('वॉटरमार्क वीडियो खाली बना।');
   const out=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webm',{type:'video/webm',lastModified:Date.now()});if(out.size>50*1024*1024)throw new Error('प्रोसेस्ड वीडियो 50 MB से बड़ा है।');return out;
