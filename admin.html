@@ -1298,7 +1298,7 @@ function bindSingleMediaPicker(inputId,previewId,kind){
   }
   box.innerHTML='<div class="small muted">⏳ '+(kind==='image'?'फोटो का आकार, गुणवत्ता और लोगो तैयार हो रहा है…':'वीडियो पर लोगो और वेब अनुकूलन लागू हो रहा है…')+'</div>';
   try{
-   const processed=kind==='image'?await optimizeArticleImage(file):await watermarkArticleVideo(file);
+   const processed=kind==='image'?await optimizeArticleImage(file):await watermarkArticleVideo(file,{},pct=>{box.innerHTML='<div class="small muted">वीडियो तैयार हो रहा है… '+pct+'%</div>'});
    articleProcessedFiles.set(input,processed);previewUrl=URL.createObjectURL(processed);
    const media=kind==='image'
     ?'<img src="'+previewUrl+'" alt="ऑटो प्रोसेस्ड फोटो प्रीव्यू" style="display:block;width:100%;max-width:340px;max-height:230px;object-fit:contain;border-radius:9px;margin-top:7px;background:#eef1f5">'
@@ -1425,7 +1425,7 @@ async function optimizeArticleImage(file){
 }
 async function watermarkArticleVideo(file,settings={}){
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('इस ब्राउजर में वीडियो वॉटरमार्क उपलब्ध नहीं; वीडियो अपलोड नहीं हुआ।');
- const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';let stream=null,capture=null,recorder=null,raf=0;
+ const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';video.muted=true;let stream=null,capture=null,recorder=null,raf=0;
  try{
   await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('वीडियो पढ़ा नहीं जा सका'))});
   if(!Number.isFinite(video.duration)||video.duration>90)throw new Error('वीडियो 90 सेकंड या उससे कम होना चाहिए।');
