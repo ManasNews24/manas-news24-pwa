@@ -1133,7 +1133,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
     <div class="welcome"><div><div class="eyebrow">UNIFIED FEATURE CENTER</div><h2>एकीकृत सुविधा केंद्र</h2><p>सभी चयनित मॉड्यूल एक ही न्यूज़रूम से संचालित करने के लिए।</p></div></div>
     <div class="notice good">एक ही लॉगिन और एक ही डैशबोर्ड। उपलब्ध मॉड्यूल सीधे खुलेंगे; जिनके लिए सर्वर/API या बाहरी सेवा बाकी है, उनकी स्थिति स्पष्ट दिखाई जाएगी।</div>
     <div class="featuregrid" id="featureGrid">
-     <button class="featurecard" data-feature="editor"><b>01 · AI न्यूज राइटिंग</b><span>तथ्यों से खबर तैयार करें और भाषा सुधारें</span><small>उपलब्ध · AI सेवा कनेक्शन पर निर्भर</small></button>
+     <button class="featurecard" data-feature="editor"><b>01 · समाचार लेखन</b><span>तथ्यों से खबर तैयार करें और भाषा सुधारें</span><small>उपलब्ध · सेवा कनेक्शन पर निर्भर</small></button>
      <button class="featurecard" data-feature="fact"><b>02 · फैक्ट चेक</b><span>स्रोत, दस्तावेज और पुष्टि नोट दर्ज करें</span><small>उपलब्ध · संपादकीय तथ्य-जांच सूची और स्रोत नोट</small></button>
      <button class="featurecard" data-feature="voice"><b>03 · वॉइस टू न्यूज</b><span>ब्राउज़र में बोलकर खबर का मसौदा लिखें</span><small>उपलब्ध · समर्थित Chrome और माइक्रोफोन अनुमति आवश्यक</small></button>
      <button class="featurecard" data-feature="translate"><b>04 · बहुभाषी अनुवाद</b><span>हिंदी और अन्य भाषाओं में रूपांतरण</span><small>सेटअप बाकी · अनुवाद इंजन आवश्यक</small></button>
@@ -1285,7 +1285,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
          <div class="field full"><label>तथ्य जांच — पुष्टि होने पर ही निशान लगाएं</label><div class="notice" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label><input type="checkbox" id="checkNames"> नाम और पद</label><label><input type="checkbox" id="checkPlace"> स्थान</label><label><input type="checkbox" id="checkDate"> तारीख और समय</label><label><input type="checkbox" id="checkNumbers"> संख्या और रकम</label><label><input type="checkbox" id="checkSource"> स्रोत और दस्तावेज</label><label><input type="checkbox" id="checkResponse"> संबंधित पक्ष का पक्ष</label></div></div>
          <div class="field"><label for="seoTitle">SEO शीर्षक</label><input id="seoTitle" maxlength="180"></div>
          <div class="field"><label for="seoDescription">SEO विवरण</label><input id="seoDescription" maxlength="300"></div>
-         <div class="field full"><label for="aiInstruction">AI को विशेष निर्देश</label><textarea id="aiInstruction" style="min-height:76px" maxlength="2000" placeholder="उदाहरण: मानस न्यूज-24 की संपादकीय नीति के अनुसार सभी जरूरी तथ्यों और घटनाक्रम को सुरक्षित रखते हुए पूर्ण, विस्तृत, संतुलित और मौलिक खबर लिखें। खबर को अनावश्यक रूप से छोटा न करें।"></textarea></div>
+         <div class="field full"><label for="aiInstruction">विशेष निर्देश</label><textarea id="aiInstruction" style="min-height:76px" maxlength="2000" placeholder="उदाहरण: मानस न्यूज-24 की संपादकीय नीति के अनुसार सभी जरूरी तथ्यों और घटनाक्रम को सुरक्षित रखते हुए पूर्ण, विस्तृत, संतुलित और मौलिक खबर लिखें। खबर को अनावश्यक रूप से छोटा न करें।"></textarea></div>
          <div class="field"><label for="translateLanguage">अनुवाद की भाषा</label><select id="translateLanguage"><option value="none" selected>अनुवाद नहीं करना</option><option value="en">English</option><option value="ur">اردو</option><option value="bn">বাংলা</option><option value="ne">नेपाली</option></select></div>
          <div class="field full"><div class="formactions"><button class="btn soft" type="button" id="aiTranslateBtn">अनुवाद करें</button><button class="btn soft" type="button" id="aiReviseBtn">निर्देश से दोबारा सुधारें</button><button class="btn soft" type="button" id="aiPolishBtn">केवल भाषा सुधारें</button></div></div>
         </div>
@@ -1371,7 +1371,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">मूल कच्ची जानकारी और स्रोत देखें</summary><div id="reviewStory" style="white-space:pre-wrap;line-height:1.7;max-height:28vh;overflow:auto;background:#f7f8fb;padding:12px;border-radius:10px;margin-top:8px"></div></details>
   <div class="field" style="margin-top:12px"><label for="reviewNote">संपादकीय टिप्पणी (वैकल्पिक)</label><textarea id="reviewNote" style="min-height:65px" placeholder="केवल जरूरत होने पर टिप्पणी लिखें"></textarea></div>
   <div id="reviewAiStatus" class="notice hidden" style="margin-top:10px"></div>
-  <div class="formactions"><button class="btn soft" type="button" id="editReviewedStory">पूरा संपादन खोलें</button><button class="btn gold" type="button" id="reviewAiRevise">✦ AI से अंतिम खबर सुधारें</button><button class="btn primary" type="button" id="saveReview">सुधार सुरक्षित करें और स्वीकृत करें</button><button class="btn gold" type="button" id="approveAndOpenBlogger">स्वीकृत करें और Blogger खोलें ↗</button><button class="btn soft" type="button" id="requestChanges">रिपोर्टर से सुधार मांगें</button></div>
+  <div class="formactions"><button class="btn soft" type="button" id="editReviewedStory">पूरा संपादन खोलें</button><button class="btn gold" type="button" id="reviewAiRevise">✦ अंतिम खबर सुधारें</button><button class="btn primary" type="button" id="saveReview">सुधार सुरक्षित करें और स्वीकृत करें</button><button class="btn gold" type="button" id="approveAndOpenBlogger">स्वीकृत करें और Blogger खोलें ↗</button><button class="btn soft" type="button" id="requestChanges">रिपोर्टर से सुधार मांगें</button></div>
  </div>
 </div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -1455,7 +1455,7 @@ document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-feature]').forEach(b=>b.addEventListener('click',()=>{
  const target={editor:'editor',media:'media',team:'team',ads:'ads',fact:'editor',voice:'editor',translate:'editor',confidential:'confidential',analytics:'analytics'}[b.dataset.feature];
  if(target){showPage(target);if(b.dataset.feature==='fact'){$('sourceNote').focus();toast('स्रोत नोट और छह-बिंदु तथ्य-जांच सूची भरें। यह मानव संपादकीय सत्यापन में सहायता करती है।')}return}
- const messages={voice:'वॉइस टू न्यूज खोल दिया गया है। माइक्रोफोन बटन दबाकर बोलें; सुविधा ब्राउज़र समर्थन पर निर्भर है।',translate:'खबर लिखने वाले पेज पर भाषा चुनकर अनुवाद करें।',photo:'AI फोटो एडिटिंग सेवा जोड़ना बाकी है।',video:'वीडियो रेंडरिंग मॉड्यूल जोड़ना बाकी है।',poster:'सोशल पोस्टर डिजाइन मॉड्यूल जोड़ना बाकी है।',feed:'पाठक रुचि प्रोफाइल और फीड इंजन जोड़ना बाकी है।',reader:'पाठक सबमिशन फॉर्म और सुरक्षित API जोड़ना बाकी है।',map:'जियोटैग और मैप सेवा जोड़ना बाकी है।',confidential:'गोपनीय डेस्क के लिए अलग सुरक्षित स्टोरेज और अनुमति व्यवस्था जरूरी है।',analytics:'लाइव एनालिटिक्स डेटा स्रोत जोड़ना बाकी है।',seo:'Search Console कनेक्शन और SEO मॉनिटरिंग जोड़ना बाकी है.'};
+ const messages={voice:'वॉइस टू न्यूज खोल दिया गया है। माइक्रोफोन बटन दबाकर बोलें; सुविधा ब्राउज़र समर्थन पर निर्भर है।',translate:'खबर लिखने वाले पेज पर भाषा चुनकर अनुवाद करें।',photo:'फोटो संपादन सुविधा जोड़ना बाकी है।',video:'वीडियो रेंडरिंग मॉड्यूल जोड़ना बाकी है।',poster:'सोशल पोस्टर डिजाइन मॉड्यूल जोड़ना बाकी है।',feed:'पाठक रुचि प्रोफाइल और फीड इंजन जोड़ना बाकी है।',reader:'पाठक सबमिशन फॉर्म और सुरक्षित API जोड़ना बाकी है।',map:'जियोटैग और मैप सेवा जोड़ना बाकी है।',confidential:'गोपनीय डेस्क के लिए अलग सुरक्षित स्टोरेज और अनुमति व्यवस्था जरूरी है।',analytics:'लाइव एनालिटिक्स डेटा स्रोत जोड़ना बाकी है।',seo:'Search Console कनेक्शन और SEO मॉनिटरिंग जोड़ना बाकी है.'};
  toast(messages[b.dataset.feature]||'यह मॉड्यूल अगले विकास चरण में जोड़ा जाएगा।');
 }));
 async function loadReaderReports(){
@@ -1641,7 +1641,7 @@ $('resetArticleMediaEdit').onclick=()=>{['articleEditBrightness','articleEditCon
 $('applyArticleMediaEdit').onclick=async()=>{
  if(!articleEditImage)return;
  const btn=$('applyArticleMediaEdit'),input=$('articleImageFile'),base=input.files?.[0];
- btn.disabled=true;btn.textContent='AI अंतिम फोटो तैयार कर रहा है…';
+ btn.disabled=true;btn.textContent='अंतिम फोटो तैयार हो रही है…';
  try{
   const editBlob=await new Promise((resolve,reject)=>articleEditCanvas.toBlob(b=>b?resolve(b):reject(new Error('संपादित फोटो तैयार नहीं हुई')),'image/webp',.92));
   const rawEdited=new File([editBlob],(base?.name||'manas-photo').replace(/\.[^.]+$/,'')+'-manual.webp',{type:'image/webp',lastModified:Date.now()});
@@ -1655,7 +1655,7 @@ $('applyArticleMediaEdit').onclick=async()=>{
   img.src=url;img.alt='ब्लॉगर के लिए अंतिम आकार और लोगो सहित तैयार फोटो';
   img.style.cssText='display:block;width:100%;max-width:340px;max-height:230px;object-fit:contain;border-radius:9px;margin-top:7px;background:#eef1f5';
   if(oldImg)oldImg.replaceWith(img);else box.insertBefore(img,box.querySelector('[data-edit-picked]'));
-  const title=box.querySelector('.small');if(title)title.textContent='✓ मैनुअल सुधार + AI ब्लॉगर फाइनलाइजेशन पूरा';
+  const title=box.querySelector('.small');if(title)title.textContent='✓ मैनुअल सुधार + ब्लॉगर फाइनलाइजेशन पूरा';
   const info=box.querySelector('.small.muted');if(info)info.textContent=(base?.name||'फोटो')+' · अंतिम '+(finalImage.size/1024/1024).toFixed(1)+' MB · WebP';
   $('articleMediaEditor').classList.add('hidden');articleEditImage.close?.();articleEditImage=null;
   toast('फोटो का मैनुअल सुधार, ब्लॉगर-अनुकूल आकार और मानस न्यूज-24 लोगो अंतिम रूप से तैयार हैं।');
@@ -1788,11 +1788,11 @@ async function watermarkArticleVideo(file,settings={}){
 async function autoDescribeArticleImage(assetId,url,caption){
  try{const {data:{session}}=await supabase.auth.getSession();if(!session)throw new Error('लॉगिन सत्र उपलब्ध नहीं');
   const response=await fetch('https://umgtkiwnvzahvdxafypt.supabase.co/functions/v1/ai-media-assistant',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':'sb_publishable_VsLBwd7OWwnbpCiBXnWyQA_FtRaDTh_'},body:JSON.stringify({public_url:url,subject:$('title').value.trim(),location:$('dateline').value.trim(),caption})});
-  const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'AI विवरण उपलब्ध नहीं');const x=result.result||{};
+  const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'विवरण उपलब्ध नहीं');const x=result.result||{};
   const patch={alt_text:x.alt_text||caption||$('title').value.trim(),ai_description:x.description||'',category:x.category||'समाचार',tags:Array.isArray(x.tags)?x.tags:[],ai_metadata:{processing:{image_optimized:true,brand:'मानस न्यूज-24',ai_analysed:true},cautions:x.cautions||[]},updated_at:new Date().toISOString()};
   if(!caption&&x.caption){patch.caption=x.caption;const capInput=$('articleImageCaption');if(capInput&&!capInput.value.trim())capInput.value=x.caption}
   const {error}=await supabase.from('media_assets').update(patch).eq('id',assetId);if(error)throw error;
- }catch(e){console.warn('AI media description skipped',e);toast('फोटो सुरक्षित है, AI विवरण नहीं बना: '+e.message)}
+ }catch(e){console.warn('AI media description skipped',e);toast('फोटो सुरक्षित है, विवरण नहीं बना: '+e.message)}
 }
 async function uploadEditorMedia(file,kind,articleId,caption,rightsStatus='permission_pending'){
  const allowed=kind==='image'?['image/jpeg','image/png','image/webp']:['video/mp4','video/webm'];if(!allowed.includes(file.type))throw new Error('असमर्थित मीडिया फॉर्मेट।');
@@ -1986,7 +1986,7 @@ async function finishEditorialReview(choice,openBlogger=false){
 }
 $('reviewAiRevise').onclick=async()=>{
  if(!activeReviewId)return;
- const button=$('reviewAiRevise');button.disabled=true;button.textContent='AI अंतिम सुधार कर रहा है…';
+ const button=$('reviewAiRevise');button.disabled=true;button.textContent='अंतिम सुधार हो रहा है…';
  $('reviewAiStatus').classList.remove('hidden');$('reviewAiStatus').textContent='मूल तथ्य और संपादकीय संशोधन सुरक्षित रखते हुए खबर जाँची जा रही है…';
  try{
   const {data:{session}}=await supabase.auth.getSession();
@@ -1997,15 +1997,15 @@ $('reviewAiRevise').onclick=async()=>{
   const facts=(raw?'मूल रिपोर्टर तथ्य:\n'+raw+'\n\n':'')+current;
   const response=await fetch(SUPABASE_URL+'/functions/v1/ai-news-editor',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({mode:'revise',headline:$('reviewEditTitle').value.trim(),summary:$('reviewEditSummary').value.trim(),facts,category:article?.news_categories?.name||'',source_note:article?.source_note||'',instruction:'संपादक द्वारा किए गए संशोधनों को प्राथमिकता दें। नाम, पद, स्थान, तारीख, संख्या, आरोप और बयान न बदलें। कोई नया तथ्य न जोड़ें। मूल तथ्य और वर्तमान संशोधन में अंतर हो तो उसे सावधानी/पुष्टि के लिए स्पष्ट करें।'})});
   const payload=await response.json().catch(()=>({error:'AI से उत्तर नहीं मिला।'}));
-  if(!response.ok)throw new Error(payload.error||'AI सुधार विफल हुआ।');
+  if(!response.ok)throw new Error(payload.error||'सुधार पूरा नहीं हुआ।');
   const result=payload.result;
   $('reviewEditTitle').value=result.title||$('reviewEditTitle').value;
   $('reviewEditSummary').value=result.summary||$('reviewEditSummary').value;
   $('reviewEditBody').value=result.body||$('reviewEditBody').value;
   const notes=[...(result.missing_facts||[]).map(x=>'पुष्टि करें: '+x),...(result.cautions||[])];
-  $('reviewAiStatus').textContent=notes.length?'AI सुधार पूरा हुआ। कृपया इन बिंदुओं की जाँच करें: '+notes.join(' | '):'AI सुधार पूरा हुआ। अंतिम खबर नीचे अपडेट है—संपादक जाँचकर स्वीकृति दें।';
- }catch(error){$('reviewAiStatus').textContent='AI सुधार नहीं हो सका: '+error.message}
- finally{button.disabled=false;button.textContent='✦ AI से अंतिम खबर सुधारें'}
+  $('reviewAiStatus').textContent=notes.length?'सुधार पूरा हुआ। कृपया इन बिंदुओं की जाँच करें: '+notes.join(' | '):'सुधार पूरा हुआ। अंतिम खबर नीचे अपडेट है—संपादक जाँचकर स्वीकृति दें।';
+ }catch(error){$('reviewAiStatus').textContent='सुधार नहीं हो सका: '+error.message}
+ finally{button.disabled=false;button.textContent='✦ अंतिम खबर सुधारें'}
 };
 $('saveReview').onclick=()=>finishEditorialReview('approved');
 $('approveAndOpenBlogger').onclick=()=>finishEditorialReview('approved',true);
@@ -2110,8 +2110,8 @@ async function runAiEditor(mode){
  const raw=(mode==='draft'&&reporterAiReady)?reporterRawBackup:(reporterShowingRaw?reporterRawBackup:visibleText);
  if(!raw){$('aiStatus').textContent='पहले विवरण वाले बॉक्स में जानकारी लिखें या पेस्ट करें।';$('rawFacts').focus();return}
  const btn=mode==='draft'?$('aiDraftBtn'):(mode==='revise'?$('aiReviseBtn'):(mode==='translate'?$('aiTranslateBtn'):$('aiPolishBtn')));
- btn.disabled=true;btn.textContent='AI खबर तैयार कर रहा है…';
- $('aiResult').classList.add('hidden');$('aiStatus').textContent='AI से संपर्क हो रहा है… कृपया इस पेज को बंद न करें।';
+ btn.disabled=true;btn.textContent='खबर तैयार हो रही है…';
+ $('aiResult').classList.add('hidden');$('aiStatus').textContent='खबर तैयार हो रही है… कृपया इस पेज को बंद न करें।';
  try{
   const {data:{session}}=await supabase.auth.getSession();
   if(!session)throw new Error('लॉगिन सत्र समाप्त है। दोबारा लॉगिन करें।');
@@ -2120,8 +2120,8 @@ async function runAiEditor(mode){
   try{response=await fetch(SUPABASE_URL+'/functions/v1/ai-news-editor',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({mode,headline:$('title').value.trim(),summary:$('summary').value.trim(),facts:raw,category:$('category').selectedOptions[0]?.textContent||'',source_note:sourceImportMeta?'INTERNAL EDITORIAL METADATA ONLY — NEVER INCLUDE SOURCE NAME, WEBSITE, DOMAIN OR ATTRIBUTION IN PUBLISHED OUTPUT.':$('sourceNote').value.trim(),instruction:mode==='draft'?('Write a fresh, publication-ready Hindi newspaper report from the original reporter facts. On every repeat request, choose a noticeably different news angle, lead, paragraph order and wording from the previous draft while preserving every fact. Do not reuse sentences from the previous draft. The original facts are authoritative; do not invent details, slogans, filler or quotations. Keep all names, dates, places, numbers and attributions exact. '+(sourceImportMeta?'यह सामग्री दूसरे समाचार माध्यम के प्रकाशित लेख से तथ्य-संदर्भ के रूप में आयात हुई है। इसे शब्दशः या वाक्य-दर-वाक्य बिल्कुल न लिखें। मूल लेख का शीर्षक, शुरुआती वाक्य, पैराग्राफ क्रम, विशिष्ट वाक्यांश और प्रस्तुति न दोहराएं। केवल सत्यापन योग्य तथ्य निकालें और उन्हें स्वतंत्र समाचार कोण, अलग शीर्षक, नई लीड, अलग वाक्य-विन्यास तथा नए अनुच्छेद क्रम में पूरी तरह मौलिक मानस न्यूज-24 खबर के रूप में लिखें। तैयार खबर, शीर्षक, सारांश या SEO विवरण में मूल समाचार पत्र/चैनल/वेबसाइट का नाम, डोमेन, श्रेय, स्रोत-उल्लेख या attribution किसी भी रूप में न लिखें। स्रोत का नाम और URL केवल आंतरिक source_note रिकॉर्ड के लिए हैं; उन्हें प्रकाशित सामग्री न मानें। तथ्य अपुष्ट हों तो cautions में बताएं। ':'')+(aiDraftResult?'Previous AI draft to avoid repeating: '+aiDraftResult.title+'\\n'+aiDraftResult.body:'First draft.')):($('aiInstruction')?.value.trim()||'')}),signal:controller.signal})}
   finally{clearTimeout(timeout)}
   const payload=await response.json().catch(()=>({error:'सर्वर से पढ़ने योग्य उत्तर नहीं मिला।'}));
-  if(!response.ok)throw new Error(payload.error||('AI सर्वर त्रुटि ('+response.status+')'));
-  if(!payload.result||!payload.result.body)throw new Error('AI से अधूरी खबर मिली। कृपया दोबारा प्रयास करें।');
+  if(!response.ok)throw new Error(payload.error||('सर्वर त्रुटि ('+response.status+')'));
+  if(!payload.result||!payload.result.body)throw new Error('अधूरी खबर मिली। कृपया दोबारा प्रयास करें।');
   aiDraftResult=payload.result;
   if(mode==='draft'){reporterRawBackup=raw;reporterAiReady=true;}reporterGeneratedText=aiDraftResult.body;reporterShowingRaw=false;$('rawToggleBtn').classList.remove('hidden');$('rawToggleBtn').textContent='कच्ची जानकारी देखें';
   // सफल खबर के नीचे AI की आंतरिक जाँच-सूची/सावधानी टेक्स्ट न दिखाएं।
@@ -2130,7 +2130,7 @@ async function runAiEditor(mode){
   $('aiStatus').textContent=sourceImportMeta?'मौलिक खबर तैयार है। तथ्य-कवरेज जाँचें, मूल पाठ से नाम/आंकड़े/घटनाक्रम मिलाएं और फिर संपादकीय मंजूरी दें।':'खबर तैयार है। इसी बॉक्स में पढ़ें और संशोधन करें। दोबारा दबाने पर नया प्रारूप बनेगा।';
   return true;
  }catch(err){
-  const message=err.name==='AbortError'?'AI को उत्तर देने में 90 सेकंड से अधिक लगे। इंटरनेट जांचकर दोबारा प्रयास करें।':(err.message||'AI खबर तैयार नहीं हो सकी।');
+  const message=err.name==='AbortError'?'उत्तर तैयार होने में 90 सेकंड से अधिक लगे। इंटरनेट जांचकर दोबारा प्रयास करें।':(err.message||'AI खबर तैयार नहीं हो सकी।');
   $('aiStatus').textContent='खबर तैयार नहीं हुई: '+message;$('aiResult').textContent='समस्या: '+message+'\nकच्ची खबर सुरक्षित है। आप दोबारा प्रयास कर सकते हैं।';$('aiResult').classList.remove('hidden');
   return false;
  }finally{
@@ -2178,16 +2178,16 @@ async function importSourceArticle(){
   const {data:{session}}=await supabase.auth.getSession();if(!session)throw new Error('लॉगिन सत्र समाप्त है।');
   const response=await fetch(SUPABASE_URL+'/functions/v1/news-source-import',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({url:parsed.href})});
   const data=await response.json().catch(()=>({error:'स्रोत सेवा से उत्तर नहीं मिला।'}));if(!response.ok)throw new Error(data.error||'स्रोत पेज नहीं पढ़ा जा सका।');
-  sourceImportMeta=data;$('rawFacts').value=data.source_text;// बाहरी स्रोत का शीर्षक सीधे हेडलाइन में न डालें; AI स्वतंत्र शीर्षक बनाएगा।
+  sourceImportMeta=data;$('rawFacts').value=data.source_text;// बाहरी स्रोत का शीर्षक सीधे हेडलाइन में न डालें; स्वतंत्र शीर्षक तैयार होगा।
   $('sourceNote').value='INTERNAL EDITORIAL METADATA ONLY | स्रोत: '+(data.source_name||data.source_domain)+' | URL: '+data.source_url+' | प्राप्त पाठ: '+(data.source_text_length||data.source_text?.length||0)+' अक्षर | अनुच्छेद: '+(data.source_paragraphs||0)+' | निष्कर्षण: '+(data.extraction_method||'unknown');
   reporterRawBackup=data.source_text;reporterGeneratedText='';reporterShowingRaw=false;reporterAiReady=false;$('rawToggleBtn').classList.add('hidden');updateWordCounts();
-  $('sourceImportStatus').textContent='स्रोत सामग्री प्राप्त: '+(data.source_text_length||data.source_text?.length||0)+' अक्षर, '+(data.source_paragraphs||0)+' अनुच्छेद। निष्कर्षण: '+(data.extraction_method||'वेब लेख')+'. '+(data.quality_warning||'अब AI इसे स्वतंत्र भाषा और संरचना में तैयार कर रहा है…')+' स्रोत: '+(data.source_name||data.source_domain);
-  $('aiStatus').textContent='स्रोत से तथ्य मिल गए हैं। अब AI मौलिक मानस न्यूज-24 खबर तैयार कर रहा है…';
-  button.textContent='AI खबर तैयार हो रही है…';
+  $('sourceImportStatus').textContent='स्रोत सामग्री प्राप्त: '+(data.source_text_length||data.source_text?.length||0)+' अक्षर, '+(data.source_paragraphs||0)+' अनुच्छेद। निष्कर्षण: '+(data.extraction_method||'वेब लेख')+'. '+(data.quality_warning||'अब इसे स्वतंत्र भाषा और संरचना में तैयार किया जा रहा है…')+' स्रोत: '+(data.source_name||data.source_domain);
+  $('aiStatus').textContent='स्रोत से तथ्य मिल गए हैं। अब मौलिक मानस न्यूज-24 खबर तैयार हो रही है…';
+  button.textContent='खबर तैयार हो रही है…';
   const aiReady=data.quality_warning?false:await runAiEditor('draft');
-  if(aiReady){$('sourceImportStatus').textContent='AI खबर तैयार है। स्रोत से '+(data.source_text_length||data.source_text?.length||0)+' अक्षर प्राप्त हुए। मूल लेख से नाम, संख्या, बयान और घटनाक्रम मिलाकर संपादकीय समीक्षा करें।';}
-  else if(data.quality_warning){$('sourceImportStatus').textContent='AI ड्राफ्ट रोका गया: '+data.quality_warning+' मूल खबर का पूरा पाठ विवरण बॉक्स में पेस्ट करें; अधूरी सामग्री से खबर तैयार नहीं की जाएगी.';}
-  else{$('sourceImportStatus').textContent='स्रोत से तथ्य प्राप्त हुए, लेकिन AI खबर तैयार नहीं कर सका। नीचे दिख रही AI त्रुटि सुधारकर दोबारा प्रयास करें।';}
+  if(aiReady){$('sourceImportStatus').textContent='खबर तैयार है। स्रोत से '+(data.source_text_length||data.source_text?.length||0)+' अक्षर प्राप्त हुए। मूल लेख से नाम, संख्या, बयान और घटनाक्रम मिलाकर संपादकीय समीक्षा करें।';}
+  else if(data.quality_warning){$('sourceImportStatus').textContent='ड्राफ्ट रोका गया: '+data.quality_warning+' मूल खबर का पूरा पाठ विवरण बॉक्स में पेस्ट करें; अधूरी सामग्री से खबर तैयार नहीं की जाएगी.';}
+  else{$('sourceImportStatus').textContent='स्रोत से तथ्य प्राप्त हुए, लेकिन खबर तैयार नहीं हो सकी। नीचे दिख रही त्रुटि सुधारकर दोबारा प्रयास करें।';}
  }catch(error){$('sourceImportStatus').textContent='लिंक आयात नहीं हुआ: '+error.message;toast(error.message)}
  finally{button.disabled=false;button.textContent='लिंक से तथ्य प्राप्त करें'}
 }
