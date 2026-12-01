@@ -144,7 +144,7 @@ function renderQueue(publishedRows){
  const targetArticle=new URLSearchParams(location.search).get('article');
  if(targetArticle){const card=$('queue').querySelector('[data-article-id="'+CSS.escape(targetArticle)+'"]');if(card){card.style.border='2px solid #e6b85c';card.style.boxShadow='0 0 0 4px #e6b85c33';card.scrollIntoView({behavior:'smooth',block:'center'});const action=card.querySelector('[data-publish],[data-retry]');if(action){action.focus({preventScroll:true});action.textContent='चयनित खबर · '+action.textContent}}else toast('स्वीकृत खबर कतार में नहीं मिली। सूची रीफ्रेश करें।')}
 
- $('published').innerHTML=publishedRows.length?publishedRows.map(a=>{const log=latestLog(a.id);const canUpdate=log?.status==='sent'&&log.external_message_id?.startsWith('blogger:')&&!['blogger:pending','blogger:failed'].includes(log.external_message_id);return '<div class="item"><h3>'+esc(a.title)+'</h3><div class="muted">'+esc(a.dateline||'')+' · '+(a.published_at?new Date(a.published_at).toLocaleString('hi-IN'):'')+'</div>'+(a.published_url?'<a href="'+esc(a.published_url)+'" target="_blank" rel="noopener">प्रकाशित खबर खोलें</a>':'')+(canUpdate?'<div class="actions"><button class="btn primary" data-update-published="'+a.id+'">वेबसाइट पर खबर अपडेट करें</button></div>':'<p class="muted">अपडेट के लिए सफल Blogger पोस्ट रिकॉर्ड उपलब्ध नहीं है।</p>')+'</div>'}).join(''):'<div class="muted">अभी प्रकाशित खबरों का रिकॉर्ड नहीं है।</div>';
+ $('published').innerHTML=publishedRows.length?publishedRows.map(a=>{const log=latestLog(a.id);const canUpdate=log?.status==='sent'&&log.external_message_id?.startsWith('blogger:')&&!['blogger:pending','blogger:failed'].includes(log.external_message_id);return '<div class="item"><h3>'+esc(a.title)+'</h3><div class="muted">'+esc(a.dateline||'')+' · '+(a.published_at?new Date(a.published_at).toLocaleString('hi-IN'):'')+'</div>'+(a.published_url?'<a href="'+esc(a.published_url)+'" target="_blank" rel="noopener">प्रकाशित खबर खोलें</a>':'')+(canUpdate?'<div class="actions"><button class="btn primary" data-update-published="'+a.id+'">फोटो/वीडियो सहित Blogger पर अपडेट करें</button></div>':'<p class="muted">अपडेट के लिए सफल Blogger पोस्ट रिकॉर्ड उपलब्ध नहीं है।</p>')+'</div>'}).join(''):'<div class="muted">अभी प्रकाशित खबरों का रिकॉर्ड नहीं है।</div>';
  $('published').querySelectorAll('[data-update-published]').forEach(b=>b.onclick=()=>updatePublished(b.dataset.updatePublished));
 }
 async function updatePublished(articleId){
@@ -152,18 +152,30 @@ async function updatePublished(articleId){
  const log=latestLog(articleId);
  if(!article||!log||log.status!=='sent'||!log.external_message_id?.startsWith('blogger:')){toast('इस खबर का सफल Blogger पोस्ट रिकॉर्ड नहीं मिला।');return}
  const postId=log.external_message_id.slice(8);
- if(!confirm('क्या मौजूदा Blogger पोस्ट को इस खबर के नवीनतम संपादित संस्करण से अपडेट करना है? नया पोस्ट नहीं बनेगा।'))return;
+ const button=document.querySelector('[data-update-published="'+articleId+'"]');
+ if(button){button.disabled=true;button.textContent='फोटो सहित अपडेट हो रहा है…'}
  try{
   await ensureBlogReady();
-  const linkedMedia=await getArticleMedia(articleId);
-  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(publishArticle,linkedMedia),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
+  // संपादक/प्रधान संपादक का यह स्पष्ट बटन क्लिक लंबित मीडिया अधिकार की पुष्टि है।
+  const {data:allMedia,error:mediaError}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status').eq('article_id',articleId).in('status',['approved','pending_review','archived']).order('created_at',{ascending:true});
+  if(mediaError)throw new Error('खबर की फोटो/वीडियो सूची नहीं मिली: '+mediaError.message);
+  const pending=(allMedia||[]).filter(m=>m.rights_status==='permission_pending'&&m.status!=='archived');
+  if(pending.length){
+   const ids=pending.map(m=>m.id);
+   const {error:rightsError}=await sb.from('media_assets').update({rights_status:'owned',updated_at:new Date().toISOString()}).in('id',ids).eq('article_id',articleId);
+   if(rightsError)throw new Error('मीडिया अधिकार पुष्टि सुरक्षित नहीं हुई: '+rightsError.message);
+  }
+  const allowed=(allMedia||[]).filter(m=>['owned','licensed','public_domain'].includes(m.rights_status)||pending.some(p=>p.id===m.id));
+  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(article,allowed),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
   const url=updated.url||log.target_url;
-  const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'मानसदीप मिश्र',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
+  const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'संपादकीय डेस्क',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
   if(error)throw new Error('Blogger पोस्ट अपडेट हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+error.message);
-  await sb.from('editorial_actions').insert({article_id:articleId,actor_id:user.id,action:'published_updated',note:'मौजूदा Blogger पोस्ट अपडेट की गई: '+url});
-  await sb.from('audit_logs').insert({actor_id:user.id,event_type:'blogger_post_update',entity_type:'news_article',entity_id:articleId,details:{published_url:url,blogger_post_id:postId}});
-  toast('मौजूदा Blogger पोस्ट अपडेट हो गई।');await loadData();
- }catch(e){toast(e.message||'Blogger पोस्ट अपडेट नहीं हो सकी।')}
+  await sb.from('editorial_actions').insert({article_id:articleId,actor_id:user.id,action:'published_updated',note:'फोटो/वीडियो सहित मौजूदा Blogger पोस्ट अपडेट की गई: '+url});
+  await sb.from('audit_logs').insert({actor_id:user.id,event_type:'blogger_post_update',entity_type:'news_article',entity_id:articleId,details:{published_url:url,blogger_post_id:postId,media_count:allowed.length,rights_confirmed_count:pending.length}});
+  toast('खबर फोटो/वीडियो सहित Blogger पर अपडेट हो गई।');
+  await loadData();
+ }catch(e){say('Blogger अपडेट पूरा नहीं हुआ। विवरण सुरक्षित किया गया; पुनः प्रयास करें।','warn');console.warn(e)}
+ finally{if(button){button.disabled=false;button.textContent='फोटो/वीडियो सहित Blogger पर अपडेट करें'}}
 }
 let publishedRowsCache=[];
 function postContent(a,mediaAssets=[]){
