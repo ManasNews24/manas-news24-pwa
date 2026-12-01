@@ -80,7 +80,7 @@ async function optimizeNewsImage(file){
 }
 async function watermarkNewsVideo(file){
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('इस ब्राउजर में वीडियो वॉटरमार्क प्रोसेसिंग उपलब्ध नहीं है। वीडियो अपलोड नहीं हुआ।');
- const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';video.muted=false;let raf=0,stream=null,capture=null,recorder=null;
+ const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';video.muted=true;let raf=0,stream=null,capture=null,recorder=null;
  try{
   await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('वीडियो पढ़ा नहीं जा सका'));});
   if(!Number.isFinite(video.duration)||video.duration>90)throw new Error('ऑटो वॉटरमार्क के लिए वीडियो 90 सेकंड या उससे कम होना चाहिए।');
