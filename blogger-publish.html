@@ -189,7 +189,7 @@ function postContent(a,mediaAssets=[]){
  return pieces.join('\n');
 }
 async function getArticleMedia(articleId){
- const {data,error}=await sb.from('media_assets').select('id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status').eq('article_id',articleId).in('status',['approved','pending_review']).order('created_at',{ascending:true});
+ const {data,error}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status').eq('article_id',articleId).in('status',['approved','pending_review']).order('created_at',{ascending:true});
  if(error)throw new Error('खबर की मीडिया फाइलें प्राप्त नहीं हुईं: '+error.message);
  const media=data||[],blocked=media.filter(x=>['permission_pending','restricted'].includes(x.rights_status));
  if(blocked.length)throw new Error('इस खबर की '+blocked.length+' मीडिया फाइलों के उपयोग अधिकार की पुष्टि लंबित/सीमित है। पहले अधिकार स्थिति ठीक करें।');
