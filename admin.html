@@ -1008,8 +1008,15 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
          
         </div>
        <div id="articleMediaEditor" class="panel hidden" style="margin:10px 0;border:1px solid #d9dfeb">
-        <div class="panelhead"><strong>फोटो मैनुअल एडिट</strong><button class="btn soft" type="button" id="closeArticleMediaEditor">बंद करें</button></div>
-        <canvas id="articleMediaEditCanvas" width="900" height="600" style="width:100%;max-height:360px;object-fit:contain;background:#eef1f5;border-radius:9px"></canvas>
+        <div class="panelhead"><strong>फोटो मैनुअल एडिट</strong><span class="small muted">फोटो और नियंत्रण एक साथ</span></div>
+        <canvas id="articleMediaEditCanvas" width="900" height="600" style="display:block;width:100%;height:auto;max-height:360px;object-fit:contain;background:#eef1f5;border-radius:9px"></canvas>
+        <div class="formactions" style="position:sticky;top:72px;z-index:4;background:#fff;padding:9px 0;margin:8px 0;border-bottom:1px solid #e4e8f0;display:flex;flex-wrap:wrap;gap:7px">
+         <button class="btn soft" type="button" id="articleRotateLeft">↶ 90° बाएं</button>
+         <button class="btn soft" type="button" id="articleRotateRight">↷ 90° दाएं</button>
+         <button class="btn primary" type="button" id="applyArticleMediaEdit">सुधार लागू करें</button>
+         <button class="btn soft" type="button" id="resetArticleMediaEdit">रीसेट</button>
+         <button class="btn soft" type="button" id="closeArticleMediaEditor">बंद करें</button>
+        </div>
         <div class="formgrid" style="margin-top:10px">
          <div class="field"><label for="articleEditBrightness">चमक</label><input id="articleEditBrightness" type="range" min="60" max="150" value="100"></div>
          <div class="field"><label for="articleEditContrast">कॉन्ट्रास्ट</label><input id="articleEditContrast" type="range" min="60" max="150" value="100"></div>
@@ -1018,14 +1025,14 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
         <div class="field full" style="margin-top:6px;padding:10px;border:1px solid #d9dfeb;border-radius:10px;background:#f7f9fc">
          <strong style="display:block;margin-bottom:5px">✂️ मैनुअल फोटो क्रॉप और घुमाएं</strong>
          <div class="small muted" style="margin-bottom:8px">ऑटो मोड में ब्लॉगर पेज के अनुकूल आकार और अनुपात स्वतः तय होंगे। यहां केवल फोटो का अनावश्यक हिस्सा हटाएं या दिशा बदलें।</div>
-         <div class="formactions" style="margin:0 0 8px"><button class="btn soft" type="button" id="articleRotateLeft">↶ 90° बाएं</button><button class="btn soft" type="button" id="articleRotateRight">↷ 90° दाएं</button></div>
+         <div class="small muted" style="margin:0 0 8px">घुमाने के लिए ऊपर दिए बटन इस्तेमाल करें।</div>
          <label for="articleEditRotation">घुमाव — -180° से +180°</label><input id="articleEditRotation" type="range" min="-180" max="180" value="0">
          <label for="articleEditCropW" style="margin-top:8px">क्रॉप चौड़ाई</label><input id="articleEditCropW" type="range" min="30" max="100" value="100">
          <label for="articleEditCropH" style="margin-top:8px">क्रॉप ऊंचाई</label><input id="articleEditCropH" type="range" min="30" max="100" value="100">
          <label for="articleEditCropX" style="margin-top:8px">क्षैतिज स्थान — बाएं / दाएं</label><input id="articleEditCropX" type="range" min="-100" max="100" value="0">
          <label for="articleEditCropY" style="margin-top:8px">ऊर्ध्वाधर स्थान — ऊपर / नीचे</label><input id="articleEditCropY" type="range" min="-100" max="100" value="0">
         </div>
-        <div class="formactions"><button class="btn primary" type="button" id="applyArticleMediaEdit">सुधार लागू करें और प्रीव्यू अपडेट करें</button><button class="btn soft" type="button" id="resetArticleMediaEdit">रीसेट</button></div>
+        <div class="small muted">सुधार लागू करने का बटन फोटो के ठीक नीचे हमेशा उपलब्ध रहेगा।</div>
         <div class="small muted">मैनुअल सुधार के बाद तैयार फोटो दोबारा प्रीव्यू में दिखेगी। खबर सुरक्षित करते समय यही संस्करण अपलोड होगा।</div>
        </div>
        <div id="articleVideoEditor" class="panel hidden" style="margin:10px 0;border:1px solid #d9dfeb">
