@@ -969,6 +969,11 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
  #articlePhotoQuickActions .btn{min-height:43px;font-size:14px}
  #articleMediaCanvasStage{flex:1 1 32vh!important;min-height:120px!important}
 }
+@media(max-width:700px){
+ #articleMediaCropPreview{width:100%!important;height:100%!important;touch-action:none!important;cursor:crosshair}
+ #articleMediaCanvasStage{position:relative!important}
+ #articleMediaEditor [data-photo-panel="crop"]::before{content:"फोटो की सफेद सीमा/कोनों को उंगली से खींचकर क्रॉप करें";display:block;font-size:11px;color:#53627a;margin-bottom:4px}
+}
 </style>
 </head>
 <body>
@@ -1082,7 +1087,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
         </div>
        <div id="articleMediaEditor" class="panel hidden" role="dialog" aria-modal="true" aria-label="फोटो मैनुअल एडिट" style="margin:10px 0;border:1px solid #d9dfeb">
         <div class="panelhead" id="articlePhotoEditorHeader"><strong>फोटो मैनुअल एडिट</strong><button class="btn soft" type="button" id="closeArticleMediaEditor">✕ बंद करें</button></div>
-        <div id="articleMediaCanvasStage"><canvas id="articleMediaEditCanvas" width="900" height="600" style="display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#eef1f5;border-radius:9px"></canvas></div>
+        <div id="articleMediaCanvasStage" style="position:relative"><canvas id="articleMediaCropPreview" width="900" height="600" aria-label="फोटो पर क्रॉप फ्रेम खींचें" style="display:block;width:100%;height:100%;object-fit:contain;touch-action:none;background:#050a13;border-radius:9px"></canvas><canvas id="articleMediaEditCanvas" width="900" height="600" style="display:none"></canvas></div>
         <nav id="articlePhotoToolTabs" aria-label="फोटो सुधार विकल्प">
          <button type="button" class="active" data-photo-tool="crop">✂️ क्रॉप</button>
          <button type="button" data-photo-tool="rotate">↻ घुमाव</button>
@@ -1422,23 +1427,73 @@ bindSingleMediaPicker('articleImageFile','articleImagePreview','image');
 bindSingleMediaPicker('articleVideoFile','articleVideoPreview','video');
 let articleEditImage=null;
 const articleEditCanvas=$('articleMediaEditCanvas'),articleEditCtx=articleEditCanvas.getContext('2d');
-function drawArticleMediaEdit(){
- if(!articleEditImage)return;
+function articleMediaRotatedSource(){
  const sw=articleEditImage.width,sh=articleEditImage.height,angle=(Number($('articleEditRotation').value)||0)*Math.PI/180;
  const bw=Math.max(1,Math.ceil(Math.abs(sw*Math.cos(angle))+Math.abs(sh*Math.sin(angle))));
  const bh=Math.max(1,Math.ceil(Math.abs(sw*Math.sin(angle))+Math.abs(sh*Math.cos(angle))));
  const rotated=document.createElement('canvas');rotated.width=bw;rotated.height=bh;
  const rctx=rotated.getContext('2d');rctx.translate(bw/2,bh/2);rctx.rotate(angle);rctx.drawImage(articleEditImage,-sw/2,-sh/2);
+ return {rotated,bw,bh};
+}
+function articleCropRect(bw,bh){
  const cropW=bw*(Number($('articleEditCropW').value)||100)/100,cropH=bh*(Number($('articleEditCropH').value)||100)/100;
  const shiftX=(bw-cropW)*Number($('articleEditCropX').value||0)/200,shiftY=(bh-cropH)*Number($('articleEditCropY').value||0)/200;
- const cropLeft=Math.max(0,Math.min(bw-cropW,(bw-cropW)/2+shiftX)),cropTop=Math.max(0,Math.min(bh-cropH,(bh-cropH)/2+shiftY));
- const scale=Math.min(1,1600/Math.max(cropW,cropH)),w=Math.max(1,Math.round(cropW*scale)),h=Math.max(1,Math.round(cropH*scale));
+ return {left:Math.max(0,Math.min(bw-cropW,(bw-cropW)/2+shiftX)),top:Math.max(0,Math.min(bh-cropH,(bh-cropH)/2+shiftY)),width:cropW,height:cropH};
+}
+function drawArticleMediaEdit(){
+ if(!articleEditImage)return;
+ const {rotated,bw,bh}=articleMediaRotatedSource(),crop=articleCropRect(bw,bh);
+ const scale=Math.min(1,1600/Math.max(crop.width,crop.height)),w=Math.max(1,Math.round(crop.width*scale)),h=Math.max(1,Math.round(crop.height*scale));
  articleEditCanvas.width=w;articleEditCanvas.height=h;
  articleEditCtx.clearRect(0,0,w,h);articleEditCtx.save();
  articleEditCtx.filter='brightness('+$('articleEditBrightness').value+'%) contrast('+$('articleEditContrast').value+'%) saturate('+$('articleEditSaturation').value+'%)';
- articleEditCtx.drawImage(rotated,cropLeft,cropTop,cropW,cropH,0,0,w,h);articleEditCtx.restore();
+ articleEditCtx.drawImage(rotated,crop.left,crop.top,crop.width,crop.height,0,0,w,h);articleEditCtx.restore();
  if(articleBrandLogo.complete&&articleBrandLogo.naturalWidth){const lw=Math.min(Math.round(w*.13),116),lh=lw*articleBrandLogo.height/articleBrandLogo.width;articleEditCtx.save();articleEditCtx.globalAlpha=.88;articleEditCtx.drawImage(articleBrandLogo,w-lw-18,h-lh-18,lw,lh);articleEditCtx.restore()}
+ drawArticleCropOverlay(rotated,bw,bh,crop);
 }
+function drawArticleCropOverlay(rotated,bw,bh,crop){
+ const c=$('articleMediaCropPreview'),ctx=c.getContext('2d');c.width=900;c.height=600;ctx.clearRect(0,0,900,600);
+ const fit=Math.min(900/bw,600/bh),iw=bw*fit,ih=bh*fit,ox=(900-iw)/2,oy=(600-ih)/2;
+ ctx.fillStyle='#050a13';ctx.fillRect(0,0,900,600);
+ ctx.save();ctx.filter='brightness('+$('articleEditBrightness').value+'%) contrast('+$('articleEditContrast').value+'%) saturate('+$('articleEditSaturation').value+'%)';ctx.drawImage(rotated,ox,oy,iw,ih);ctx.restore();
+ const x=ox+crop.left*fit,y=oy+crop.top*fit,w=crop.width*fit,h=crop.height*fit;
+ ctx.fillStyle='rgba(0,0,0,.48)';ctx.fillRect(ox,oy,iw,ih);ctx.clearRect(x,y,w,h);
+ ctx.save();ctx.filter='brightness('+$('articleEditBrightness').value+'%) contrast('+$('articleEditContrast').value+'%) saturate('+$('articleEditSaturation').value+'%)';ctx.drawImage(rotated,ox+crop.left*fit,oy+crop.top*fit,w,h,x,y,w,h);ctx.restore();
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([]);ctx.strokeRect(x,y,w,h);
+ ctx.strokeStyle='rgba(255,255,255,.72)';ctx.lineWidth=1;ctx.beginPath();for(let n=1;n<3;n++){ctx.moveTo(x+w*n/3,y);ctx.lineTo(x+w*n/3,y+h);ctx.moveTo(x,y+h*n/3);ctx.lineTo(x+w,y+h*n/3)}ctx.stroke();
+ const hs=13;ctx.fillStyle='#fff';ctx.strokeStyle='#145bd7';ctx.lineWidth=3;
+ [[x,y],[x+w/2,y],[x+w,y],[x,y+h/2],[x+w,y+h/2],[x,y+h],[x+w/2,y+h],[x+w,y+h]].forEach(([hx,hy])=>{ctx.beginPath();ctx.roundRect(hx-hs/2,hy-hs/2,hs,hs,3);ctx.fill();ctx.stroke()});
+}
+function setupArticleCropDrag(){
+ const c=$('articleMediaCropPreview');let drag=null;
+ const point=e=>{const r=c.getBoundingClientRect();return {x:(e.clientX-r.left)*900/r.width,y:(e.clientY-r.top)*600/r.height}};
+ c.addEventListener('pointerdown',e=>{
+  if(!articleEditImage)return;const p=point(e),{bw,bh}=articleMediaRotatedSource(),crop=articleCropRect(bw,bh),fit=Math.min(900/bw,600/bh),iw=bw*fit,ih=bh*fit,ox=(900-iw)/2,oy=(600-ih)/2;
+  const x=ox+crop.left*fit,y=oy+crop.top*fit,w=crop.width*fit,h=crop.height*fit,edge=25;
+  const nearL=Math.abs(p.x-x)<edge,nearR=Math.abs(p.x-(x+w))<edge,nearT=Math.abs(p.y-y)<edge,nearB=Math.abs(p.y-(y+h))<edge;
+  let mode='move';if(nearL)mode+='L';if(nearR)mode+='R';if(nearT)mode+='T';if(nearB)mode+='B';
+  if(mode==='move'&&(p.x<x||p.x>x+w||p.y<y||p.y>y+h))return;
+  drag={mode,start:p,rect:{x,y,w,h},fit,bw,bh,ox,oy};c.setPointerCapture(e.pointerId);e.preventDefault();
+ });
+ c.addEventListener('pointermove',e=>{
+  if(!drag)return;const p=point(e),d=drag,dx=(p.x-d.start.x)/d.fit,dy=(p.y-d.start.y)/d.fit,minW=d.bw*.3,minH=d.bh*.3;
+  let left=(d.rect.x-d.ox)/d.fit,top=(d.rect.y-d.oy)/d.fit,width=d.rect.w/d.fit,height=d.rect.h/d.fit;
+  if(d.mode==='move'){left=Math.max(0,Math.min(d.bw-width,left+dx));top=Math.max(0,Math.min(d.bh-height,top+dy))}
+  else{
+   if(d.mode.includes('L')){const right=left+width;left=Math.max(0,Math.min(right-minW,left+dx));width=right-left}
+   if(d.mode.includes('R'))width=Math.max(minW,Math.min(d.bw-left,width+dx));
+   if(d.mode.includes('T')){const bottom=top+height;top=Math.max(0,Math.min(bottom-minH,top+dy));height=bottom-top}
+   if(d.mode.includes('B'))height=Math.max(minH,Math.min(d.bh-top,height+dy));
+  }
+  $('articleEditCropW').value=Math.round(width/d.bw*100);$('articleEditCropH').value=Math.round(height/d.bh*100);
+  $('articleEditCropX').value=Math.round((left-(d.bw-width)/2)/(d.bw-width||1)*200);
+  $('articleEditCropY').value=Math.round((top-(d.bh-height)/2)/(d.bh-height||1)*200);
+  drawArticleMediaEdit();
+ });
+ const stop=()=>{drag=null};c.addEventListener('pointerup',stop);c.addEventListener('pointercancel',stop);
+}
+setupArticleCropDrag();
+
 async function openArticleMediaEditor(){
  const input=$('articleImageFile'),file=articleProcessedFiles.get(input);if(!file){toast('पहले फोटो का ऑटो प्रीव्यू तैयार करें।');return}
  try{articleEditImage=await createImageBitmap(file);$('articleMediaEditor').classList.remove('hidden');drawArticleMediaEdit();$('articleMediaEditor').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
