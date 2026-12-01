@@ -66,7 +66,7 @@ body{font-size:16px;font-weight:650}
 
 </div>
 <div class="panel">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0;font-size:18px">प्रकाशन कतार</h2><p class="muted" style="margin:4px 0">स्वीकृत खबरें · Blogger पर भेजने के लिए तैयार</p></div><button class="btn" id="refresh" type="button">सूची रीफ्रेश करें</button></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0;font-size:18px">प्रकाशन कतार</h2><p class="muted" style="margin:4px 0">संपादकीय रूप से स्वीकृत खबरें · फोटो/वीडियो सहित प्रकाशन</p></div><button class="btn" id="refresh" type="button">सूची रीफ्रेश करें</button></div>
 <div id="queue"><div class="muted">खबरें लोड हो रही हैं…</div></div>
 </div>
 <div class="panel"><h2 style="margin:0 0 8px;font-size:18px">हाल में प्रकाशित</h2><div id="published"><div class="muted">लोड हो रहा है…</div></div></div>
@@ -118,9 +118,9 @@ function disconnect(){accessToken=null;tokenExpiry=0;blogInfo=null;say('Google a
 async function loadData(){
  $('queue').innerHTML='<div class="muted">स्वीकृत खबरें लोड हो रही हैं…</div>';
  const [ar,lg,pub]=await Promise.all([
-  sb.from('news_articles').select('id,title,summary,body,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,seo_title,seo_description,status,published_url,updated_at,news_categories(name)').eq('status','approved').order('updated_at',{ascending:false}).limit(100),
+  sb.from('news_articles').select('id,title,summary,body,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,seo_title,seo_description,status,published_url,updated_at,news_categories(name)').eq('status','approved').order('updated_at',{ascending:false}).limit(100),
   sb.from('distribution_logs').select('id,article_id,status,target_url,external_message_id,error_message,sent_at,created_at').eq('content_type','article').like('external_message_id','blogger:%').order('created_at',{ascending:false}).limit(300),
-  sb.from('news_articles').select('id,title,summary,body,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,published_url,published_at,updated_at').eq('status','published').order('published_at',{ascending:false}).limit(20)
+  sb.from('news_articles').select('id,title,summary,body,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,published_url,published_at,updated_at').eq('status','published').order('published_at',{ascending:false}).limit(20)
  ]);
  if(ar.error){$('queue').innerHTML='<div class="muted">खबरें लोड नहीं हुईं: '+esc(ar.error.message)+'</div>';return}
  if(lg.error){$('queue').innerHTML='<div class="muted">प्रकाशन रिकॉर्ड नहीं पढ़े जा सके: '+esc(lg.error.message)+'</div>';return}
@@ -130,7 +130,7 @@ function latestLog(articleId){return logs.find(x=>x.article_id===articleId)||nul
 function renderQueue(publishedRows){
  $('queue').innerHTML=articles.length?articles.map(a=>{
   const log=latestLog(a.id);let action='';
-  if(!log)action='<button class="btn gold" data-publish="'+a.id+'">Blogger पर प्रकाशित करें</button>';
+  if(!log)action='<button class="btn gold" data-publish="'+a.id+'">एक क्लिक में Blogger प्रकाशित करें</button>';
   else if(log.status==='sent')action='<button class="btn" data-sync="'+a.id+'">न्यूज़रूम स्थिति सिंक करें</button><a class="btn" href="'+esc(log.target_url||'#')+'" target="_blank" rel="noopener">लाइव खबर खोलें</a>';
   else if(log.external_message_id&&log.external_message_id.startsWith('blogger:')&&!['blogger:pending','blogger:failed'].includes(log.external_message_id))action='<button class="btn primary" data-retry="'+a.id+'">उसी Blogger ड्राफ्ट को प्रकाशित करें</button>';
   else if(log.external_message_id==='blogger:pending')action='<span class="tag warn">पिछला प्रयास अधूरा · Blogger ड्राफ्ट जाँचें</span>';
@@ -155,7 +155,8 @@ async function updatePublished(articleId){
  if(!confirm('क्या मौजूदा Blogger पोस्ट को इस खबर के नवीनतम संपादित संस्करण से अपडेट करना है? नया पोस्ट नहीं बनेगा।'))return;
  try{
   await ensureBlogReady();
-  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(article),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
+  const linkedMedia=await getArticleMedia(articleId);
+  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(article,linkedMedia),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
   const url=updated.url||log.target_url;
   const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'मानसदीप मिश्र',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
   if(error)throw new Error('Blogger पोस्ट अपडेट हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+error.message);
@@ -174,6 +175,7 @@ function postContent(a,mediaAssets=[]){
  if(a.summary)pieces.push('<p><strong>'+esc(a.summary)+'</strong></p>');
  const linkedMediaUrls=new Set(mediaAssets.map(m=>m.public_url).filter(Boolean));
  if(a.featured_image_url&&!linkedMediaUrls.has(a.featured_image_url)){try{const u=new URL(a.featured_image_url);if(u.protocol==='https:')pieces.push('<p><img src="'+esc(u.href)+'" alt="'+esc(a.title)+'" style="max-width:100%;height:auto"></p>')}catch{}}
+ if(a.featured_video_url&&!linkedMediaUrls.has(a.featured_video_url)){try{const u=new URL(a.featured_video_url);if(u.protocol==='https:')pieces.push('<figure style="margin:16px 0"><video controls playsinline preload="metadata" style="width:100%;height:auto"><source src="'+esc(u.href)+'"></video><figcaption style="font-size:13px;color:#555;margin-top:6px">वीडियो: मानस न्यूज-24</figcaption></figure>')}catch{}}
  pieces.push(safeBody);
  for(const m of mediaAssets){
   const url=m.public_url||'';
