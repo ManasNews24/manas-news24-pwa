@@ -172,7 +172,8 @@ function postContent(a,mediaAssets=[]){
  if(byline){const line='<strong>'+esc(byline.designation)+':</strong> '+esc(byline.name)+(byline.dateline?' · '+esc(byline.dateline):'');pieces.push('<p style="border-left:3px solid #d2a64f;padding:7px 12px;margin:8px 0 14px;line-height:1.7">'+line+'</p>')}
  else if(a.dateline)pieces.push('<p><strong>'+esc(a.dateline)+'</strong></p>');
  if(a.summary)pieces.push('<p><strong>'+esc(a.summary)+'</strong></p>');
- if(a.featured_image_url){try{const u=new URL(a.featured_image_url);if(u.protocol==='https:')pieces.push('<p><img src="'+esc(u.href)+'" alt="'+esc(a.title)+'" style="max-width:100%;height:auto"></p>')}catch{}}
+ const linkedMediaUrls=new Set(mediaAssets.map(m=>m.public_url).filter(Boolean));
+ if(a.featured_image_url&&!linkedMediaUrls.has(a.featured_image_url)){try{const u=new URL(a.featured_image_url);if(u.protocol==='https:')pieces.push('<p><img src="'+esc(u.href)+'" alt="'+esc(a.title)+'" style="max-width:100%;height:auto"></p>')}catch{}}
  pieces.push(safeBody);
  for(const m of mediaAssets){
   const url=m.public_url||'';
