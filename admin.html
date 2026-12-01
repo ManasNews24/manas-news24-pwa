@@ -1014,13 +1014,16 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
          <div class="field"><label for="articleEditBrightness">चमक</label><input id="articleEditBrightness" type="range" min="60" max="150" value="100"></div>
          <div class="field"><label for="articleEditContrast">कॉन्ट्रास्ट</label><input id="articleEditContrast" type="range" min="60" max="150" value="100"></div>
          <div class="field"><label for="articleEditSaturation">रंग</label><input id="articleEditSaturation" type="range" min="0" max="160" value="100"></div>
-         <div class="field"><label for="articleEditCrop">फोटो अनुपात</label><select id="articleEditCrop"><option value="original">मूल अनुपात</option><option value="1.7778">16:9 लैंडस्केप</option><option value="1">1:1 वर्ग</option><option value="0.8">4:5 पोर्ट्रेट</option></select></div>
         </div>
-        <div class="field" style="grid-column:1/-1;margin-top:6px;padding:10px;border:1px solid #d9dfeb;border-radius:10px;background:#f7f9fc">
-         <strong style="display:block;margin-bottom:5px">✂️ फोटो क्रॉप करें</strong>
-         <div class="small muted" style="margin-bottom:8px">अनुपात चुनें और स्लाइडर खिसकाकर फोटो का मनचाहा हिस्सा फ्रेम में लाएं।</div>
-         <label for="articleEditCropX">क्षैतिज क्रॉप — बाएं / दाएं</label><input id="articleEditCropX" type="range" min="-100" max="100" value="0">
-         <label for="articleEditCropY" style="margin-top:8px">ऊर्ध्वाधर क्रॉप — ऊपर / नीचे</label><input id="articleEditCropY" type="range" min="-100" max="100" value="0">
+        <div class="field full" style="margin-top:6px;padding:10px;border:1px solid #d9dfeb;border-radius:10px;background:#f7f9fc">
+         <strong style="display:block;margin-bottom:5px">✂️ मैनुअल फोटो क्रॉप और घुमाएं</strong>
+         <div class="small muted" style="margin-bottom:8px">ऑटो मोड में ब्लॉगर पेज के अनुकूल आकार और अनुपात स्वतः तय होंगे। यहां केवल फोटो का अनावश्यक हिस्सा हटाएं या दिशा बदलें।</div>
+         <div class="formactions" style="margin:0 0 8px"><button class="btn soft" type="button" id="articleRotateLeft">↶ 90° बाएं</button><button class="btn soft" type="button" id="articleRotateRight">↷ 90° दाएं</button></div>
+         <label for="articleEditRotation">घुमाव — -180° से +180°</label><input id="articleEditRotation" type="range" min="-180" max="180" value="0">
+         <label for="articleEditCropW" style="margin-top:8px">क्रॉप चौड़ाई</label><input id="articleEditCropW" type="range" min="30" max="100" value="100">
+         <label for="articleEditCropH" style="margin-top:8px">क्रॉप ऊंचाई</label><input id="articleEditCropH" type="range" min="30" max="100" value="100">
+         <label for="articleEditCropX" style="margin-top:8px">क्षैतिज स्थान — बाएं / दाएं</label><input id="articleEditCropX" type="range" min="-100" max="100" value="0">
+         <label for="articleEditCropY" style="margin-top:8px">ऊर्ध्वाधर स्थान — ऊपर / नीचे</label><input id="articleEditCropY" type="range" min="-100" max="100" value="0">
         </div>
         <div class="formactions"><button class="btn primary" type="button" id="applyArticleMediaEdit">सुधार लागू करें और प्रीव्यू अपडेट करें</button><button class="btn soft" type="button" id="resetArticleMediaEdit">रीसेट</button></div>
         <div class="small muted">मैनुअल सुधार के बाद तैयार फोटो दोबारा प्रीव्यू में दिखेगी। खबर सुरक्षित करते समय यही संस्करण अपलोड होगा।</div>
@@ -1320,24 +1323,28 @@ let articleEditImage=null;
 const articleEditCanvas=$('articleMediaEditCanvas'),articleEditCtx=articleEditCanvas.getContext('2d');
 function drawArticleMediaEdit(){
  if(!articleEditImage)return;
- const ratio=$('articleEditCrop').value==='original'?articleEditImage.width/articleEditImage.height:Number($('articleEditCrop').value);
- const sw=articleEditImage.width,sh=articleEditImage.height;let cw=sw,ch=sh;
- if(sw/sh>ratio)cw=sh*ratio;else ch=sw/ratio;
- const w=Math.min(1600,Math.round(cw)),h=Math.max(1,Math.round(w/ratio));articleEditCanvas.width=w;articleEditCanvas.height=h;
- const shiftX=(sw-cw)*Number($('articleEditCropX')?.value||0)/200,shiftY=(sh-ch)*Number($('articleEditCropY')?.value||0)/200;
- const cropLeft=Math.max(0,Math.min(sw-cw,(sw-cw)/2+shiftX)),cropTop=Math.max(0,Math.min(sh-ch,(sh-ch)/2+shiftY));
+ const sw=articleEditImage.width,sh=articleEditImage.height,angle=(Number($('articleEditRotation').value)||0)*Math.PI/180;
+ const bw=Math.max(1,Math.ceil(Math.abs(sw*Math.cos(angle))+Math.abs(sh*Math.sin(angle))));
+ const bh=Math.max(1,Math.ceil(Math.abs(sw*Math.sin(angle))+Math.abs(sh*Math.cos(angle))));
+ const rotated=document.createElement('canvas');rotated.width=bw;rotated.height=bh;
+ const rctx=rotated.getContext('2d');rctx.translate(bw/2,bh/2);rctx.rotate(angle);rctx.drawImage(articleEditImage,-sw/2,-sh/2);
+ const cropW=bw*(Number($('articleEditCropW').value)||100)/100,cropH=bh*(Number($('articleEditCropH').value)||100)/100;
+ const shiftX=(bw-cropW)*Number($('articleEditCropX').value||0)/200,shiftY=(bh-cropH)*Number($('articleEditCropY').value||0)/200;
+ const cropLeft=Math.max(0,Math.min(bw-cropW,(bw-cropW)/2+shiftX)),cropTop=Math.max(0,Math.min(bh-cropH,(bh-cropH)/2+shiftY));
+ const scale=Math.min(1,1600/Math.max(cropW,cropH)),w=Math.max(1,Math.round(cropW*scale)),h=Math.max(1,Math.round(cropH*scale));
+ articleEditCanvas.width=w;articleEditCanvas.height=h;
  articleEditCtx.clearRect(0,0,w,h);articleEditCtx.save();
  articleEditCtx.filter='brightness('+$('articleEditBrightness').value+'%) contrast('+$('articleEditContrast').value+'%) saturate('+$('articleEditSaturation').value+'%)';
- articleEditCtx.drawImage(articleEditImage,cropLeft,cropTop,cw,ch,0,0,w,h);articleEditCtx.restore();
+ articleEditCtx.drawImage(rotated,cropLeft,cropTop,cropW,cropH,0,0,w,h);articleEditCtx.restore();
  if(articleBrandLogo.complete&&articleBrandLogo.naturalWidth){const lw=Math.min(Math.round(w*.13),116),lh=lw*articleBrandLogo.height/articleBrandLogo.width;articleEditCtx.save();articleEditCtx.globalAlpha=.88;articleEditCtx.drawImage(articleBrandLogo,w-lw-18,h-lh-18,lw,lh);articleEditCtx.restore()}
 }
 async function openArticleMediaEditor(){
  const input=$('articleImageFile'),file=articleProcessedFiles.get(input);if(!file){toast('पहले फोटो का ऑटो प्रीव्यू तैयार करें।');return}
  try{articleEditImage=await createImageBitmap(file);$('articleMediaEditor').classList.remove('hidden');drawArticleMediaEdit();$('articleMediaEditor').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
 }
-['articleEditBrightness','articleEditContrast','articleEditSaturation','articleEditCrop','articleEditCropX','articleEditCropY'].forEach(id=>$(id).oninput=drawArticleMediaEdit);
+['articleEditBrightness','articleEditContrast','articleEditSaturation','articleEditRotation','articleEditCropW','articleEditCropH','articleEditCropX','articleEditCropY'].forEach(id=>$(id).oninput=drawArticleMediaEdit);\n$('articleRotateLeft').onclick=()=>{$('articleEditRotation').value=Number($('articleEditRotation').value)-90;drawArticleMediaEdit()};\n$('articleRotateRight').onclick=()=>{$('articleEditRotation').value=Number($('articleEditRotation').value)+90;drawArticleMediaEdit()};
 $('closeArticleMediaEditor').onclick=()=>{$('articleMediaEditor').classList.add('hidden');if(articleEditImage){articleEditImage.close?.();articleEditImage=null}};
-$('resetArticleMediaEdit').onclick=()=>{['articleEditBrightness','articleEditContrast','articleEditSaturation'].forEach(id=>$(id).value=100);$('articleEditCrop').value='original';$('articleEditCropX').value=0;$('articleEditCropY').value=0;drawArticleMediaEdit()};
+$('resetArticleMediaEdit').onclick=()=>{['articleEditBrightness','articleEditContrast','articleEditSaturation'].forEach(id=>$(id).value=100);$('articleEditRotation').value=0;$('articleEditCropW').value=100;$('articleEditCropH').value=100;$('articleEditCropX').value=0;$('articleEditCropY').value=0;drawArticleMediaEdit()};
 $('applyArticleMediaEdit').onclick=async()=>{
  if(!articleEditImage)return;
  const input=$('articleImageFile'),blob=await new Promise((resolve,reject)=>articleEditCanvas.toBlob(b=>b?resolve(b):reject(new Error('संपादित फोटो तैयार नहीं हुई')),'image/webp',.86));
