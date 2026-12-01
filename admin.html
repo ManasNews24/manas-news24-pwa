@@ -1008,6 +1008,18 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
          <input type="hidden" id="imageUrl"><input type="hidden" id="videoUrl">
          
         </div>
+       <div id="articleMediaEditor" class="panel hidden" style="margin:10px 0;border:1px solid #d9dfeb">
+        <div class="panelhead"><strong>फोटो मैनुअल एडिट</strong><button class="btn soft" type="button" id="closeArticleMediaEditor">बंद करें</button></div>
+        <canvas id="articleMediaEditCanvas" width="900" height="600" style="width:100%;max-height:360px;object-fit:contain;background:#eef1f5;border-radius:9px"></canvas>
+        <div class="formgrid" style="margin-top:10px">
+         <div class="field"><label for="articleEditBrightness">चमक</label><input id="articleEditBrightness" type="range" min="60" max="150" value="100"></div>
+         <div class="field"><label for="articleEditContrast">कॉन्ट्रास्ट</label><input id="articleEditContrast" type="range" min="60" max="150" value="100"></div>
+         <div class="field"><label for="articleEditSaturation">रंग</label><input id="articleEditSaturation" type="range" min="0" max="160" value="100"></div>
+         <div class="field"><label for="articleEditCrop">फोटो अनुपात</label><select id="articleEditCrop"><option value="original">मूल अनुपात</option><option value="1.7778">16:9 लैंडस्केप</option><option value="1">1:1 वर्ग</option><option value="0.8">4:5 पोर्ट्रेट</option></select></div>
+        </div>
+        <div class="formactions"><button class="btn primary" type="button" id="applyArticleMediaEdit">सुधार लागू करें और प्रीव्यू अपडेट करें</button><button class="btn soft" type="button" id="resetArticleMediaEdit">रीसेट</button></div>
+        <div class="small muted">मैनुअल सुधार के बाद तैयार फोटो दोबारा प्रीव्यू में दिखेगी। खबर सुरक्षित करते समय यही संस्करण अपलोड होगा।</div>
+       </div>
        <div class="editor-topic-location">
         <div class="field"><label for="category">विषय चुनें</label><select id="category"></select></div>
         <div class="field"><label for="dateline">स्थान चुनें</label><input id="dateline" maxlength="120" placeholder="एडमिन द्वारा निर्धारित डेटलाइन स्वतः दर्ज होगी"></div>
@@ -1280,13 +1292,47 @@ function bindSingleMediaPicker(inputId,previewId,kind){
    const media=kind==='image'
     ?'<img src="'+previewUrl+'" alt="ऑटो प्रोसेस्ड फोटो प्रीव्यू" style="display:block;width:100%;max-width:340px;max-height:230px;object-fit:contain;border-radius:9px;margin-top:7px;background:#eef1f5">'
     :'<video src="'+previewUrl+'" controls playsinline preload="metadata" style="display:block;width:100%;max-width:340px;max-height:230px;border-radius:9px;margin-top:7px;background:#111"></video>';
-   box.innerHTML='<div class="small" style="font-weight:700;color:#16794b">✓ ऑटो प्रोसेस्ड प्रीव्यू</div>'+media+'<div class="small muted" style="margin-top:5px">'+esc(file.name)+' · मूल '+(file.size/1024/1024).toFixed(1)+' MB · तैयार '+(processed.size/1024/1024).toFixed(1)+' MB</div><button type="button" class="btn danger" data-clear-picked="'+kind+'" style="margin-top:7px">चुनी '+(kind==='image'?'फोटो':'वीडियो')+' हटाएं</button>';
+   box.innerHTML='<div class="small" style="font-weight:700;color:#16794b">✓ ऑटो प्रोसेस्ड प्रीव्यू</div>'+media+'<div class="small muted" style="margin-top:5px">'+esc(file.name)+' · मूल '+(file.size/1024/1024).toFixed(1)+' MB · तैयार '+(processed.size/1024/1024).toFixed(1)+' MB</div><button type="button" class="btn soft" data-edit-picked="'+kind+'" style="margin:7px 6px 0 0">'+(kind==='image'?'✎ फोटो एडिट':'वीडियो बदलें')+'</button><button type="button" class="btn danger" data-clear-picked="'+kind+'" style="margin-top:7px">चुनी '+(kind==='image'?'फोटो':'वीडियो')+' हटाएं</button>';
    box.querySelector('[data-clear-picked]').onclick=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;articleProcessedFiles.delete(input);input.value='';box.innerHTML='';};
   }catch(error){articleProcessedFiles.delete(input);box.innerHTML='<div class="small" style="color:#b42332">ऑटो प्रोसेसिंग विफल: '+esc(error.message||'त्रुटि')+' · मूल फाइल अपलोड नहीं की गई।</div>';input.value='';}
  };
 }
 bindSingleMediaPicker('articleImageFile','articleImagePreview','image');
 bindSingleMediaPicker('articleVideoFile','articleVideoPreview','video');
+let articleEditImage=null;
+const articleEditCanvas=$('articleMediaEditCanvas'),articleEditCtx=articleEditCanvas.getContext('2d');
+function drawArticleMediaEdit(){
+ if(!articleEditImage)return;
+ const ratio=$('articleEditCrop').value==='original'?articleEditImage.width/articleEditImage.height:Number($('articleEditCrop').value);
+ const sw=articleEditImage.width,sh=articleEditImage.height;let cw=sw,ch=sh;
+ if(sw/sh>ratio)cw=sh*ratio;else ch=sw/ratio;
+ const w=Math.min(1600,Math.round(cw)),h=Math.max(1,Math.round(w/ratio));articleEditCanvas.width=w;articleEditCanvas.height=h;
+ articleEditCtx.clearRect(0,0,w,h);articleEditCtx.save();
+ articleEditCtx.filter='brightness('+$('articleEditBrightness').value+'%) contrast('+$('articleEditContrast').value+'%) saturate('+$('articleEditSaturation').value+'%)';
+ articleEditCtx.drawImage(articleEditImage,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,w,h);articleEditCtx.restore();
+ if(articleBrandLogo.complete&&articleBrandLogo.naturalWidth){const lw=Math.min(Math.round(w*.13),116),lh=lw*articleBrandLogo.height/articleBrandLogo.width;articleEditCtx.save();articleEditCtx.globalAlpha=.88;articleEditCtx.drawImage(articleBrandLogo,w-lw-18,h-lh-18,lw,lh);articleEditCtx.restore()}
+}
+async function openArticleMediaEditor(){
+ const input=$('articleImageFile'),file=articleProcessedFiles.get(input);if(!file){toast('पहले फोटो का ऑटो प्रीव्यू तैयार करें।');return}
+ try{articleEditImage=await createImageBitmap(file);$('articleMediaEditor').classList.remove('hidden');drawArticleMediaEdit();$('articleMediaEditor').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
+}
+['articleEditBrightness','articleEditContrast','articleEditSaturation','articleEditCrop'].forEach(id=>$(id).oninput=drawArticleMediaEdit);
+$('closeArticleMediaEditor').onclick=()=>{$('articleMediaEditor').classList.add('hidden');if(articleEditImage){articleEditImage.close?.();articleEditImage=null}};
+$('resetArticleMediaEdit').onclick=()=>{['articleEditBrightness','articleEditContrast','articleEditSaturation'].forEach(id=>$(id).value=100);$('articleEditCrop').value='original';drawArticleMediaEdit()};
+$('applyArticleMediaEdit').onclick=async()=>{
+ if(!articleEditImage)return;
+ const input=$('articleImageFile'),blob=await new Promise((resolve,reject)=>articleEditCanvas.toBlob(b=>b?resolve(b):reject(new Error('संपादित फोटो तैयार नहीं हुई')),'image/webp',.86));
+ const base=input.files?.[0],edited=new File([blob],(base?.name||'manas-photo').replace(/\.[^.]+$/,'')+'-edited.webp',{type:'image/webp',lastModified:Date.now()});
+ articleProcessedFiles.set(input,edited);
+ const box=$('articleImagePreview'),oldImg=box.querySelector('img');if(oldImg?.src?.startsWith('blob:'))URL.revokeObjectURL(oldImg.src);
+ const url=URL.createObjectURL(edited),img=document.createElement('img');img.src=url;img.alt='मैनुअल एडिट के बाद तैयार फोटो';img.style.cssText='display:block;width:100%;max-width:340px;max-height:230px;object-fit:contain;border-radius:9px;margin-top:7px;background:#eef1f5';
+ if(oldImg)oldImg.replaceWith(img);else box.insertBefore(img,box.querySelector('[data-edit-picked]'));
+ const title=box.querySelector('.small');if(title)title.textContent='✓ मैनुअल एडिट सेव · अंतिम प्रीव्यू';
+ const info=box.querySelector('.small.muted');if(info)info.textContent=(base?.name||'फोटो')+' · अंतिम '+(edited.size/1024/1024).toFixed(1)+' MB';
+ $('articleMediaEditor').classList.add('hidden');articleEditImage.close?.();articleEditImage=null;toast('मैनुअल फोटो सुधार प्रीव्यू में सुरक्षित हो गया।');
+};
+$('articleImagePreview').addEventListener('click',e=>{if(e.target.closest('[data-edit-picked]'))openArticleMediaEditor()});
+$('articleVideoPreview').addEventListener('click',e=>{if(e.target.closest('[data-edit-picked]'))$('articleVideoFile').click()});
 async function editArticle(id){
  sourceImportMeta=null;$('sourceArticleUrl').value='';$('sourceImportStatus').textContent='स्रोत से प्राप्त सामग्री की पुष्टि करें। स्रोत का नाम और लिंक संपादकीय रिकॉर्ड में सुरक्षित रहेगा।';
  try{
