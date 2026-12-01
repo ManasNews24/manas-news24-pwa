@@ -179,12 +179,12 @@ async function updatePublished(articleId){
 }
 let publishedRowsCache=[];
 function postContent(a,mediaAssets=[]){
- const safeBody=String(a.body||'').split(/\n{2,}/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
+ const safeBody='<div class="manas-news-body" style="text-align:justify;text-justify:inter-word;line-height:1.9;overflow-wrap:anywhere">'+String(a.body||'').split(/\n{2,}/).map(p=>'<p style="text-align:justify;text-justify:inter-word;line-height:1.9;margin:0 0 13px">'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')+'</div>';
  const pieces=[];
  const byline=a.reporter_name_snapshot?{name:a.reporter_name_snapshot,designation:a.reporter_designation_snapshot||'संवाददाता',dateline:a.reporter_dateline_snapshot||a.dateline}:(a.editor_name_snapshot?{name:a.editor_name_snapshot,designation:a.editor_designation_snapshot||'संपादक',dateline:a.editor_dateline_snapshot||a.dateline}:null);
  if(byline){const line='<strong>'+esc(byline.designation)+':</strong> '+esc(byline.name)+(byline.dateline?' · '+esc(byline.dateline):'');pieces.push('<p style="border-left:3px solid #d2a64f;padding:7px 12px;margin:8px 0 14px;line-height:1.7">'+line+'</p>')}
  else if(a.dateline)pieces.push('<p><strong>'+esc(a.dateline)+'</strong></p>');
- if(a.summary)pieces.push('<p><strong>'+esc(a.summary)+'</strong></p>');
+ if(a.summary)pieces.push('<p style="text-align:justify;text-justify:inter-word;line-height:1.85"><strong>'+esc(a.summary)+'</strong></p>');
  const linkedMediaUrls=new Set(mediaAssets.map(m=>m.public_url).filter(Boolean));
  if(a.featured_image_url&&!linkedMediaUrls.has(a.featured_image_url)){try{const u=new URL(a.featured_image_url);if(u.protocol==='https:')pieces.push('<p><img src="'+esc(u.href)+'" alt="'+esc(a.title)+'" style="max-width:100%;height:auto"></p>')}catch{}}
  if(a.featured_video_url&&!linkedMediaUrls.has(a.featured_video_url)){try{const u=new URL(a.featured_video_url);if(u.protocol==='https:')pieces.push('<figure style="margin:16px 0"><video controls playsinline preload="metadata" style="width:100%;height:auto"><source src="'+esc(u.href)+'"></video><figcaption style="font-size:13px;color:#555;margin-top:6px">वीडियो: मानस न्यूज-24</figcaption></figure>')}catch{}}
