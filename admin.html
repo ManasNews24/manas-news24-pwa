@@ -1262,20 +1262,27 @@ function renderExistingArticleMedia(imageUrl,videoUrl){
   renderExistingArticleMedia($('imageUrl').value.trim(),$('videoUrl').value.trim());
  });
 }
+const articleProcessedFiles=new WeakMap();
 function bindSingleMediaPicker(inputId,previewId,kind){
- const input=$(inputId),box=$(previewId);
- input.onchange=()=>{
-  const file=input.files?.[0];
+ const input=$(inputId),box=$(previewId);let previewUrl=null;
+ input.onchange=async()=>{
+  const file=input.files?.[0];articleProcessedFiles.delete(input);
+  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
   if(!file){box.innerHTML='';return}
   const allowed=kind==='image'?['image/jpeg','image/png','image/webp']:['video/mp4','video/webm'];
   if(!allowed.includes(file.type)||file.size>50*1024*1024){
    input.value='';box.textContent=kind==='image'?'JPG, PNG या WebP फोटो चुनें (50 MB तक)।':'MP4 या WebM वीडियो चुनें (50 MB तक)।';return;
   }
-  const url=URL.createObjectURL(file),media=kind==='image'
-   ?'<img src="'+url+'" alt="चुनी गई फोटो" style="display:block;width:100%;max-width:300px;max-height:190px;object-fit:contain;border-radius:9px;margin-top:7px;background:#eef1f5">'
-   :'<video src="'+url+'" controls playsinline style="display:block;width:100%;max-width:300px;max-height:190px;border-radius:9px;margin-top:7px;background:#111"></video>';
-  box.innerHTML=media+'<div class="small muted" style="margin-top:5px">✓ '+esc(file.name)+' · '+(file.size/1024/1024).toFixed(1)+' MB</div><button type="button" class="btn danger" data-clear-picked="'+kind+'" style="margin-top:7px">चुनी '+(kind==='image'?'फोटो':'वीडियो')+' हटाएं</button>';
-  box.querySelector('[data-clear-picked]').onclick=()=>{URL.revokeObjectURL(url);input.value='';box.innerHTML='';};
+  box.innerHTML='<div class="small muted">⏳ '+(kind==='image'?'फोटो का आकार, गुणवत्ता और लोगो तैयार हो रहा है…':'वीडियो पर लोगो और वेब अनुकूलन लागू हो रहा है…')+'</div>';
+  try{
+   const processed=kind==='image'?await optimizeArticleImage(file):await watermarkArticleVideo(file);
+   articleProcessedFiles.set(input,processed);previewUrl=URL.createObjectURL(processed);
+   const media=kind==='image'
+    ?'<img src="'+previewUrl+'" alt="ऑटो प्रोसेस्ड फोटो प्रीव्यू" style="display:block;width:100%;max-width:340px;max-height:230px;object-fit:contain;border-radius:9px;margin-top:7px;background:#eef1f5">'
+    :'<video src="'+previewUrl+'" controls playsinline preload="metadata" style="display:block;width:100%;max-width:340px;max-height:230px;border-radius:9px;margin-top:7px;background:#111"></video>';
+   box.innerHTML='<div class="small" style="font-weight:700;color:#16794b">✓ ऑटो प्रोसेस्ड प्रीव्यू</div>'+media+'<div class="small muted" style="margin-top:5px">'+esc(file.name)+' · मूल '+(file.size/1024/1024).toFixed(1)+' MB · तैयार '+(processed.size/1024/1024).toFixed(1)+' MB</div><button type="button" class="btn danger" data-clear-picked="'+kind+'" style="margin-top:7px">चुनी '+(kind==='image'?'फोटो':'वीडियो')+' हटाएं</button>';
+   box.querySelector('[data-clear-picked]').onclick=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;articleProcessedFiles.delete(input);input.value='';box.innerHTML='';};
+  }catch(error){articleProcessedFiles.delete(input);box.innerHTML='<div class="small" style="color:#b42332">ऑटो प्रोसेसिंग विफल: '+esc(error.message||'त्रुटि')+' · मूल फाइल अपलोड नहीं की गई।</div>';input.value='';}
  };
 }
 bindSingleMediaPicker('articleImageFile','articleImagePreview','image');
@@ -1365,7 +1372,7 @@ async function uploadEditorMedia(file,kind,articleId,caption){
  const allowed=kind==='image'?['image/jpeg','image/png','image/webp']:['video/mp4','video/webm'];if(!allowed.includes(file.type))throw new Error('असमर्थित मीडिया फॉर्मेट।');
  if(file.size>50*1024*1024)throw new Error('मूल मीडिया 50 MB से बड़ा है।');
  $('editorSaveStatus').textContent=kind==='image'?'फोटो का ऑटो प्रोसेसिंग हो रहा है…':'वीडियो पर लोगो और वेब अनुकूलन लागू हो रहा है…';
- const processed=kind==='image'?await optimizeArticleImage(file):await watermarkArticleVideo(file);if(processed.size>50*1024*1024)throw new Error('प्रोसेस्ड मीडिया 50 MB से बड़ा है।');
+ const picker=$(kind==='image'?'articleImageFile':'articleVideoFile');const processed=articleProcessedFiles.get(picker)||(kind==='image'?await optimizeArticleImage(file):await watermarkArticleVideo(file));if(processed.size>50*1024*1024)throw new Error('प्रोसेस्ड मीडिया 50 MB से बड़ा है।');
  const path=currentUser.id+'/'+new Date().toISOString().slice(0,10)+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+processed.name.replace(/[^a-zA-Z0-9._-]/g,'_');
  const {error}=await supabase.storage.from('news-media').upload(path,processed,{contentType:processed.type,upsert:false,cacheControl:'31536000'});if(error)throw new Error('मीडिया अपलोड नहीं हुआ: '+error.message);
  const publicUrl=supabase.storage.from('news-media').getPublicUrl(path).data.publicUrl;let width=null,height=null;
@@ -1374,7 +1381,7 @@ async function uploadEditorMedia(file,kind,articleId,caption){
  if(metaError){await supabase.storage.from('news-media').remove([path]);throw new Error('मीडिया विवरण सेव नहीं हुआ: '+metaError.message)}
  if(kind==='image')await autoDescribeArticleImage(asset.id,publicUrl,caption);return publicUrl;
 }
-function resetArticle(){ $('articleForm').reset();sourceImportMeta=null;$('sourceImportStatus').textContent='स्रोत से प्राप्त सामग्री की पुष्टि करें। स्रोत का नाम और लिंक संपादकीय रिकॉर्ड में सुरक्षित रहेगा।';reporterRawBackup='';reporterGeneratedText='';reporterShowingRaw=false;reporterAiReady=false;$('rawToggleBtn').classList.add('hidden');$('rawToggleBtn').textContent='कच्ची जानकारी देखें';$('statusInput').value='submitted';$('generatedTitleWrap').classList.remove('hidden');$('generatedSummaryWrap').classList.add('hidden');$('rawInputPanel').classList.remove('hidden');$('aiStatus').textContent='';$('aiResult').classList.add('hidden');$('editorialHistoryPanel').classList.add('hidden');$('editorialHistory').textContent='';$('articleId').value='';$('rawFacts').value='';$('dateline').value=profile?.dateline||'';renderExistingArticleMedia(null,null);$('articleImageFile').value='';$('articleVideoFile').value='';$('articleImageCaption').value='';$('articleVideoCaption').value='';$('articleMediaRights').value='permission_pending';$('articleImagePreview').innerHTML='';$('articleVideoPreview').innerHTML='';aiDraftResult=null;$('editorHeading').textContent='नई खबर';$('statusInput').innerHTML='<option value="submitted">समीक्षा हेतु भेजें</option>'; }
+function resetArticle(){ $('articleForm').reset();sourceImportMeta=null;$('sourceImportStatus').textContent='स्रोत से प्राप्त सामग्री की पुष्टि करें। स्रोत का नाम और लिंक संपादकीय रिकॉर्ड में सुरक्षित रहेगा।';reporterRawBackup='';reporterGeneratedText='';reporterShowingRaw=false;reporterAiReady=false;$('rawToggleBtn').classList.add('hidden');$('rawToggleBtn').textContent='कच्ची जानकारी देखें';$('statusInput').value='submitted';$('generatedTitleWrap').classList.remove('hidden');$('generatedSummaryWrap').classList.add('hidden');$('rawInputPanel').classList.remove('hidden');$('aiStatus').textContent='';$('aiResult').classList.add('hidden');$('editorialHistoryPanel').classList.add('hidden');$('editorialHistory').textContent='';$('articleId').value='';$('rawFacts').value='';$('dateline').value=profile?.dateline||'';renderExistingArticleMedia(null,null);$('articleImageFile').value='';$('articleVideoFile').value='';articleProcessedFiles.delete($('articleImageFile'));articleProcessedFiles.delete($('articleVideoFile'));$('articleImageCaption').value='';$('articleVideoCaption').value='';$('articleMediaRights').value='permission_pending';$('articleImagePreview').innerHTML='';$('articleVideoPreview').innerHTML='';aiDraftResult=null;$('editorHeading').textContent='नई खबर';$('statusInput').innerHTML='<option value="submitted">समीक्षा हेतु भेजें</option>'; }
 async function resolveArticleSlug(title,id){
  const base=slugify(title);
  const {data,error}=await supabase.from('news_articles').select('id').eq('slug',base).limit(1);
