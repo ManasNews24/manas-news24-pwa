@@ -1014,23 +1014,21 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
 @media(max-width:700px){
  #page-editor>.panel{padding:9px!important}
  #page-editor #articleForm{gap:7px}
- #page-editor #reporterSubmitActions,
- #page-editor #editorSaveActions{grid-template-columns:44px minmax(0,1fr) minmax(0,1.2fr);gap:6px;padding:7px}
+ #page-editor #reporterSubmitActions{grid-template-columns:44px minmax(0,1fr) minmax(0,1.2fr);gap:8px;padding:7px}
+ #page-editor #editorSaveActions{display:flex!important;flex-direction:column;align-items:stretch;gap:12px!important;padding:10px 4px!important;margin-top:12px}
  #page-editor #reporterSubmitActions .btn,
- #page-editor #editorSaveActions .btn{min-height:42px;padding:8px 7px;font-size:12px;line-height:1.3}
+ #page-editor #editorSaveActions .btn{min-height:46px;padding:10px 12px;font-size:13px;line-height:1.35;width:100%;white-space:normal}
  #page-editor #articleMediaPanel{padding:7px!important}
  #page-editor #articleMediaPanel>.formgrid{gap:7px!important}
  #page-editor #articleMediaPanel .field{padding:8px;background:#f8faff;border:1px solid #edf0f5;border-radius:9px}
  #page-editor #rawFacts{min-height:180px!important}
  #page-editor #articleForm details{padding:9px!important}
- #page-editor #editorSaveActions #resetArticleBtnEditor{grid-column:1/-1}
 }
 @media(max-width:390px){
- #page-editor #reporterSubmitActions,
- #page-editor #editorSaveActions{grid-template-columns:38px minmax(0,1fr) minmax(0,1.15fr);gap:5px;padding:6px}
- #page-editor #reporterSubmitActions .btn,
- #page-editor #editorSaveActions .btn{font-size:11px;padding:7px 5px}
+ #page-editor #reporterSubmitActions{grid-template-columns:38px minmax(0,1fr) minmax(0,1.15fr);gap:6px;padding:6px}
+ #page-editor #reporterSubmitActions .btn{font-size:11px;padding:7px 5px}
  #page-editor #reporterSubmitActions #editorBackBtn{min-width:38px}
+ #page-editor #editorSaveActions{gap:12px!important}
 }
 
 </style>
@@ -1247,7 +1245,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
        </details>
         
        
-       <div class="formactions hidden" id="editorSaveActions"><button class="btn soft" type="button" id="saveEditorDraftBtn">सुधार सुरक्षित करें</button><button class="btn primary" type="button" id="approveAndQueueBtn">स्वीकृत कर Blogger कतार में भेजें</button><button class="btn soft" type="button" id="resetArticleBtnEditor">नई खबर</button></div>
+       <div class="formactions hidden" id="editorSaveActions"><button class="btn soft" type="button" id="saveEditorDraftBtn">सुधार सुरक्षित करें</button><button class="btn primary" type="button" id="approveAndQueueBtn">Blogger पेज पर खबर प्रकाशित करें</button><button class="btn soft" type="button" id="resetArticleBtnEditor">नई खबर लिखें</button></div>
        <div id="editorSaveStatus" class="small muted" role="status" aria-live="polite"></div>
       </form>
     </div>
@@ -1770,7 +1768,7 @@ async function resolveArticleSlug(title,id){
  const conflict=(data||[]).some(row=>row.id!==id);
  return conflict?base+'-'+Date.now().toString(36):base;
 }
-async function saveArticle(statusOverride){
+async function saveArticle(statusOverride,publishNow=false){
  const id=$('articleId').value;
  const raw=$('rawFacts').value.trim();
  const title=$('title').value.trim();
@@ -1805,6 +1803,10 @@ async function saveArticle(statusOverride){
   $('editorSaveStatus').textContent=log.error?'खबर सुरक्षित हुई; गतिविधि लॉग में समस्या: '+log.error.message:'खबर सफलतापूर्वक सुरक्षित हुई।';
   toast(status==='approved'?'खबर स्वीकृत होकर Blogger प्रकाशन कतार में भेज दी गई।':status==='submitted'?'खबर संपादक को भेज दी गई।':'खबर के सुधार सुरक्षित हो गए।');
   await loadArticles();await loadOverview();
+  if(status==='approved'&&publishNow){
+   window.location.href='./blogger-publish.html?article='+encodeURIComponent(articleId)+'&autopublish=1';
+   return;
+  }
   if(status==='approved'){showPage('articles');$('statusFilter').value='approved';renderArticlesTable()}
   else {resetArticle();showPage('articles')}
  }catch(error){
@@ -1817,7 +1819,7 @@ $('saveReporterDraftBtn').onclick=()=>saveArticle('draft');
 $('editorBackBtn').onclick=()=>{if(confirm('क्या बिना भेजे डैशबोर्ड पर वापस जाना चाहते हैं?'))showPage('overview')};
 $('editorHomeBtn').onclick=()=>showPage('overview');
 $('saveEditorDraftBtn').onclick=()=>saveArticle(null);
-$('approveAndQueueBtn').onclick=()=>saveArticle('approved');
+$('approveAndQueueBtn').onclick=()=>saveArticle('approved',true);
 $('resetArticleBtnEditor').onclick=resetArticle;
 
 let activeReviewId=null,activeReviewArticle=null;
