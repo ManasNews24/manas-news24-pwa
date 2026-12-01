@@ -1237,6 +1237,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
   <div class="panelhead"><div><div class="eyebrow">EDITORIAL REVIEW DESK</div><h3 id="reviewTitle">संपादकीय समीक्षा</h3></div><button class="btn soft" type="button" id="closeReview">बंद करें</button></div>
   <div id="reviewMeta" class="small muted" style="margin-bottom:12px"></div>
   <div id="reviewMediaPreview" class="notice" style="margin:10px 0;display:grid;gap:10px"></div>
+  <div class="field" style="margin:8px 0 14px"><label for="reviewImageCaption">रिपोर्टर द्वारा भेजा गया फोटो कैप्शन — यहां संपादित करें</label><input id="reviewImageCaption" maxlength="240" placeholder="फोटो का कैप्शन लिखें…"></div>
   <div class="panel" style="padding:12px;margin:10px 0">
    <strong>फोटो और वीडियो प्रबंधन</strong>
    <div class="formgrid" style="margin-top:8px">
@@ -1267,7 +1268,7 @@ var aiDraftResult=null; // var is hoisted, preventing temporal-dead-zone failure
 let reporterRawBackup='',reporterGeneratedText='',reporterShowingRaw=false,reporterAiReady=false,sourceImportMeta=null;
 // Early global bridge: make the AI action available as soon as the module initializes.
 window.runAiEditor=(mode='draft')=>runAiEditor(mode);
-let currentUser=null,profile=null,role='reporter',categories=[],articles=[],overview=null;
+let currentUser=null,profile=null,role='reporter',categories=[],articles=[],overview=null,activeReviewImageAsset=null;
 const statusHi={draft:'ड्राफ्ट',submitted:'समीक्षा हेतु',in_review:'समीक्षा में',changes_requested:'सुधार जरूरी',approved:'स्वीकृत',published:'प्रकाशित',scheduled:'निर्धारित',rejected:'अस्वीकृत'};
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.add('hidden'),3800)}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -1749,16 +1750,27 @@ let activeReviewId=null,activeReviewArticle=null;
 async function reviewArticle(id){
  const {data:a,error}=await supabase.from('news_articles').select('*,user_profiles!news_articles_author_id_fkey(display_name,phone_e164,login_identifier,dateline),news_categories(name)').eq('id',id).single();
  if(error||!a){toast('खबर समीक्षा के लिए नहीं खुली: '+(error?.message||''));return}
- activeReviewId=id;activeReviewArticle=a;$('reviewImageFile').value='';$('reviewVideoFile').value='';$('removeReviewImage').checked=false;$('removeReviewVideo').checked=false;
+ activeReviewId=id;activeReviewArticle=a;activeReviewImageAsset=null;
+ $('reviewImageFile').value='';$('reviewVideoFile').value='';$('removeReviewImage').checked=false;$('removeReviewVideo').checked=false;
+ const {data:mediaRows,error:mediaError}=await supabase.from('media_assets').select('*').eq('article_id',id).order('created_at',{ascending:false});
+ if(mediaError)console.warn('संबंधित मीडिया विवरण नहीं पढ़ सके:',mediaError.message);
+ activeReviewImageAsset=(mediaRows||[]).find(m=>m.media_type==='image')||null;
+ const imageUrl=a.featured_image_url||activeReviewImageAsset?.public_url||'';
+ const imageCaption=activeReviewImageAsset?.caption||activeReviewImageAsset?.alt_text||'';
  const reviewMedia=[];
- if(a.featured_image_url)reviewMedia.push('<div><strong>रिपोर्टर की भेजी फोटो</strong><a href="'+esc(a.featured_image_url)+'" target="_blank" rel="noopener"><img src="'+esc(a.featured_image_url)+'" alt="खबर की फोटो" style="display:block;max-width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-top:6px;background:#eef1f5"></a></div>');
+ if(imageUrl)reviewMedia.push('<div><strong>रिपोर्टर की भेजी फोटो</strong><a href="'+esc(imageUrl)+'" target="_blank" rel="noopener"><img src="'+esc(imageUrl)+'" alt="खबर की फोटो" style="display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin-top:6px;background:#eef1f5"></a></div>');
  if(a.featured_video_url)reviewMedia.push('<div><strong>रिपोर्टर का भेजा वीडियो</strong><video src="'+esc(a.featured_video_url)+'" controls playsinline preload="metadata" style="display:block;width:100%;max-height:280px;border-radius:10px;margin-top:6px;background:#111"></video></div>');
- $('reviewMediaPreview').innerHTML=reviewMedia.length?reviewMedia.join(''):'<span class="small muted">इस खबर के साथ फोटो या वीडियो संलग्न नहीं है।</span>';$('reviewTitle').textContent=a.title;$('reviewMeta').textContent=(a.dateline||'स्थान नहीं दिया')+' · रिपोर्टर: '+(a.reporter_name_snapshot||a.user_profiles?.display_name||'रिपोर्टर')+' · '+(a.news_categories?.name||'अश्रेणीकृत')+' · '+(statusHi[a.status]||a.status);
+ $('reviewMediaPreview').innerHTML=reviewMedia.length?reviewMedia.join(''):'<span class="small muted">इस खबर के साथ फोटो या वीडियो संलग्न नहीं है।</span>';
+ $('reviewImageCaption').value=imageCaption;
+ $('reviewImageCaption').disabled=!imageUrl;
+ $('reviewTitle').textContent=a.title;
+ $('reviewMeta').textContent=(a.dateline||'स्थान नहीं दिया')+' · रिपोर्टर: '+(a.reporter_name_snapshot||a.user_profiles?.display_name||'रिपोर्टर')+' · '+(a.news_categories?.name||'अश्रेणीकृत')+' · '+(statusHi[a.status]||a.status);
  $('reviewEditTitle').value=a.title||'';$('reviewEditSummary').value=a.summary||'';$('reviewEditBody').value=a.body||'';
- $('reviewStory').textContent=(a.source_note?'स्रोत/सत्यापन नोट: '+a.source_note+'\\n\\n':'')+(a.raw_facts?'रिपोर्टर की मूल कच्ची खबर:\\n'+a.raw_facts:'मूल कच्ची जानकारी उपलब्ध नहीं है।')+(a.featured_image_url?'\\n\\nमुख्य फोटो: '+a.featured_image_url:'')+(a.featured_video_url?'\\n\\nवीडियो: '+a.featured_video_url:'');$('reviewNote').value='';$('reviewModal').classList.remove('hidden');
+ $('reviewStory').textContent=(a.source_note?'स्रोत/सत्यापन नोट: '+a.source_note+'\\n\\n':'')+(a.raw_facts?'रिपोर्टर की मूल कच्ची खबर:\\n'+a.raw_facts:'मूल कच्ची जानकारी उपलब्ध नहीं है।')+(imageUrl?'\\n\\nमुख्य फोटो: '+imageUrl+'\\nफोटो कैप्शन: '+imageCaption:'')+(a.featured_video_url?'\\n\\nवीडियो: '+a.featured_video_url:'');
+ $('reviewNote').value='';$('reviewModal').classList.remove('hidden');
 }
 $('closeReview').onclick=()=>{$('reviewModal').classList.add('hidden');activeReviewId=null;activeReviewArticle=null};
-$('editReviewedStory').onclick=()=>{if(!activeReviewId)return;const id=activeReviewId;$('reviewModal').classList.add('hidden');activeReviewId=null;activeReviewArticle=null;editArticle(id)};
+$('editReviewedStory').onclick=()=>{if(!activeReviewId)return;const id=activeReviewId;$('reviewModal').classList.add('hidden');activeReviewId=null;activeReviewArticle=null;activeReviewImageAsset=null;editArticle(id)};
 async function finishEditorialReview(choice,openBlogger=false){
  if(!activeReviewId)return;const id=activeReviewId,note=$('reviewNote').value.trim();
  const title=$('reviewEditTitle').value.trim(),summary=$('reviewEditSummary').value.trim(),body=$('reviewEditBody').value.trim();
@@ -1768,9 +1780,14 @@ async function finishEditorialReview(choice,openBlogger=false){
  if($('removeReviewImage').checked&&imageFile){toast('फोटो हटाने या नई फोटो अपलोड करने में से एक विकल्प चुनें।');return}
  if($('removeReviewVideo').checked&&videoFile){toast('वीडियो हटाने या नया वीडियो अपलोड करने में से एक विकल्प चुनें।');return}
  try{
-  if($('removeReviewImage').checked)payload.featured_image_url=null;else if(imageFile)payload.featured_image_url=await uploadEditorMedia(imageFile,'image');
+  if($('removeReviewImage').checked){payload.featured_image_url=null;await supabase.from('media_assets').update({status:'archived',updated_at:new Date().toISOString()}).eq('article_id',id).eq('media_type','image')}else if(imageFile)payload.featured_image_url=await uploadEditorMedia(imageFile,'image',id,$('reviewImageCaption').value.trim());
   if($('removeReviewVideo').checked)payload.featured_video_url=null;else if(videoFile)payload.featured_video_url=await uploadEditorMedia(videoFile,'video');
  }catch(error){toast('मीडिया अपडेट नहीं हुआ: '+error.message);return}
+ if(!$('removeReviewImage').checked&&!imageFile&&activeReviewImageAsset){
+  const caption=$('reviewImageCaption').value.trim();
+  const {error:captionError}=await supabase.from('media_assets').update({caption,alt_text:caption||activeReviewImageAsset.alt_text,updated_at:new Date().toISOString()}).eq('id',activeReviewImageAsset.id);
+  if(captionError){toast('फोटो कैप्शन सुरक्षित नहीं हुआ: '+captionError.message);return}
+ }
  if(choice==='approved'){payload.title=title;payload.slug=await resolveArticleSlug(title,id);payload.summary=summary;payload.body=body;payload.editor_id=currentUser.id;payload.editor_name_snapshot=profile.display_name||currentUser.email||'संपादकीय डेस्क'}
  const {error}=await supabase.from('news_articles').update(payload).eq('id',id);
  if(error){toast('खबर सुरक्षित नहीं हुई: '+error.message);return}
