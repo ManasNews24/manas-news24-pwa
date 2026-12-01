@@ -55,7 +55,7 @@ body{font-size:16px;font-weight:650}
 <section id="denied" class="panel hidden"><h3>संपादकीय अनुमति आवश्यक</h3><p class="muted">Blogger पर वास्तविक प्रकाशन केवल संपादक या एडमिन खाते से किया जा सकता है। रिपोर्टर को प्रकाशन की अनुमति नहीं है।</p><a href="./admin.html">मुख्य न्यूज़रूम पर लौटें</a></section>
 <section id="app" class="hidden">
 <div class="panel">
-<h2 style="margin:0 0 8px;font-size:18px">Blogger कनेक्शन सेटिंग</h2>
+<h2 style="margin:0 0 8px;font-size:18px">Blogger कनेक्शन (पहली बार ही)</h2>
 <p class="muted">Google Cloud Console में Blogger API v3 सक्षम करें और Web OAuth Client ID बनाएँ। Authorized JavaScript origin में https://manasnews24.github.io जोड़ें। OAuth consent screen में अपने Google खाते को test user रखें (यदि ऐप Testing mode में है)। नीचे Client ID दर्ज करें। यह सार्वजनिक पहचान है, पासवर्ड या Client Secret नहीं। <a href="./BLOGGER-SETUP-HI.md" target="_blank" rel="noopener">हिंदी सेटअप निर्देश देखें</a>।</p>
 <div class="grid">
 <div class="field"><label for="clientId">Google OAuth Client ID</label><input id="clientId" value="505300502112-omqesqsosv8q1g8d4gcro61c7mvklpqc.apps.googleusercontent.com" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off"></div>
@@ -92,11 +92,11 @@ function requestGoogleToken(){
  const v=cfg();if(!v.clientId){toast('पहले Google OAuth Client ID दर्ज करके सेटिंग सुरक्षित करें।');return Promise.reject(new Error('OAuth Client ID नहीं मिला।'))}
  if(!window.google?.accounts?.oauth2){toast('Google Identity सेवा अभी लोड हो रही है। कुछ क्षण बाद प्रयास करें।');return Promise.reject(new Error('Google Identity सेवा उपलब्ध नहीं है।'))}
  return new Promise((resolve,reject)=>{
-  tokenClient=window.google.accounts.oauth2.initTokenClient({client_id:v.clientId,scope:BLOGGER_SCOPE,callback:response=>{if(response.error){reject(new Error(response.error_description||response.error));return}accessToken=response.access_token;tokenExpiry=Date.now()+(Number(response.expires_in||3600)-60)*1000;resolve(accessToken)}});
+  tokenClient=window.google.accounts.oauth2.initTokenClient({client_id:v.clientId,scope:BLOGGER_SCOPE,callback:response=>{if(response.error){reject(new Error(response.error_description||response.error));return}accessToken=response.access_token;tokenExpiry=Date.now()+(Number(response.expires_in||3600)-60)*1000;try{sessionStorage.setItem('manas_blogger_token_v1',JSON.stringify({clientId:v.clientId,token:accessToken,expiresAt:tokenExpiry}))}catch{}resolve(accessToken)}});
   tokenClient.requestAccessToken({prompt:''});
  });
 }
-async function token(){if(accessToken&&Date.now()<tokenExpiry)return accessToken;return await requestGoogleToken()}
+async function token(){if(accessToken&&Date.now()<tokenExpiry)return accessToken;try{const cached=JSON.parse(sessionStorage.getItem('manas_blogger_token_v1')||'{}');if(cached.clientId===cfg().clientId&&cached.token&&Number(cached.expiresAt)>Date.now()+15000){accessToken=cached.token;tokenExpiry=Number(cached.expiresAt);return accessToken}}catch{}return requestGoogleToken()}
 async function bloggerFetch(path,options){
  const t=await token();const response=await fetch('https://www.googleapis.com/blogger/v3'+path,{...options,headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json',...(options?.headers||{})}});
  const data=await response.json().catch(()=>({}));
@@ -114,7 +114,7 @@ async function connect(){
  }catch(error){say('कनेक्शन पूरा नहीं हुआ: '+error.message,'warn');toast(error.message)}
  finally{button.disabled=false;button.textContent='Google खाते से जोड़ें'}
 }
-function disconnect(){accessToken=null;tokenExpiry=0;blogInfo=null;say('Google access token मेमोरी से हटाया गया। अगली बार फिर अनुमति लें।');}
+function disconnect(){accessToken=null;tokenExpiry=0;try{sessionStorage.removeItem('manas_blogger_token_v1')}catch{}blogInfo=null;say('Google access token मेमोरी से हटाया गया। अगली बार फिर अनुमति लें।');}
 async function loadData(){
  $('queue').innerHTML='<div class="muted">स्वीकृत खबरें लोड हो रही हैं…</div>';
  const [ar,lg,pub]=await Promise.all([
@@ -231,13 +231,13 @@ async function ensureBlogReady(){
  }
  return blogInfo;
 }
-async function publish(articleId,retryExisting){
+async function publish(articleId,retryExisting,options={}){
  const article=articles.find(x=>x.id===articleId);if(!article)return;
  const log=latestLog(articleId);
  if(log?.status==='sent'){await syncPublished(articleId);return}
  if(log?.external_message_id==='blogger:pending'){toast('पिछला प्रयास बीच में रुका था। Blogger Drafts जाँचें; नया पोस्ट न बनाएँ।');return}
  const prompt=retryExisting?'क्या उसी मौजूदा Blogger ड्राफ्ट को लाइव करना है? नया पोस्ट नहीं बनेगा।':'क्या इस स्वीकृत खबर को Blogger पर प्रकाशित करना है? पहले Blogger ड्राफ्ट बनेगा, फिर उसे लाइव किया जाएगा।';
- if(!confirm(prompt))return;
+ if(!options.silentConfirm&&!confirm(prompt))return;
  const button=document.querySelector('[data-publish="'+articleId+'"],[data-retry="'+articleId+'"]');if(button){button.disabled=true;button.textContent='प्रकाशन प्रक्रिया…'}
  let logId=log?.id||null,postId=null;
  try{
@@ -281,8 +281,14 @@ async function boot(){
  if(!['editor','admin'].includes(p.role)){$('denied').classList.remove('hidden');$('who').textContent='प्रकाशन अनुमति नहीं';return}
  $('app').classList.remove('hidden');$('who').textContent=(p.display_name||'संपादकीय सदस्य')+' · '+(p.role==='admin'?'ADMIN':'EDITOR');
  await loadData();
+ const autoParams=new URLSearchParams(location.search),autoArticle=autoParams.get('article');
+ if(autoParams.get('autopublish')==='1'&&autoArticle){
+  const target=articles.find(x=>x.id===autoArticle);
+  if(target){const existing=latestLog(autoArticle);await publish(autoArticle,!!(existing?.external_message_id&&existing.external_message_id.startsWith('blogger:')&&!['blogger:pending','blogger:failed'].includes(existing.external_message_id)),{silentConfirm:true})}
+  else toast('यह खबर प्रकाशन कतार में नहीं मिली। संभव है वह पहले ही प्रकाशित हो चुकी हो या स्वीकृत स्थिति में न हो।');
+ }
  const v=JSON.parse(localStorage.getItem(CONFIG_KEY)||'{}');
- if(v.blogId){blogInfo={id:v.blogId,name:v.blogName||'Blogger ब्लॉग',url:v.blogUrl||''};say('Blogger Blog ID सेट है: '+blogInfo.name+' · Google अनुमति प्रकाशन के समय ली जाएगी।','good')}
+ if(v.blogId){blogInfo={id:v.blogId,name:v.blogName||'Blogger ब्लॉग',url:v.blogUrl||''};say('Blogger Blog ID सेट है: '+blogInfo.name+' · Google अनुमति पहली बार एक बार दें; इसके बाद उपलब्ध अनुमति रहने तक खबर सीधे प्रकाशित होगी।','good')}
 }
 $('saveConfig').onclick=()=>{if(saveConfig())toast('Blogger सेटिंग सुरक्षित हुई।')};
 $('connect').onclick=connect;
