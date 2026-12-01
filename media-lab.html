@@ -72,29 +72,29 @@ function renderSelected(){
 async function optimizeNewsImage(file){
  const bmp=await createImageBitmap(file),max=1600,scale=Math.min(1,max/Math.max(bmp.width,bmp.height));
  const w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale)),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.filter='contrast(1.025) saturate(1.02)';ctx.drawImage(bmp,0,0,w,h);ctx.filter='none';bmp.close();
+ const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(bmp,0,0,w,h);bmp.close();
  if(brandLogo.complete&&brandLogo.naturalWidth){const lw=Math.min(Math.round(w*.13),116),lh=lw*brandLogo.height/brandLogo.width;ctx.save();ctx.globalAlpha=.88;ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=Math.max(3,w*.004);ctx.drawImage(brandLogo,w-lw-18,h-lh-18,lw,lh);ctx.restore()}
  else{const fs=Math.max(13,Math.round(w*.018)),label='मानस न्यूज-24';ctx.save();ctx.font='700 '+fs+'px system-ui';const tw=ctx.measureText(label).width;ctx.fillStyle='rgba(16,28,54,.72)';ctx.fillRect(w-tw-28,h-fs-24,tw+16,fs+14);ctx.fillStyle='#fff';ctx.textAlign='right';ctx.fillText(label,w-14,h-16);ctx.restore()}
- const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('फोटो WebP में तैयार नहीं हुई')),'image/webp',.84));
+ const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('फोटो WebP में तैयार नहीं हुई')),'image/webp',.90));
  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webp',{type:'image/webp',lastModified:Date.now()});
 }
 async function watermarkNewsVideo(file){
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('इस ब्राउजर में वीडियो वॉटरमार्क प्रोसेसिंग उपलब्ध नहीं है। वीडियो अपलोड नहीं हुआ।');
- const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';video.muted=false;
+ const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';video.muted=true;let raf=0,stream=null,capture=null,recorder=null;
  try{
   await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('वीडियो पढ़ा नहीं जा सका'));});
   if(!Number.isFinite(video.duration)||video.duration>90)throw new Error('ऑटो वॉटरमार्क के लिए वीडियो 90 सेकंड या उससे कम होना चाहिए।');
   const scale=Math.min(1,1280/video.videoWidth),w=Math.max(2,Math.round(video.videoWidth*scale/2)*2),h=Math.max(2,Math.round(video.videoHeight*scale/2)*2);
-  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d'),stream=canvas.captureStream(24);
-  const capture=video.captureStream?video.captureStream():(video.mozCaptureStream?video.mozCaptureStream():null);if(!capture)throw new Error('इस ब्राउजर में वीडियो की मूल ध्वनि सुरक्षित रखने की सुविधा नहीं है। वीडियो अपलोड नहीं हुआ।');capture.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');stream=canvas.captureStream(25);
+  capture=video.captureStream?video.captureStream():(video.mozCaptureStream?video.mozCaptureStream():null);if(!capture)throw new Error('इस ब्राउजर में वीडियो की मूल ध्वनि सुरक्षित रखने की सुविधा नहीं है। वीडियो अपलोड नहीं हुआ।');capture.getAudioTracks().forEach(t=>stream.addTrack(t));
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('इस ब्राउजर में समर्थित वीडियो कोडेक नहीं मिला।');
-  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:1400000,audioBitsPerSecond:96000}),chunks=[];
+  recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000,audioBitsPerSecond:128000});const chunks=[];
   const stopped=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onerror=()=>reject(new Error('वीडियो रिकॉर्डिंग विफल हुई'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}))});
-  let raf=0;const draw=()=>{if(video.ended||video.paused)return;ctx.drawImage(video,0,0,w,h);if(brandLogo.complete&&brandLogo.naturalWidth){const lw=Math.min(92,w*.14),lh=lw*brandLogo.height/brandLogo.width;ctx.save();ctx.globalAlpha=.88;ctx.drawImage(brandLogo,w-lw-14,h-lh-14,lw,lh);ctx.restore()}else{ctx.fillStyle='rgba(16,28,54,.7)';ctx.fillRect(w-190,h-42,178,30);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='right';ctx.fillText('मानस न्यूज-24',w-20,h-21)}raf=requestAnimationFrame(draw)};
-  recorder.start(1000);await video.play();draw();await new Promise(resolve=>video.onended=resolve);cancelAnimationFrame(raf);recorder.stop();
+  const draw=()=>{if(video.ended||video.paused)return;ctx.drawImage(video,0,0,w,h);if(brandLogo.complete&&brandLogo.naturalWidth){const lw=Math.min(92,w*.14),lh=lw*brandLogo.height/brandLogo.width;ctx.save();ctx.globalAlpha=.88;ctx.drawImage(brandLogo,w-lw-14,h-lh-14,lw,lh);ctx.restore()}else{ctx.fillStyle='rgba(16,28,54,.7)';ctx.fillRect(w-190,h-42,178,30);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='right';ctx.fillText('मानस न्यूज-24',w-20,h-21)}raf=requestAnimationFrame(draw)};
+  recorder.start(1000);await video.play().catch(()=>{throw new Error('वीडियो चलाने की अनुमति नहीं मिली। Chrome में पेज खुला रखकर दोबारा प्रयास करें।')});draw();await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('वीडियो प्रोसेसिंग बीच में रुक गई। पेज खुला रखकर दोबारा प्रयास करें।')),(video.duration+20)*1000);video.onended=()=>{clearTimeout(timer);resolve()};video.onerror=()=>{clearTimeout(timer);reject(new Error('वीडियो पढ़ने में त्रुटि हुई।'))}});cancelAnimationFrame(raf);recorder.stop();
   const blob=await stopped;stream.getTracks().forEach(t=>t.stop());if(!blob.size)throw new Error('वॉटरमार्क वीडियो खाली बना।');
   const out=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webm',{type:'video/webm',lastModified:Date.now()});if(out.size>50*1024*1024)throw new Error('प्रोसेस्ड वीडियो 50 MB से बड़ा है। छोटा वीडियो चुनें।');return out;
- }finally{URL.revokeObjectURL(sourceUrl)}
+ }finally{cancelAnimationFrame(raf);if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch{}}stream?.getTracks().forEach(t=>t.stop());capture?.getTracks().forEach(t=>t.stop());video.pause();URL.revokeObjectURL(sourceUrl)}
 }
 async function autoAnalyzeUploadedImage(assetId,publicUrlValue,subject,location,caption){
  try{
