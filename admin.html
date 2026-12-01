@@ -944,6 +944,31 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
  #articleMediaEditor{padding-left:7px!important;padding-right:7px!important}
  #articlePhotoQuickActions .btn{font-size:12px!important}
 }
+/* Gallery-inspired photo tools: clear tool tabs, grouped controls and persistent actions */
+#articlePhotoToolTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;padding:5px;background:#edf1f7;border-radius:12px}
+#articlePhotoToolTabs button{border:0;border-radius:9px;background:transparent;color:#33415b;font-weight:800;min-height:42px;padding:8px 5px}
+#articlePhotoToolTabs button.active{background:#172b50;color:#fff;box-shadow:0 2px 7px #101c3626}
+.article-photo-tool-panel{display:none;padding:8px 10px;background:#f7f9fc;border:1px solid #e1e6ef;border-radius:12px}
+.article-photo-tool-panel.active{display:block}
+.article-photo-control{margin:5px 0 12px}
+.article-photo-control label{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:13px;margin-bottom:3px}
+.article-photo-control output{color:#315bd6;font-variant-numeric:tabular-nums}
+.article-photo-control input[type=range]{width:100%;accent-color:#2463d8;min-height:30px}
+.article-photo-rotate-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+#articlePhotoQuickActions{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin:8px 0 0;padding:7px 0}
+#articlePhotoQuickActions .btn{min-height:46px}
+@media(max-width:700px){
+ #articlePhotoToolTabs{flex:0 0 auto;margin:4px 0;gap:4px;padding:4px}
+ #articlePhotoToolTabs button{min-height:38px;font-size:13px}
+ .article-photo-tool-panel{flex:0 0 auto;max-height:22dvh;overflow:auto;padding:6px 9px}
+ .article-photo-control{margin:2px 0 6px}
+ .article-photo-control label{font-size:12px;margin-bottom:0}
+ .article-photo-control input[type=range]{height:25px;min-height:25px}
+ .article-photo-rotate-grid .btn{min-height:38px;padding:6px}
+ #articlePhotoQuickActions{flex:0 0 auto;grid-template-columns:1.4fr 1fr;padding:4px 0;margin:0}
+ #articlePhotoQuickActions .btn{min-height:43px;font-size:14px}
+ #articleMediaCanvasStage{flex:1 1 32vh!important;min-height:120px!important}
+}
 </style>
 </head>
 <body>
@@ -1058,30 +1083,50 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
        <div id="articleMediaEditor" class="panel hidden" role="dialog" aria-modal="true" aria-label="फोटो मैनुअल एडिट" style="margin:10px 0;border:1px solid #d9dfeb">
         <div class="panelhead" id="articlePhotoEditorHeader"><strong>फोटो मैनुअल एडिट</strong><button class="btn soft" type="button" id="closeArticleMediaEditor">✕ बंद करें</button></div>
         <div id="articleMediaCanvasStage"><canvas id="articleMediaEditCanvas" width="900" height="600" style="display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#eef1f5;border-radius:9px"></canvas></div>
-        <div class="formactions" id="articlePhotoQuickActions" style="position:sticky;top:8px;z-index:8;background:#fff;padding:9px 0;margin:8px 0;border-bottom:1px solid #e4e8f0;display:grid;grid-template-columns:1fr 1fr;gap:7px">
-         <button class="btn soft" type="button" id="articleRotateLeft">↶ 90° बाएं</button>
-         <button class="btn soft" type="button" id="articleRotateRight">↷ 90° दाएं</button>
-         <button class="btn primary" type="button" id="applyArticleMediaEdit" style="grid-column:1/-1">✓ सुधार लागू करें और प्रीव्यू अपडेट करें</button>
-         <button class="btn soft" type="button" id="resetArticleMediaEdit" style="grid-column:1/-1">रीसेट</button>
+        <nav id="articlePhotoToolTabs" aria-label="फोटो सुधार विकल्प">
+         <button type="button" class="active" data-photo-tool="crop">✂️ क्रॉप</button>
+         <button type="button" data-photo-tool="rotate">↻ घुमाव</button>
+         <button type="button" data-photo-tool="adjust">☼ रंग-सुधार</button>
+        </nav>
+        <section class="article-photo-tool-panel active" data-photo-panel="crop">
+         <div class="article-photo-control">
+          <label for="articleEditCropW">क्रॉप चौड़ाई <output id="articleCropWVal">100%</output></label>
+          <input id="articleEditCropW" type="range" min="30" max="100" value="100">
+         </div>
+         <div class="article-photo-control">
+          <label for="articleEditCropH">क्रॉप ऊंचाई <output id="articleCropHVal">100%</output></label>
+          <input id="articleEditCropH" type="range" min="30" max="100" value="100">
+         </div>
+         <div class="article-photo-control">
+          <label for="articleEditCropX">क्षैतिज स्थान <output id="articleCropXVal">0</output></label>
+          <input id="articleEditCropX" type="range" min="-100" max="100" value="0">
+         </div>
+         <div class="article-photo-control">
+          <label for="articleEditCropY">ऊर्ध्वाधर स्थान <output id="articleCropYVal">0</output></label>
+          <input id="articleEditCropY" type="range" min="-100" max="100" value="0">
+         </div>
+        </section>
+        <section class="article-photo-tool-panel" data-photo-panel="rotate">
+         <div class="article-photo-rotate-grid">
+          <button class="btn soft" type="button" id="articleRotateLeft">↶ 90° बाएं</button>
+          <button class="btn soft" type="button" id="articleRotateRight">↷ 90° दाएं</button>
+          <button class="btn soft" type="button" id="articleRotateMinus">− 1°</button>
+          <button class="btn soft" type="button" id="articleRotatePlus">+ 1°</button>
+         </div>
+         <div class="article-photo-control">
+          <label for="articleEditRotation">सीधा/तिरछा घुमाव <output id="articleRotationVal">0°</output></label>
+          <input id="articleEditRotation" type="range" min="-180" max="180" value="0">
+         </div>
+        </section>
+        <section class="article-photo-tool-panel" data-photo-panel="adjust">
+         <div class="article-photo-control"><label for="articleEditBrightness">चमक <output id="articleBrightnessVal">100%</output></label><input id="articleEditBrightness" type="range" min="60" max="150" value="100"></div>
+         <div class="article-photo-control"><label for="articleEditContrast">कॉन्ट्रास्ट <output id="articleContrastVal">100%</output></label><input id="articleEditContrast" type="range" min="60" max="150" value="100"></div>
+         <div class="article-photo-control"><label for="articleEditSaturation">रंग <output id="articleSaturationVal">100%</output></label><input id="articleEditSaturation" type="range" min="0" max="160" value="100"></div>
+        </section>
+        <div class="formactions" id="articlePhotoQuickActions">
+         <button class="btn primary" type="button" id="applyArticleMediaEdit">✓ सुधार लागू करें</button>
+         <button class="btn soft" type="button" id="resetArticleMediaEdit">रीसेट</button>
         </div>
-        <details class="article-photo-tuning" style="margin-top:8px;border:1px solid #d9dfeb;border-radius:11px;background:#f7f9fc;padding:10px">
-         <summary style="font-weight:800;cursor:pointer;padding:5px">रंग, चमक और मैनुअल क्रॉप नियंत्रण खोलें</summary>
-         <div class="formgrid" style="margin-top:10px">
-         <div class="field"><label for="articleEditBrightness">चमक</label><input id="articleEditBrightness" type="range" min="60" max="150" value="100"></div>
-         <div class="field"><label for="articleEditContrast">कॉन्ट्रास्ट</label><input id="articleEditContrast" type="range" min="60" max="150" value="100"></div>
-         <div class="field"><label for="articleEditSaturation">रंग</label><input id="articleEditSaturation" type="range" min="0" max="160" value="100"></div>
-        </div>
-        <div class="field full" style="margin-top:6px;padding:10px;border:1px solid #d9dfeb;border-radius:10px;background:#f7f9fc">
-         <strong style="display:block;margin-bottom:5px">✂️ मैनुअल फोटो क्रॉप और घुमाएं</strong>
-         <div class="small muted" style="margin-bottom:8px">ऑटो मोड में ब्लॉगर पेज के अनुकूल आकार और अनुपात स्वतः तय होंगे। यहां केवल फोटो का अनावश्यक हिस्सा हटाएं या दिशा बदलें।</div>
-         <div class="small muted" style="margin:0 0 8px">घुमाने के लिए ऊपर दिए बटन इस्तेमाल करें।</div>
-         <label for="articleEditRotation">घुमाव — -180° से +180°</label><input id="articleEditRotation" type="range" min="-180" max="180" value="0">
-         <label for="articleEditCropW" style="margin-top:8px">क्रॉप चौड़ाई</label><input id="articleEditCropW" type="range" min="30" max="100" value="100">
-         <label for="articleEditCropH" style="margin-top:8px">क्रॉप ऊंचाई</label><input id="articleEditCropH" type="range" min="30" max="100" value="100">
-         <label for="articleEditCropX" style="margin-top:8px">क्षैतिज स्थान — बाएं / दाएं</label><input id="articleEditCropX" type="range" min="-100" max="100" value="0">
-         <label for="articleEditCropY" style="margin-top:8px">ऊर्ध्वाधर स्थान — ऊपर / नीचे</label><input id="articleEditCropY" type="range" min="-100" max="100" value="0">
-        </div>
-        </details>
         <div class="small muted" style="margin-top:8px">फोटो के नीचे दिए बटन हमेशा उपलब्ध रहेंगे। सुधार लागू करने पर तैयार फोटो प्रीव्यू में अपडेट होगी और खबर सुरक्षित करते समय यही संस्करण अपलोड होगा।</div>
        </div>
        <div id="articleVideoEditor" class="panel hidden" style="margin:10px 0;border:1px solid #d9dfeb">
@@ -1399,6 +1444,16 @@ async function openArticleMediaEditor(){
  try{articleEditImage=await createImageBitmap(file);$('articleMediaEditor').classList.remove('hidden');drawArticleMediaEdit();$('articleMediaEditor').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){toast('फोटो एडिटर नहीं खुला: '+e.message)}
 }
 ['articleEditBrightness','articleEditContrast','articleEditSaturation','articleEditRotation','articleEditCropW','articleEditCropH','articleEditCropX','articleEditCropY'].forEach(id=>$(id).oninput=drawArticleMediaEdit);
+// Gallery-style tool tabs and live value labels
+document.querySelectorAll('#articlePhotoToolTabs [data-photo-tool]').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('#articlePhotoToolTabs [data-photo-tool]').forEach(x=>x.classList.toggle('active',x===btn));
+ document.querySelectorAll('[data-photo-panel]').forEach(x=>x.classList.toggle('active',x.dataset.photoPanel===btn.dataset.photoTool));
+}));
+const photoValueMap={articleEditCropW:'articleCropWVal',articleEditCropH:'articleCropHVal',articleEditCropX:'articleCropXVal',articleEditCropY:'articleCropYVal',articleEditRotation:'articleRotationVal',articleEditBrightness:'articleBrightnessVal',articleEditContrast:'articleContrastVal',articleEditSaturation:'articleSaturationVal'};
+Object.entries(photoValueMap).forEach(([inputId,outId])=>$(inputId).addEventListener('input',()=>{const out=$(outId);if(out)out.textContent=$(inputId).value+(inputId.includes('CropX')||inputId.includes('CropY')?'':inputId.includes('Rotation')?'°':'%')}));
+$('articleRotateMinus').onclick=()=>{$('articleEditRotation').value=Math.max(-180,Number($('articleEditRotation').value)-1);drawArticleMediaEdit();$('articleRotationVal').textContent=$('articleEditRotation').value+'°'};
+$('articleRotatePlus').onclick=()=>{$('articleEditRotation').value=Math.min(180,Number($('articleEditRotation').value)+1);drawArticleMediaEdit();$('articleRotationVal').textContent=$('articleEditRotation').value+'°'};
+
 $('articleRotateLeft').onclick=()=>{$('articleEditRotation').value=Number($('articleEditRotation').value)-90;drawArticleMediaEdit()};
 $('articleRotateRight').onclick=()=>{$('articleEditRotation').value=Number($('articleEditRotation').value)+90;drawArticleMediaEdit()};
 $('closeArticleMediaEditor').onclick=()=>{$('articleMediaEditor').classList.add('hidden');if(articleEditImage){articleEditImage.close?.();articleEditImage=null}};
