@@ -62,6 +62,15 @@ jobs:
           assert.ok(live.includes('Live'), 'Live update must receive Live label');
           const normal = getLabels({title:'विश्व कप का फाइनल मुकाबला', body:'मैच में रोमांचक जीत'});
           assert.ok(!normal.includes('Live'), 'Ordinary article must not receive Live label');
+          const postStart = html.indexOf('function postContent(a,mediaAssets=[],captionAssets=mediaAssets){');
+          const postEnd = html.indexOf(String.fromCharCode(10) + 'async function getArticleMedia', postStart);
+          assert.ok(postStart >= 0 && postEnd > postStart, 'Blogger post content builder must exist');
+          const renderPost = new Function('esc', html.slice(postStart, postEnd) + '; return postContent;')(value => String(value ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
+          const featuredCaption = renderPost({title:'विद्यालय में कार्यक्रम',featured_image_url:'https://example.com/photo.jpg'},[],[{media_type:'image',public_url:'https://example.com/photo.jpg',caption:'विद्यालय के वार्षिकोत्सव में उपस्थित अतिथि',credit:'संवाददाता'}]);
+          assert.ok(featuredCaption.includes('विद्यालय के वार्षिकोत्सव में उपस्थित अतिथि'), 'Featured photo caption must appear in Blogger HTML');
+          assert.ok(featuredCaption.includes('फोटो: संवाददाता'), 'Featured photo credit must appear in Blogger HTML');
+          const libraryCaption = renderPost({title:'गांव में कार्यक्रम'},[{id:'1',media_type:'image',public_url:'https://example.com/library.jpg',caption:'गांव में आयोजित कार्यक्रम',credit:'मानस न्यूज-24'}]);
+          assert.ok(libraryCaption.includes('गांव में आयोजित कार्यक्रम'), 'Media-library photo caption must appear in Blogger HTML');
           console.log('Automatic Blogger label behavior checks passed.');
           JS
       - name: Check retired PageMaker references

@@ -247,7 +247,7 @@ async function updatePublished(articleId){
    if(rightsError)throw new Error('मीडिया अधिकार पुष्टि सुरक्षित नहीं हुई: '+rightsError.message);
   }
   const allowed=(allMedia||[]).filter(m=>['owned','licensed','public_domain'].includes(m.rights_status)||pending.some(p=>p.id===m.id));
-  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(article,allowed),labels:autoBloggerLabels(article)})});
+  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(article,allowed,allMedia),labels:autoBloggerLabels(article)})});
   const url=updated.url||log.target_url;
   const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'संपादकीय डेस्क',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
   if(error)throw new Error('Blogger पोस्ट अपडेट हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+error.message);
@@ -259,7 +259,7 @@ async function updatePublished(articleId){
  finally{if(button){button.disabled=false;button.textContent='फोटो/वीडियो सहित Blogger पर अपडेट करें'}}
 }
 let publishedRowsCache=[];
-function postContent(a,mediaAssets=[]){
+function postContent(a,mediaAssets=[],captionAssets=mediaAssets){
  const safeBody='<div class="manas-news-body" style="text-align:justify;text-justify:inter-word;line-height:1.9;overflow-wrap:anywhere">'+String(a.body||'').split(/\n{2,}/).map(p=>'<p style="text-align:justify;text-justify:inter-word;line-height:1.9;margin:0 0 13px">'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')+'</div>';
  const pieces=[];
  const byline=a.reporter_name_snapshot?{name:a.reporter_name_snapshot,designation:a.reporter_designation_snapshot||'संवाददाता',dateline:a.reporter_dateline_snapshot||a.dateline}:(a.editor_name_snapshot?{name:a.editor_name_snapshot,designation:a.editor_designation_snapshot||'संपादक',dateline:a.editor_dateline_snapshot||a.dateline}:null);
@@ -267,7 +267,7 @@ function postContent(a,mediaAssets=[]){
  else if(a.dateline)pieces.push('<p><strong>'+esc(a.dateline)+'</strong></p>');
  if(a.summary)pieces.push('<p style="text-align:justify;text-justify:inter-word;line-height:1.85"><strong>'+esc(a.summary)+'</strong></p>');
  const linkedMediaUrls=new Set(mediaAssets.map(m=>m.public_url).filter(Boolean));
- if(a.featured_image_url&&!linkedMediaUrls.has(a.featured_image_url)){try{const u=new URL(a.featured_image_url);if(u.protocol==='https:')pieces.push('<p><img src="'+esc(u.href)+'" alt="'+esc(a.title)+'" style="max-width:100%;height:auto"></p>')}catch{}}
+ if(a.featured_image_url&&!linkedMediaUrls.has(a.featured_image_url)){try{const u=new URL(a.featured_image_url);if(u.protocol==='https:'){const captionAsset=(captionAssets||[]).find(m=>m.media_type==='image'&&m.public_url===a.featured_image_url);pieces.push('<figure style="margin:16px 0;text-align:center"><img src="'+esc(u.href)+'" alt="'+esc(captionAsset?.alt_text||a.title)+'" style="max-width:100%;height:auto"><figcaption style="font-size:13px;color:#555;margin-top:6px">'+esc(captionAsset?.caption||'')+'<br><small>फोटो: '+esc(captionAsset?.credit||'मानस न्यूज-24')+'</small></figcaption></figure>')}}catch{}}
  if(a.featured_video_url&&!linkedMediaUrls.has(a.featured_video_url)){try{const u=new URL(a.featured_video_url);if(u.protocol==='https:')pieces.push('<figure style="margin:16px 0"><video controls playsinline preload="metadata" style="width:100%;height:auto"><source src="'+esc(u.href)+'"></video><figcaption style="font-size:13px;color:#555;margin-top:6px">वीडियो: मानस न्यूज-24</figcaption></figure>')}catch{}}
  pieces.push(safeBody);
  for(const m of mediaAssets){
@@ -284,14 +284,16 @@ function postContent(a,mediaAssets=[]){
  return pieces.join('\n');
 }
 async function getArticleMedia(articleId){
- const {data,error}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status').eq('article_id',articleId).in('status',['approved','pending_review']).order('created_at',{ascending:true});
+ const {data,error}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status').eq('article_id',articleId).order('created_at',{ascending:true});
  if(error)throw new Error('खबर की मीडिया फाइलें प्राप्त नहीं हुईं: '+error.message);
  const all=data||[];
  // अधिकार लंबित/सीमित मीडिया से पूरी खबर का प्रकाशन न रोकें।
  // ऐसी फाइलें Blogger सामग्री में शामिल नहीं होंगी; केवल स्पष्ट रूप से स्वीकृत अधिकार वाली मीडिया जाएगी।
- const blocked=all.filter(x=>['permission_pending','restricted'].includes(x.rights_status));
- const allowed=all.filter(x=>['owned','licensed','public_domain'].includes(x.rights_status));
- return {media:allowed,blocked};
+ const active=all.filter(x=>['approved','pending_review'].includes(x.status));
+ const blocked=active.filter(x=>['permission_pending','restricted'].includes(x.rights_status));
+ const allowed=active.filter(x=>['owned','licensed','public_domain'].includes(x.rights_status));
+ // पुरानी/आर्काइव मीडिया को दोबारा पोस्ट में शामिल नहीं करते, लेकिन मुख्य फोटो का कैप्शन ढूँढ़ने के लिए उसका रिकॉर्ड उपलब्ध रखते हैं।
+ return {media:allowed,blocked,captionAssets:all};
 }
 async function verifyAndCleanupPublishedMedia(postId,mediaAssets){
  // प्रकाशन के बाद सक्रिय न्यूज़रूम सूची से हटाएं, लेकिन मूल स्टोरेज फाइलें कभी न मिटाएं।
@@ -335,7 +337,7 @@ async function publish(articleId,retryExisting,options={}){
  try{
   await ensureBlogReady();
   const mediaCheck=await getArticleMedia(articleId);
-  const linkedMedia=mediaCheck.media,blockedMedia=mediaCheck.blocked;
+  const linkedMedia=mediaCheck.media,blockedMedia=mediaCheck.blocked,captionAssets=mediaCheck.captionAssets;
   const blockedUrls=new Set(blockedMedia.map(m=>m.public_url).filter(Boolean));
   const publishArticle={...article};
   if(publishArticle.featured_image_url&&blockedUrls.has(publishArticle.featured_image_url))publishArticle.featured_image_url=null;
@@ -358,7 +360,7 @@ async function publish(articleId,retryExisting,options={}){
    }catch(e){if(e.status!==404)throw e;postId=null}
   }
   if(!postId){
-   const created=await bloggerFetch(base+'?isDraft=true',{method:'POST',body:JSON.stringify({kind:'blogger#post',blog:{id:blogInfo.id},title:publishArticle.title,content:postContent(publishArticle,linkedMedia),labels:autoBloggerLabels(article)})});
+   const created=await bloggerFetch(base+'?isDraft=true',{method:'POST',body:JSON.stringify({kind:'blogger#post',blog:{id:blogInfo.id},title:publishArticle.title,content:postContent(publishArticle,linkedMedia,captionAssets),labels:autoBloggerLabels(article)})});
    if(!created.id)throw new Error('Blogger ने नई पोस्ट पहचान नहीं लौटाई।');
    postId=String(created.id);
    const stored=await sb.from('distribution_logs').update({external_message_id:'blogger:'+postId,target_url:created.url||null,error_message:null}).eq('id',logId);
