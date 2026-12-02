@@ -75,7 +75,7 @@ jobs:
           const summaryStart = aiEditor.indexOf('const completeSummary =');
           const summaryEnd = aiEditor.indexOf('\n  const modeInstruction', summaryStart);
           assert.ok(summaryStart >= 0 && summaryEnd > summaryStart, 'Complete summary safeguard must exist');
-          const summarySource = aiEditor.slice(summaryStart, summaryEnd).replaceAll(': unknown', '');
+          const summarySource = aiEditor.slice(summaryStart, summaryEnd).replaceAll(': unknown', '').replaceAll(': string', '');
           const completeSummary = new Function(summarySource + '; return completeSummary;')();
           const incomplete = completeSummary('पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से इस सनसनीखेज मामले की', 'पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से जांच कर रही हैं।');
           assert.ok(incomplete.endsWith('।') || incomplete.endsWith('.'), 'Incomplete AI summary must fall back to complete sentence(s)');
