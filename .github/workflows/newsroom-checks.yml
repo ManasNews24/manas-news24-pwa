@@ -73,7 +73,7 @@ jobs:
           assert.ok(libraryCaption.includes('गांव में आयोजित कार्यक्रम'), 'Media-library photo caption must appear in Blogger HTML');
           const aiEditor = fs.readFileSync('supabase/functions/ai-news-editor/index.ts', 'utf8');
           const summaryStart = aiEditor.indexOf('const completeSummary =');
-          const summaryEnd = aiEditor.indexOf('\\n  const modeInstruction', summaryStart);
+          const summaryEnd = aiEditor.indexOf('\n  const modeInstruction', summaryStart);
           assert.ok(summaryStart >= 0 && summaryEnd > summaryStart, 'Complete summary safeguard must exist');
           const summarySource = aiEditor.slice(summaryStart, summaryEnd).replaceAll(': unknown', '');
           const completeSummary = new Function(summarySource + '; return completeSummary;')();
