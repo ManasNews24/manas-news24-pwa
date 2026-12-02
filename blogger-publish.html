@@ -152,10 +152,11 @@ function renderQueue(publishedRows){
 
 /* स्वचालित Blogger लेबल: खबर के वास्तविक विषय और स्थान के आधार पर 3-5 प्रासंगिक लेबल */
 function autoBloggerLabels(article){
- const source=[article.title,article.summary,article.body,article.raw_facts,article.source_note,article.dateline,article.reporter_dateline_snapshot,article.news_categories?.name].filter(Boolean).join(' ').replace(/\s+/g,' ').toLocaleLowerCase('hi-IN');
+ const locationText=[article.dateline,article.reporter_dateline_snapshot,article.editor_dateline_snapshot].filter(Boolean).join(' ').replace(/\\s+/g,' ').toLocaleLowerCase('hi-IN');
+ const source=[article.title,article.summary,article.body,article.raw_facts,article.source_note,article.dateline,article.reporter_dateline_snapshot,article.editor_dateline_snapshot,article.news_categories?.name].filter(Boolean).join(' ').replace(/\\s+/g,' ').toLocaleLowerCase('hi-IN');
  const labels=[];
  const add=value=>{const v=String(value||'').trim();if(v&&!labels.some(x=>x.toLocaleLowerCase('hi-IN')===v.toLocaleLowerCase('hi-IN'))&&labels.length<5)labels.push(v)};
- const has=terms=>terms.some(term=>source.includes(term.toLocaleLowerCase('hi-IN')));
+ const has=(text,terms)=>terms.some(term=>text.includes(term.toLocaleLowerCase('hi-IN')));
  const districts=[
   ['प्रयागराज',['प्रयागराज','इलाहाबाद','prayagraj','allahabad']],
   ['मिर्जापुर',['मिर्जापुर','मीरजापुर','mirzapur']],
@@ -164,34 +165,34 @@ function autoBloggerLabels(article){
   ['प्रतापगढ़',['प्रतापगढ़','प्रतापगढ़','pratapgarh']],
   ['वाराणसी',['वाराणसी','काशी','varanasi']]
  ];
- districts.forEach(([label,terms])=>{if(has(terms))add(label)});
  const places=[
   ['मांडा',['मांडा','माण्डा','manda']],
+  ['मांडा खास',['मांडा खास','माण्डा खास']],
+  ['मांडा रोड',['मांडा रोड','माण्डा रोड','मांडारोड','माण्डारोड']],
   ['मेजा',['मेजा','meja']],
   ['भारतगंज',['भारतगंज','bharatganj']],
-  ['मांडा रोड',['मांडा रोड','माण्डा रोड']],
   ['चिलबिला',['चिलबिला']],
-  ['महेवा कला',['महेवा कला','महेवा कलां','महेंवा कला','mahhewa kala']],
-  ['उमापुर कला',['उमापुर कला','उमापुर कलां','umapur kala']],
+  ['महेवा कला',['महेवा कला','महेवा कलां','महेंवा कला','महेंवा कलां','महवा कला','mahhewa kala','mahewa kala']],
+  ['उमापुर कला',['उमापुर कला','उमापुर कलां','उमापुर','umapur kala']],
   ['सिकरा',['सिकरा']],
-  ['केड़वर',['केड़वर','केड़वर']],
-  ['दोहथा',['दोहथा']],
+  ['केड़वर',['केड़वर','केड़वर','केड़वार','केड़वार']],
+  ['दोहथा',['दोहथा','दोहता']],
   ['शिवपुर',['शिवपुर']],
-  ['बंपुर',['बंपुर']],
+  ['बंपुर',['बंपुर','बमपुर']],
   ['जिगना',['जिगना']]
  ];
  const localDistricts={
-  'मांडा':'प्रयागराज','मेजा':'प्रयागराज','भारतगंज':'प्रयागराज','मांडा रोड':'प्रयागराज',
-  'चिलबिला':'प्रयागराज','महेवा कला':'प्रयागराज','उमापुर कला':'प्रयागराज',
-  'सिकरा':'प्रयागराज','केड़वर':'प्रयागराज','दोहथा':'प्रयागराज','शिवपुर':'प्रयागराज',
-  'बंपुर':'प्रयागराज','जिगना':'मिर्जापुर'
+  'मांडा':'प्रयागराज','मांडा खास':'प्रयागराज','मांडा रोड':'प्रयागराज','मेजा':'प्रयागराज','भारतगंज':'प्रयागराज',
+  'चिलबिला':'प्रयागराज','महेवा कला':'प्रयागराज','उमापुर कला':'प्रयागराज','सिकरा':'प्रयागराज',
+  'केड़वर':'प्रयागराज','दोहथा':'प्रयागराज','शिवपुर':'प्रयागराज','बंपुर':'प्रयागराज','जिगना':'मिर्जापुर'
  };
- places.forEach(([label,terms])=>{
-  if(has(terms)){
-   add(label);
-   if(localDistricts[label]&&!labels.includes(localDistricts[label]))add(localDistricts[label]);
-  }
- });
+ // डेटलाइन में मिला स्थान पहले जोड़ें, ताकि विषय के लेबल स्थान को पीछे न कर दें।
+ places.forEach(([label,terms])=>{if(has(locationText,terms))add(label)});
+ districts.forEach(([label,terms])=>{if(has(locationText,terms))add(label)});
+ // डेटलाइन अधूरी हो तो खबर के शीर्षक/विवरण से स्थान पहचानें।
+ places.forEach(([label,terms])=>{if(has(source,terms))add(label)});
+ places.forEach(([label])=>{if(labels.includes(label)&&localDistricts[label])add(localDistricts[label])});
+ districts.forEach(([label,terms])=>{if(has(source,terms))add(label)});
  const policeStations=['मांडा','मेजा','जिगना','हंडिया','करछना','कोरांव','लालगंज','विंध्याचल'];
  for(const station of policeStations){
   if(source.includes('थाना '+station)||source.includes(station+' थाना')||source.includes('कोतवाली '+station)||source.includes(station+' कोतवाली'))add(station+' थाना');
@@ -221,7 +222,7 @@ function autoBloggerLabels(article){
  };
  if(categoryAliases[category])add(categoryAliases[category]);
  else if(category)add(category);
- topics.forEach(([label,terms])=>{if(has(terms))add(label)});
+ topics.forEach(([label,terms])=>{if(has(source,terms))add(label)});
  const isLive=/(^|[^a-z])live([^a-z]|$)|लाइव अपडेट|लाइव ब्लॉग|लाइव प्रसारण/i.test(source);
  if(isLive){if(labels.length>=5)labels.pop();add('Live')}
  return labels.slice(0,5);
