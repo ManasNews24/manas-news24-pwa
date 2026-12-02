@@ -49,9 +49,13 @@ jobs:
           const end = html.indexOf(String.fromCharCode(10) + '}' + String.fromCharCode(10) + String.fromCharCode(10) + 'async function updatePublished(articleId){', start);
           assert.ok(start >= 0 && end > start, 'Automatic label function must exist');
           const getLabels = new Function(html.slice(start, end + 2) + '; return autoBloggerLabels;')();
-          const local = getLabels({title:'मांडा के महेवा कला गांव में बिजली समस्या', summary:'ग्रामीणों ने शिकायत की', dateline:'मांडा', news_categories:{name:'जनसमस्या'}});
+          const local = getLabels({title:'मांडा के महेवा कला गांव में बिजली समस्या', summary:'ग्रामीणों ने शिकायत की', dateline:'मांडा, प्रयागराज', reporter_dateline_snapshot:'महेवा कला', news_categories:{name:'जनसमस्या'}});
           for (const label of ['प्रयागराज','मांडा','महेवा कला','जनसमस्याएं']) assert.ok(local.includes(label), 'Missing local label: '+label);
           assert.ok(local.length <= 5, 'Must not exceed five labels');
+          const datelineOnly = getLabels({title:'ग्रामीणों की समस्या का समाधान', body:'विद्युत विभाग ने कार्रवाई की', dateline:'भारतगंज, मांडा, प्रयागराज'});
+          for (const label of ['भारतगंज','मांडा','प्रयागराज']) assert.ok(datelineOnly.includes(label), 'Dateline location missing: '+label);
+          const reporterLocation = getLabels({title:'विद्यालय में कार्यक्रम आयोजित', body:'छात्रों ने सांस्कृतिक कार्यक्रम प्रस्तुत किया', reporter_dateline_snapshot:'जिगना, मिर्जापुर'});
+          for (const label of ['जिगना','मिर्जापुर']) assert.ok(reporterLocation.includes(label), 'Reporter dateline location missing: '+label);
           const crime = getLabels({title:'जिगना थाना क्षेत्र में चोरी, आरोपी गिरफ्तार', body:'पुलिस ने प्राथमिकी दर्ज की', dateline:'मिर्जापुर'});
           for (const label of ['मिर्जापुर','जिगना','अपराध','पुलिस विभाग']) assert.ok(crime.includes(label), 'Missing crime label: '+label);
           const live = getLabels({title:'लाइव अपडेट: मतगणना जारी', body:'ताजा जानकारी', news_categories:{name:'राजनीति'}});
