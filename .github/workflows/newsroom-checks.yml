@@ -71,6 +71,20 @@ jobs:
           assert.ok(featuredCaption.includes('फोटो: संवाददाता'), 'Featured photo credit must appear in Blogger HTML');
           const libraryCaption = renderPost({title:'गांव में कार्यक्रम'},[{id:'1',media_type:'image',public_url:'https://example.com/library.jpg',caption:'गांव में आयोजित कार्यक्रम',credit:'मानस न्यूज-24'}]);
           assert.ok(libraryCaption.includes('गांव में आयोजित कार्यक्रम'), 'Media-library photo caption must appear in Blogger HTML');
+          const aiEditor = fs.readFileSync('supabase/functions/ai-news-editor/index.ts', 'utf8');
+          const summaryStart = aiEditor.indexOf('const completeSummary =');
+          const summaryEnd = aiEditor.indexOf('\n  const modeInstruction', summaryStart);
+          assert.ok(summaryStart >= 0 && summaryEnd > summaryStart, 'Complete summary safeguard must exist');
+          const summarySource = aiEditor.slice(summaryStart, summaryEnd).replaceAll(': unknown', '').replaceAll(': string', '');
+          const completeSummary = new Function(summarySource + '; return completeSummary;')();
+          const incomplete = completeSummary('पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से इस सनसनीखेज मामले की', 'पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से जांच कर रही हैं।');
+          assert.ok(incomplete.endsWith('।') || incomplete.endsWith('.'), 'Incomplete AI summary must fall back to complete sentence(s)');
+          assert.ok(!incomplete.endsWith('की'), 'Summary must not end with a hanging postposition');
+          const complete = 'पुलिस ने जांच तेज कर दी है।';
+          assert.equal(completeSummary(complete, 'अलग खबर।'), complete, 'Already complete summary should be preserved');
+          const fallback = completeSummary('जांच में पुलिस ने', 'जांच में पुलिस ने सीसीटीवी फुटेज के आधार पर आरोपियों की पहचान की। आगे की कार्रवाई जारी है।');
+          assert.ok(fallback.startsWith('जांच में पुलिस ने सीसीटीवी फुटेज'), 'Incomplete summary should be rebuilt from the story');
+          assert.ok(fallback.endsWith('।'), 'Fallback summary should end at a complete sentence');
           console.log('Automatic Blogger label behavior checks passed.');
           JS
       - name: Check retired PageMaker references

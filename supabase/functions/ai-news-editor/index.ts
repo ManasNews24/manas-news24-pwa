@@ -42,6 +42,27 @@ Deno.serve(async (req: Request) => {
   const mode = ["draft", "polish", "revise"].includes(input.mode) ? input.mode : "draft";
   if (!facts || facts.length > 12000) return reply(400, { error: "खबर के तथ्य खाली हैं या 12,000 अक्षरों से अधिक हैं।" });
 
+  // सारांश अधूरा हो तो उसे पूरे वाक्य में सुधारें; अधूरे AI वाक्य को समीक्षा स्क्रीन तक न भेजें।
+  const completeSummary = (summary: unknown, body: unknown) => {
+    const clean = (value: unknown) => String(value || "").replace(/\s+/g, " ").trim();
+    const isComplete = (value: string) => /[।.!?…][”’"')\]]?$/.test(value);
+    const candidate = clean(summary);
+    if (candidate && isComplete(candidate)) return candidate.slice(0, 500);
+    const priorSentences = candidate.match(/[^।.!?]+[।.!?]+[”’"')\]]?/g) || [];
+    const priorComplete = priorSentences.join(" ").trim();
+    if (priorComplete.length >= 45) return priorComplete.slice(0, 500);
+    const story = clean(body);
+    const sentences = story.match(/[^।.!?]+[।.!?]+[”’"')\]]?/g) || [];
+    let fallback = "";
+    for (const sentence of sentences) {
+      const next = (fallback ? fallback + " " : "") + sentence.trim();
+      if (next.length > 500) break;
+      fallback = next;
+      if (fallback.length >= 180) break;
+    }
+    return fallback || (candidate && isComplete(candidate) ? candidate : "");
+  };
+
   const modeInstruction = mode === "polish"
     ? "केवल भाषा/व्याकरण सुधारें; उपलब्ध शीर्षक और सामग्री का आशय बनाए रखें।"
     : mode === "revise"
@@ -112,6 +133,8 @@ Deno.serve(async (req: Request) => {
   try {
     const result = JSON.parse(text);
     if (!result.title || !result.body) throw new Error("incomplete");
+    result.summary = completeSummary(result.summary, result.body);
+    if (!result.summary) throw new Error("summary-incomplete");
     if (importedSource) {
       // मूल प्रकाशक का नाम किसी प्रकाशित टेक्स्ट फ़ील्ड में न जाने दें।
       const publisherPatterns = [/अमर\s*उजाला/gi, /amar\s*ujala/gi, /amarujala\.com/gi, /दैनिक\s*जागरण/gi, /dainik\s*jagran/gi, /दैनिक\s*भास्कर/gi, /bhaskar\.com/gi, /हिंदुस्तान\s*अखबार/gi, /livehindustan\.com/gi, /आज\s*तक/gi, /aajtak\.in/gi, /ndtv\.com/gi, /एनडीटीवी/gi, /इंडिया\s*टुडे/gi, /indiatoday\.in/gi, /news18/gi, /एबीपी\s*न्यूज़/gi, /abplive\.com/gi, /tv9hindi\.com/gi, /नवभारत\s*टाइम्स/gi, /navbharattimes/gi, /thehindu\.com/gi, /प्रभात\s*खबर/gi];
