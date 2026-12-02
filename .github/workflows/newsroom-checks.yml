@@ -82,7 +82,7 @@ jobs:
           const incomplete = completeSummary('पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से इस सनसनीखेज मामले की', 'पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से जांच कर रही हैं।');
           assert.ok(incomplete.endsWith('।') || incomplete.endsWith('.'), 'Incomplete AI summary must fall back to complete sentence(s)');
           assert.ok(!incomplete.endsWith('की'), 'Summary must not end with a hanging postposition');
-          const longComplete = 'रोहतक पुलिस ने मामले की जांच के दौरान शहर के अलग-अलग इलाकों में लगे 40 से अधिक सीसीटीवी कैमरों की फुटेज खंगाली और संदिग्ध गतिविधियों के आधार पर आगे की कार्रवाई शुरू की।';
+          const longComplete = 'रोहतक पुलिस ने मामले की जांच के दौरान शहर के अलग-अलग इलाकों में लगे 40 से अधिक सीसीटीवी कैमरों की फुटेज खंगाली और संदिग्ध गतिविधियों के आधार पर आगे की कार्रवाई शुरू की' + ' आगे की जांच जारी है'.repeat(35) + '।';
           assert.equal(completeSummary(longComplete, 'अलग खबर।'), longComplete, 'A complete summary longer than 500 characters must not be cut mid-sentence');
           const complete = 'पुलिस ने जांच तेज कर दी है।';
           assert.equal(completeSummary(complete, 'अलग खबर।'), complete, 'Already complete summary should be preserved');
