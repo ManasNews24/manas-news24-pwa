@@ -46,7 +46,7 @@ jobs:
           import assert from 'node:assert/strict';
           const html = fs.readFileSync('blogger-publish.html', 'utf8');
           const start = html.indexOf('function autoBloggerLabels(article){');
-          const end = html.indexOf('\\n}\\n\\nasync function updatePublished(articleId){', start);
+          const end = html.indexOf(String.fromCharCode(10) + '}' + String.fromCharCode(10) + String.fromCharCode(10) + 'async function updatePublished(articleId){', start);
           assert.ok(start >= 0 && end > start, 'Automatic label function must exist');
           const getLabels = new Function(html.slice(start, end + 2) + '; return autoBloggerLabels;')();
           const local = getLabels({title:'मांडा के महेवा कला गांव में बिजली समस्या', summary:'ग्रामीणों ने शिकायत की', dateline:'मांडा', news_categories:{name:'जनसमस्या'}});
