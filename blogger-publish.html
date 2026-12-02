@@ -180,7 +180,21 @@ function autoBloggerLabels(article){
   ['बंपुर',['बंपुर']],
   ['जिगना',['जिगना']]
  ];
- places.forEach(([label,terms])=>{if(has(terms))add(label)});
+ const localDistricts={
+  'मांडा':'प्रयागराज','मेजा':'प्रयागराज','भारतगंज':'प्रयागराज','मांडा रोड':'प्रयागराज',
+  'चिलबिला':'प्रयागराज','महेवा कला':'प्रयागराज','उमापुर कला':'प्रयागराज',
+  'सिकरा':'प्रयागराज','केड़वर':'प्रयागराज','दोहथा':'प्रयागराज','शिवपुर':'प्रयागराज',
+  'बंपुर':'प्रयागराज','जिगना':'मिर्जापुर'
+ };
+ places.forEach(([label,terms])=>{
+  if(has(terms)){
+   add(label);
+   if(!districts.some(([d,aliases])=>d===localDistricts[label]||aliases.some(x=>source.includes(x.toLocaleLowerCase('hi-IN'))))){
+    add(localDistricts[label]);
+   }
+  }
+ });
+ if(labels.includes('प्रयागराज')||labels.includes('मिर्जापुर')||labels.includes('भदोही')||labels.includes('कौशांबी')||labels.includes('प्रतापगढ़')||labels.includes('वाराणसी'))add('उत्तर प्रदेश');
  const policeStations=['मांडा','मेजा','जिगना','हंडिया','करछना','कोरांव','लालगंज','विंध्याचल'];
  for(const station of policeStations){
   if(source.includes('थाना '+station)||source.includes(station+' थाना')||source.includes('कोतवाली '+station)||source.includes(station+' कोतवाली'))add(station+' थाना');
