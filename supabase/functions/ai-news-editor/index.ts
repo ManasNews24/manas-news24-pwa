@@ -45,22 +45,22 @@ Deno.serve(async (req: Request) => {
   // सारांश अधूरा हो तो उसे पूरे वाक्य में सुधारें; अधूरे AI वाक्य को समीक्षा स्क्रीन तक न भेजें।
   const completeSummary = (summary: unknown, body: unknown) => {
     const clean = (value: unknown) => String(value || "").replace(/\s+/g, " ").trim();
-    const isComplete = (value: string) => /[।.!?…][”’"')\]]?$/.test(value);
+    const sentenceList = (value: string) => value.match(/[^।.!?]+[।.!?]+[”’"')\]]?/g)?.map((s) => s.trim()).filter(Boolean) || [];
+    const takeWholeSentences = (sentences: string[], maxLength = 500) => {
+      let result = "";
+      for (const sentence of sentences) {
+        const next = result ? result + " " + sentence : sentence;
+        if (next.length > maxLength && result) break;
+        result = next; // Keep whole sentences even when one sentence exceeds the preferred length.
+        if (result.length >= 180) break;
+      }
+      return result;
+    };
     const candidate = clean(summary);
-    if (candidate && isComplete(candidate)) return candidate.slice(0, 500);
-    const priorSentences = candidate.match(/[^।.!?]+[।.!?]+[”’"')\]]?/g) || [];
-    const priorComplete = priorSentences.join(" ").trim();
-    if (priorComplete.length >= 45) return priorComplete.slice(0, 500);
-    const story = clean(body);
-    const sentences = story.match(/[^।.!?]+[।.!?]+[”’"')\]]?/g) || [];
-    let fallback = "";
-    for (const sentence of sentences) {
-      const next = (fallback ? fallback + " " : "") + sentence.trim();
-      if (next.length > 500) break;
-      fallback = next;
-      if (fallback.length >= 180) break;
-    }
-    return fallback || (candidate && isComplete(candidate) ? candidate : "");
+    const completeCandidate = takeWholeSentences(sentenceList(candidate));
+    if (completeCandidate.length >= 45) return completeCandidate;
+    const fallback = takeWholeSentences(sentenceList(clean(body)));
+    return fallback || completeCandidate || "";
   };
 
   const modeInstruction = mode === "polish"
