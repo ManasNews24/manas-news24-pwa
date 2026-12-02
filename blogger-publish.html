@@ -192,7 +192,6 @@ function autoBloggerLabels(article){
    if(localDistricts[label]&&!labels.includes(localDistricts[label]))add(localDistricts[label]);
   }
  });
- if(labels.includes('प्रयागराज')||labels.includes('मिर्जापुर')||labels.includes('भदोही')||labels.includes('कौशांबी')||labels.includes('प्रतापगढ़')||labels.includes('वाराणसी'))add('उत्तर प्रदेश');
  const policeStations=['मांडा','मेजा','जिगना','हंडिया','करछना','कोरांव','लालगंज','विंध्याचल'];
  for(const station of policeStations){
   if(source.includes('थाना '+station)||source.includes(station+' थाना')||source.includes('कोतवाली '+station)||source.includes(station+' कोतवाली'))add(station+' थाना');
