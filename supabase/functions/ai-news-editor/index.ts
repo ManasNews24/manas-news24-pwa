@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
   const completeSummary = (summary: unknown, body: unknown) => {
     const clean = (value: unknown) => String(value || "").replace(/\s+/g, " ").trim();
     const sentenceList = (value: string) => value.match(/[^।.!?]+[।.!?]+[”’"')\]]?/g)?.map((s) => s.trim()).filter(Boolean) || [];
-    const takeWholeSentences = (sentences: string[], maxLength = 500) => {
+    const takeWholeSentences = (sentences, maxLength = 500) => {
       let result = "";
       for (const sentence of sentences) {
         const next = result ? result + " " + sentence : sentence;
