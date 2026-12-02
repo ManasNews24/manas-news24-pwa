@@ -58,7 +58,7 @@ Deno.serve(async (req: Request) => {
     };
     const candidate = clean(summary);
     const completeCandidate = takeWholeSentences(sentenceList(candidate));
-    if (completeCandidate.length >= 45) return completeCandidate;
+    if (completeCandidate) return completeCandidate;
     const fallback = takeWholeSentences(sentenceList(clean(body)));
     return fallback || completeCandidate || "";
   };
