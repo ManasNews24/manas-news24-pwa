@@ -118,9 +118,9 @@ function disconnect(){accessToken=null;tokenExpiry=0;try{sessionStorage.removeIt
 async function loadData(){
  $('queue').innerHTML='<div class="muted">स्वीकृत खबरें लोड हो रही हैं…</div>';
  const [ar,lg,pub]=await Promise.all([
-  sb.from('news_articles').select('id,title,summary,body,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,seo_title,seo_description,status,published_url,updated_at,news_categories(name)').eq('status','approved').order('updated_at',{ascending:false}).limit(100),
+  sb.from('news_articles').select('id,title,summary,body,raw_facts,source_note,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,seo_title,seo_description,status,published_url,updated_at,news_categories(name)').eq('status','approved').order('updated_at',{ascending:false}).limit(100),
   sb.from('distribution_logs').select('id,article_id,status,target_url,external_message_id,error_message,sent_at,created_at').eq('content_type','article').like('external_message_id','blogger:%').order('created_at',{ascending:false}).limit(300),
-  sb.from('news_articles').select('id,title,summary,body,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,published_url,published_at,updated_at').eq('status','published').order('published_at',{ascending:false}).limit(20)
+  sb.from('news_articles').select('id,title,summary,body,raw_facts,source_note,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,published_url,published_at,updated_at,news_categories(name)').eq('status','published').order('published_at',{ascending:false}).limit(20)
  ]);
  if(ar.error){$('queue').innerHTML='<div class="muted">खबरें लोड नहीं हुईं: '+esc(ar.error.message)+'</div>';return}
  if(lg.error){$('queue').innerHTML='<div class="muted">प्रकाशन रिकॉर्ड नहीं पढ़े जा सके: '+esc(lg.error.message)+'</div>';return}
@@ -136,7 +136,9 @@ function renderQueue(publishedRows){
   else if(log.external_message_id==='blogger:pending')action='<span class="tag warn">पिछला प्रयास अधूरा · Blogger ड्राफ्ट जाँचें</span>';
   else action='<button class="btn gold" data-publish="'+a.id+'">दोबारा प्रयास करें</button>';
   const status=log?'<span class="tag '+(log.status==='sent'?'good':'warn')+'">'+esc(log.status==='sent'?'Blogger पर प्रकाशित':log.status==='failed'?'प्रकाशन विफल':'प्रक्रिया जारी')+'</span>':'<span class="tag">प्रकाशन लंबित</span>';
-  return '<article class="item" data-article-id="'+esc(a.id)+'"><h3>'+esc(a.title)+'</h3><div class="muted">'+esc(a.dateline||'डेटलाइन नहीं')+' · '+esc(a.news_categories?.name||'अश्रेणीकृत')+'</div><p class="muted">'+esc((a.summary||a.body||'').slice(0,220))+'</p>'+status+(log?.error_message?'<p class="muted">त्रुटि: '+esc(log.error_message)+'</p>':'')+'<div class="actions">'+action+'</div></article>';
+  const autoLabels=autoBloggerLabels(a);
+  const labelPreview=autoLabels.length?'<div class="muted" style="margin:7px 0;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><strong>स्वचालित लेबल:</strong> '+autoLabels.map(x=>'<span class="tag">'+esc(x)+'</span>').join(' ')+'</div>':'<div class="muted">इस खबर के लिए स्वतः लेबल नहीं मिले; प्रकाशन से पहले संपादकीय जांच जरूरी है।</div>';
+  return '<article class="item" data-article-id="'+esc(a.id)+'"><h3>'+esc(a.title)+'</h3><div class="muted">'+esc(a.dateline||'डेटलाइन नहीं')+' · '+esc(a.news_categories?.name||'अश्रेणीकृत')+'</div>'+labelPreview+'<p class="muted">'+esc((a.summary||a.body||'').slice(0,220))+'</p>'+status+(log?.error_message?'<p class="muted">त्रुटि: '+esc(log.error_message)+'</p>':'')+'<div class="actions">'+action+'</div></article>';
  }).join(''):'<div class="muted">अभी कोई स्वीकृत खबर प्रकाशन के लिए उपलब्ध नहीं है। पहले संपादकीय डेस्क में खबर स्वीकृत करें।</div>';
  $('queue').querySelectorAll('[data-publish]').forEach(b=>b.onclick=()=>publish(b.dataset.publish,false));
  $('queue').querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>publish(b.dataset.retry,true));
@@ -147,6 +149,84 @@ function renderQueue(publishedRows){
  $('published').innerHTML=publishedRows.length?publishedRows.map(a=>{const log=latestLog(a.id);const canUpdate=log?.status==='sent'&&log.external_message_id?.startsWith('blogger:')&&!['blogger:pending','blogger:failed'].includes(log.external_message_id);return '<div class="item"><h3>'+esc(a.title)+'</h3><div class="muted">'+esc(a.dateline||'')+' · '+(a.published_at?new Date(a.published_at).toLocaleString('hi-IN'):'')+'</div>'+(a.published_url?'<a href="'+esc(a.published_url)+'" target="_blank" rel="noopener">प्रकाशित खबर खोलें</a>':'')+(canUpdate?'<div class="actions"><button class="btn primary" data-update-published="'+a.id+'">अधिकार पुष्टि कर फोटो/वीडियो सहित अपडेट करें</button></div>':'<p class="muted">अपडेट के लिए सफल Blogger पोस्ट रिकॉर्ड उपलब्ध नहीं है।</p>')+'</div>'}).join(''):'<div class="muted">अभी प्रकाशित खबरों का रिकॉर्ड नहीं है।</div>';
  $('published').querySelectorAll('[data-update-published]').forEach(b=>b.onclick=()=>updatePublished(b.dataset.updatePublished));
 }
+
+/* स्वचालित Blogger लेबल: खबर के वास्तविक विषय और स्थान के आधार पर 3-5 प्रासंगिक लेबल */
+function autoBloggerLabels(article){
+ const source=[article.title,article.summary,article.body,article.raw_facts,article.source_note,article.dateline,article.reporter_dateline_snapshot,article.news_categories?.name].filter(Boolean).join(' ').replace(/\s+/g,' ').toLocaleLowerCase('hi-IN');
+ const labels=[];
+ const add=value=>{const v=String(value||'').trim();if(v&&!labels.some(x=>x.toLocaleLowerCase('hi-IN')===v.toLocaleLowerCase('hi-IN'))&&labels.length<5)labels.push(v)};
+ const has=terms=>terms.some(term=>source.includes(term.toLocaleLowerCase('hi-IN')));
+ const districts=[
+  ['प्रयागराज',['प्रयागराज','इलाहाबाद','prayagraj','allahabad']],
+  ['मिर्जापुर',['मिर्जापुर','मीरजापुर','mirzapur']],
+  ['भदोही',['भदोही','संत रविदास नगर']],
+  ['कौशांबी',['कौशांबी','kaushambi']],
+  ['प्रतापगढ़',['प्रतापगढ़','प्रतापगढ़','pratapgarh']],
+  ['वाराणसी',['वाराणसी','काशी','varanasi']]
+ ];
+ districts.forEach(([label,terms])=>{if(has(terms))add(label)});
+ const places=[
+  ['मांडा',['मांडा','माण्डा','manda']],
+  ['मेजा',['मेजा','meja']],
+  ['भारतगंज',['भारतगंज','bharatganj']],
+  ['मांडा रोड',['मांडा रोड','माण्डा रोड']],
+  ['चिलबिला',['चिलबिला']],
+  ['महेवा कला',['महेवा कला','महेवा कलां','महेंवा कला','mahhewa kala']],
+  ['उमापुर कला',['उमापुर कला','उमापुर कलां','umapur kala']],
+  ['सिकरा',['सिकरा']],
+  ['केड़वर',['केड़वर','केड़वर']],
+  ['दोहथा',['दोहथा']],
+  ['शिवपुर',['शिवपुर']],
+  ['बंपुर',['बंपुर']],
+  ['जिगना',['जिगना']]
+ ];
+ const localDistricts={
+  'मांडा':'प्रयागराज','मेजा':'प्रयागराज','भारतगंज':'प्रयागराज','मांडा रोड':'प्रयागराज',
+  'चिलबिला':'प्रयागराज','महेवा कला':'प्रयागराज','उमापुर कला':'प्रयागराज',
+  'सिकरा':'प्रयागराज','केड़वर':'प्रयागराज','दोहथा':'प्रयागराज','शिवपुर':'प्रयागराज',
+  'बंपुर':'प्रयागराज','जिगना':'मिर्जापुर'
+ };
+ places.forEach(([label,terms])=>{
+  if(has(terms)){
+   add(label);
+   if(localDistricts[label]&&!labels.includes(localDistricts[label]))add(localDistricts[label]);
+  }
+ });
+ const policeStations=['मांडा','मेजा','जिगना','हंडिया','करछना','कोरांव','लालगंज','विंध्याचल'];
+ for(const station of policeStations){
+  if(source.includes('थाना '+station)||source.includes(station+' थाना')||source.includes('कोतवाली '+station)||source.includes(station+' कोतवाली'))add(station+' थाना');
+ }
+ const category=String(article.news_categories?.name||'').trim();
+ const topics=[
+  ['अपराध',['अपराध','चोरी','लूट','हत्या','मारपीट','प्राथमिकी','गिरफ्तार','अपहरण','गांजा','तस्करी','आरोपी','दुष्कर्म','ठगी','साइबर']],
+  ['राजनीति',['राजनीति','चुनाव','विधायक','सांसद','मंत्री','विधानसभा','लोकसभा','राजनीतिक दल','पंचायत चुनाव','मतदान']],
+  ['शिक्षा',['विद्यालय','स्कूल','महाविद्यालय','कॉलेज','विश्वविद्यालय','परीक्षा','छात्र','शिक्षक','प्रवेश','परिणाम','छात्रवृत्ति']],
+  ['स्वास्थ्य',['अस्पताल','स्वास्थ्य','डॉक्टर','चिकित्सक','सीएचसी','पीएचसी','टीकाकरण','बीमारी','दवा','चिकित्सा']],
+  ['रोजगार',['भर्ती','नौकरी','रोजगार','नियुक्ति','रिक्त पद','चयन सूची','प्रतियोगी परीक्षा']],
+  ['किसान',['किसान','खेती','फसल','धान','गेहूं','सिंचाई','खाद','कृषि','मंडी']],
+  ['सरकारी योजना',['सरकारी योजना','योजना','लाभार्थी','पेंशन','राशन','आवास योजना','मनरेगा','उज्ज्वला','आयुष्मान']],
+  ['जनसमस्याएं',['बिजली','सड़क','नाली','पेयजल','जलभराव','ट्रांसफार्मर','सफाई','जनसमस्या','शिकायत','जाम','क्षतिग्रस्त']],
+  ['शेयर बाजार',['शेयर बाजार','सेंसेक्स','निफ्टी','आईपीओ']],
+  ['देश-दुनिया',['अंतरराष्ट्रीय','विदेश','अमेरिका','चीन','रूस','यूक्रेन','पाकिस्तान','संयुक्त राष्ट्र','वैश्विक','दुनिया']],
+  ['पुलिस विभाग',['पुलिस','थाना','एसपी','डीसीपी','एसएचओ','पुलिसकर्मी']],
+  ['प्रशासनिक खबर',['जिलाधिकारी','डीएम','एसडीएम','तहसील','प्रशासन','कलेक्ट्रेट','नगर निगम','विकासखंड','ब्लॉक','ग्राम पंचायत']],
+  ['कारोबार',['कारोबार','व्यापार','उद्योग','कंपनी','बाजार भाव','अर्थव्यवस्था','बैंकिंग']],
+  ['विज्ञान और तकनीक',['विज्ञान','तकनीक','इसरो','अंतरिक्ष','आर्टिफिशियल इंटेलिजेंस','एआई','कृत्रिम बुद्धिमत्ता']]
+ ];
+ const categoryAliases={
+  'अपराध एवं कानून':'अपराध','क्राइम':'अपराध','राजनीति एवं सरकार':'राजनीति',
+  'शिक्षा एवं रोजगार':'शिक्षा','स्वास्थ्य एवं चिकित्सा':'स्वास्थ्य',
+  'कृषि':'किसान','कृषि एवं किसान':'किसान','जनसमस्या':'जनसमस्याएं',
+  'व्यापार':'कारोबार','विज्ञान-तकनीक':'विज्ञान और तकनीक','अंतरराष्ट्रीय':'देश-दुनिया'
+ };
+ if(categoryAliases[category])add(categoryAliases[category]);
+ else if(category)add(category);
+ topics.forEach(([label,terms])=>{if(has(terms))add(label)});
+ const isLive=/(^|[^a-z])live([^a-z]|$)|लाइव अपडेट|लाइव ब्लॉग|लाइव प्रसारण/i.test(source);
+ if(isLive){if(labels.length>=5)labels.pop();add('Live')}
+ return labels.slice(0,5);
+}
+
 async function updatePublished(articleId){
  const article=publishedRowsCache.find(x=>x.id===articleId);
  const log=latestLog(articleId);
@@ -166,7 +246,7 @@ async function updatePublished(articleId){
    if(rightsError)throw new Error('मीडिया अधिकार पुष्टि सुरक्षित नहीं हुई: '+rightsError.message);
   }
   const allowed=(allMedia||[]).filter(m=>['owned','licensed','public_domain'].includes(m.rights_status)||pending.some(p=>p.id===m.id));
-  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(article,allowed),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
+  const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:postContent(article,allowed),labels:autoBloggerLabels(article)})});
   const url=updated.url||log.target_url;
   const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'संपादकीय डेस्क',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
   if(error)throw new Error('Blogger पोस्ट अपडेट हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+error.message);
@@ -277,7 +357,7 @@ async function publish(articleId,retryExisting,options={}){
    }catch(e){if(e.status!==404)throw e;postId=null}
   }
   if(!postId){
-   const created=await bloggerFetch(base+'?isDraft=true',{method:'POST',body:JSON.stringify({kind:'blogger#post',blog:{id:blogInfo.id},title:publishArticle.title,content:postContent(publishArticle,linkedMedia),labels:article.news_categories?.name?[article.news_categories.name]:[]})});
+   const created=await bloggerFetch(base+'?isDraft=true',{method:'POST',body:JSON.stringify({kind:'blogger#post',blog:{id:blogInfo.id},title:publishArticle.title,content:postContent(publishArticle,linkedMedia),labels:autoBloggerLabels(article)})});
    if(!created.id)throw new Error('Blogger ने नई पोस्ट पहचान नहीं लौटाई।');
    postId=String(created.id);
    const stored=await sb.from('distribution_logs').update({external_message_id:'blogger:'+postId,target_url:created.url||null,error_message:null}).eq('id',logId);
