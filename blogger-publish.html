@@ -136,7 +136,8 @@ function renderQueue(publishedRows){
   else if(log.external_message_id==='blogger:pending')action='<span class="tag warn">पिछला प्रयास अधूरा · Blogger ड्राफ्ट जाँचें</span>';
   else action='<button class="btn gold" data-publish="'+a.id+'">दोबारा प्रयास करें</button>';
   const status=log?'<span class="tag '+(log.status==='sent'?'good':'warn')+'">'+esc(log.status==='sent'?'Blogger पर प्रकाशित':log.status==='failed'?'प्रकाशन विफल':'प्रक्रिया जारी')+'</span>':'<span class="tag">प्रकाशन लंबित</span>';
-  const autoLabels=autoBloggerLabels(a);\n  const labelPreview=autoLabels.length?'<div class="muted" style="margin:7px 0;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><strong>स्वचालित लेबल:</strong> '+autoLabels.map(x=>'<span class="tag">'+esc(x)+'</span>').join(' ')+'</div>':'<div class="muted">इस खबर के लिए स्वतः लेबल नहीं मिले; प्रकाशन से पहले संपादकीय जांच जरूरी है।</div>';\n  return '<article class="item" data-article-id="'+esc(a.id)+'"><h3>'+esc(a.title)+'</h3><div class="muted">'+esc(a.dateline||'डेटलाइन नहीं')+' · '+esc(a.news_categories?.name||'अश्रेणीकृत')+'</div>'+labelPreview+'<p class="muted">'+esc((a.summary||a.body||'').slice(0,220))+'</p>'+status+(log?.error_message?'<p class="muted">त्रुटि: '+esc(log.error_message)+'</p>':'')+'<div class="actions">'+action+'</div></article>';
+  const autoLabels=autoBloggerLabels(a);
+  const labelPreview=autoLabels.length?'<div class="muted" style="margin:7px 0;display:flex;gap:5px;flex-wrap:wrap;align-items:center"><strong>स्वचालित लेबल:</strong> '+autoLabels.map(x=>'<span class="tag">'+esc(x)+'</span>').join(' ')+'</div>':'<div class="muted">इस खबर के लिए स्वतः लेबल नहीं मिले; प्रकाशन से पहले संपादकीय जांच जरूरी है।</div>';\n  return '<article class="item" data-article-id="'+esc(a.id)+'"><h3>'+esc(a.title)+'</h3><div class="muted">'+esc(a.dateline||'डेटलाइन नहीं')+' · '+esc(a.news_categories?.name||'अश्रेणीकृत')+'</div>'+labelPreview+'<p class="muted">'+esc((a.summary||a.body||'').slice(0,220))+'</p>'+status+(log?.error_message?'<p class="muted">त्रुटि: '+esc(log.error_message)+'</p>':'')+'<div class="actions">'+action+'</div></article>';
  }).join(''):'<div class="muted">अभी कोई स्वीकृत खबर प्रकाशन के लिए उपलब्ध नहीं है। पहले संपादकीय डेस्क में खबर स्वीकृत करें।</div>';
  $('queue').querySelectorAll('[data-publish]').forEach(b=>b.onclick=()=>publish(b.dataset.publish,false));
  $('queue').querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>publish(b.dataset.retry,true));
@@ -207,9 +208,10 @@ function autoBloggerLabels(article){
   'व्यापार':'कारोबार','विज्ञान-तकनीक':'विज्ञान और तकनीक','अंतरराष्ट्रीय':'देश-दुनिया'
  };
  if(categoryAliases[category])add(categoryAliases[category]);
- else if(['अपराध','राजनीति','शिक्षा','स्वास्थ्य','रोजगार','किसान','सरकारी योजना','जनसमस्याएं','शेयर बाजार','देश-दुनिया','पुलिस विभाग','प्रशासनिक खबर','कारोबार','विज्ञान और तकनीक','प्रयागराज','मांडा'].includes(category))add(category);
+ else if(category)add(category);
  topics.forEach(([label,terms])=>{if(has(terms))add(label)});
- if(/(^|[^a-z])live([^a-z]|$)|लाइव अपडेट|लाइव ब्लॉग|लाइव प्रसारण/i.test(source))add('Live');
+ const isLive=/(^|[^a-z])live([^a-z]|$)|लाइव अपडेट|लाइव ब्लॉग|लाइव प्रसारण/i.test(source);
+ if(isLive){if(labels.length>=5)labels.pop();add('Live')}
  return labels.slice(0,5);
 }
 
