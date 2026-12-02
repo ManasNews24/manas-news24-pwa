@@ -189,9 +189,7 @@ function autoBloggerLabels(article){
  places.forEach(([label,terms])=>{
   if(has(terms)){
    add(label);
-   if(!districts.some(([d,aliases])=>d===localDistricts[label]||aliases.some(x=>source.includes(x.toLocaleLowerCase('hi-IN'))))){
-    add(localDistricts[label]);
-   }
+   if(localDistricts[label]&&!labels.includes(localDistricts[label]))add(localDistricts[label]);
   }
  });
  if(labels.includes('प्रयागराज')||labels.includes('मिर्जापुर')||labels.includes('भदोही')||labels.includes('कौशांबी')||labels.includes('प्रतापगढ़')||labels.includes('वाराणसी'))add('उत्तर प्रदेश');
