@@ -70,6 +70,12 @@ jobs:
           assert.ok(featuredCaption.includes('विद्यालय के वार्षिकोत्सव में उपस्थित अतिथि'), 'Featured photo caption must appear in Blogger HTML');
           assert.ok(featuredCaption.includes('फोटो: संवाददाता'), 'Featured photo credit must appear in Blogger HTML');
           assert.ok(featuredCaption.includes('class="manas-photo-caption"'), 'Featured caption must use visible paragraph markup');
+          const aiCaptionHidden = renderPost({title:'विद्यालय में कार्यक्रम',featured_image_url:'https://example.com/ai-photo.jpg'},[],[{media_type:'image',public_url:'https://example.com/ai-photo.jpg',caption:'AI से बना विवरण',ai_metadata:{processing:{ai_analysed:true}}}]);
+          assert.ok(!aiCaptionHidden.includes('AI से बना विवरण'), 'AI-generated photo captions must never be published');
+          const blankCaption = renderPost({title:'विद्यालय में कार्यक्रम',featured_image_url:'https://example.com/blank-photo.jpg'},[],[{media_type:'image',public_url:'https://example.com/blank-photo.jpg',caption:'',ai_metadata:{processing:{caption_source:'empty'}}}]);
+          assert.ok(!blankCaption.includes('class="manas-photo-caption"'), 'No caption element should be rendered when no manual caption exists');
+          const manualCaption = renderPost({title:'विद्यालय में कार्यक्रम'},[{id:'2',media_type:'image',public_url:'https://example.com/manual.jpg',caption:'प्रधानाचार्य ने पौधारोपण किया',ai_metadata:{processing:{caption_source:'manual'}}}]);
+          assert.ok(manualCaption.includes('प्रधानाचार्य ने पौधारोपण किया'), 'Explicitly manual captions must be published');
           assert.ok(!featuredCaption.includes('<figcaption'), 'Blogger captions must not depend on theme figcaption styling');
           const libraryCaption = renderPost({title:'गांव में कार्यक्रम'},[{id:'1',media_type:'image',public_url:'https://example.com/library.jpg',caption:'गांव में आयोजित कार्यक्रम',credit:'मानस न्यूज-24'}]);
           assert.ok(libraryCaption.includes('गांव में आयोजित कार्यक्रम'), 'Media-library photo caption must appear in Blogger HTML');
@@ -77,6 +83,10 @@ jobs:
           const summaryStart = aiEditor.indexOf('const completeSummary =');
           const summaryEnd = aiEditor.indexOf('\n  const modeInstruction', summaryStart);
           assert.ok(summaryStart >= 0 && summaryEnd > summaryStart, 'Complete summary safeguard must exist');
+          const adminSource = fs.readFileSync('admin.html', 'utf8');
+          assert.ok(!adminSource.includes('functions/v1/ai-media-assistant'), 'Photo upload must not invoke automatic AI caption generation');
+          assert.ok(!adminSource.includes('autoDescribeArticleImage('), 'Automatic image description/caption helper must not be called');
+          assert.ok(adminSource.includes("caption_source:caption?.trim()?'manual':'empty'"), 'New photo captions must be explicitly marked manual or empty');
           const summarySource = aiEditor.slice(summaryStart, summaryEnd).replaceAll(': unknown', '').replaceAll(': string', '');
           const completeSummary = new Function(summarySource + '; return completeSummary;')();
           const incomplete = completeSummary('पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से इस सनसनीखेज मामले की', 'पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से जांच कर रही हैं।');
