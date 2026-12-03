@@ -92,7 +92,7 @@ ${importedSource ? "विशेष स्रोत-मौलिकता नि
 श्रेणी: ${String(input.category || "")}
 दिया शीर्षक: ${String(input.headline || "")}
 दिया सार: ${String(input.summary || "")}
-स्रोत/सत्यापन नोट: ${String(input.source_note || "")}
+स्रोत/सत्यापन नोट: ${importedSource ? "लिंक-आधारित स्रोत विवरण केवल आंतरिक मेटाडेटा है; इसका नाम या URL प्रकाशित न करें।" : String(input.source_note || "")}
 कच्चे तथ्य/खबर:
 ${facts}
 केवल वैध JSON लौटाएं: { "title": string, "summary": string, "body": string, "seo_title": string, "seo_description": string, "missing_facts": string[], "cautions": string[] }`;
