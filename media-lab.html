@@ -91,7 +91,7 @@ async function watermarkNewsVideo(file){
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('इस ब्राउजर में समर्थित वीडियो कोडेक नहीं मिला।');
   recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000,audioBitsPerSecond:128000});const chunks=[];
   const stopped=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onerror=()=>reject(new Error('वीडियो रिकॉर्डिंग विफल हुई'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}))});
-  const draw=()=>{if(video.ended||video.paused)return;ctx.drawImage(video,0,0,w,h);drawUploadBrand(ctx,w,h,Math.min(92,w*.14),14,.92)raf=requestAnimationFrame(draw)};
+  const draw=()=>{if(video.ended||video.paused)return;ctx.drawImage(video,0,0,w,h);drawUploadBrand(ctx,w,h,Math.min(92,w*.14),14,.92);raf=requestAnimationFrame(draw)};
   recorder.start(1000);await video.play().catch(()=>{throw new Error('वीडियो चलाने की अनुमति नहीं मिली। Chrome में पेज खुला रखकर दोबारा प्रयास करें।')});draw();await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('वीडियो प्रोसेसिंग बीच में रुक गई। पेज खुला रखकर दोबारा प्रयास करें।')),(video.duration+20)*1000);video.onended=()=>{clearTimeout(timer);resolve()};video.onerror=()=>{clearTimeout(timer);reject(new Error('वीडियो पढ़ने में त्रुटि हुई।'))}});cancelAnimationFrame(raf);recorder.stop();
   const blob=await stopped;stream.getTracks().forEach(t=>t.stop());if(!blob.size)throw new Error('वॉटरमार्क वीडियो खाली बना।');
   const out=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webm',{type:'video/webm',lastModified:Date.now()});if(out.size>50*1024*1024)throw new Error('प्रोसेस्ड वीडियो 50 MB से बड़ा है। छोटा वीडियो चुनें।');return out;
@@ -102,7 +102,7 @@ async function autoAnalyzeUploadedImage(assetId,publicUrlValue,subject,location)
   const {data:{session}}=await supabase.auth.getSession();if(!session)throw new Error('लॉगिन सत्र उपलब्ध नहीं');
   const response=await fetch(URL+'/functions/v1/ai-media-assistant',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':KEY},body:JSON.stringify({public_url:publicUrlValue,subject,location})});
   const payload=await response.json().catch(()=>({error:'AI सेवा से उत्तर नहीं मिला'}));if(!response.ok)throw new Error(payload.error||'AI विश्लेषण विफल');
-  const x=payload.result||{},patch={alt_text:x.alt_text||'',ai_description:x.description||'',category:x.category||undefined,tags:Array.isArray(x.tags)?x.tags:[],ai_metadata:{processing:{image_optimized:true,brand:'मानस न्यूज-24'},auto_analysed_at:new Date().toISOString(),cautions:x.cautions||[],ai_caption:''},updated_at:new Date().toISOString()};
+  const x=payload.result||{},patch={alt_text:x.alt_text||'',ai_description:x.description||'',category:x.category||undefined,tags:Array.isArray(x.tags)?x.tags:[],ai_metadata:{processing:{image_optimized:true,brand:'मानस न्यूज 24',publication_source:'मानस न्यूज 24'},auto_analysed_at:new Date().toISOString(),cautions:x.cautions||[],ai_caption:''},updated_at:new Date().toISOString()};
   // Caption field is intentionally untouched: captions must be entered manually.
   const {error}=await supabase.from('media_assets').update(patch).eq('id',assetId);if(error)throw error;
   return {ok:true,cautions:(x.cautions||[]).length};
