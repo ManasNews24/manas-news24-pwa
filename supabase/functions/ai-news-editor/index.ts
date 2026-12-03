@@ -179,7 +179,7 @@ ${facts}
         /हिंदुस्तान\s*टाइम्स/giu, /hindustan\s*times/gi, /hindustantimes\.com/gi,
         /द\s*इंडियन\s*एक्सप्रेस/giu, /indianexpress\.com/gi, /बीबीसी\s*हिंदी/giu, /bbc\.com\/hindi/gi,
         /रिपब्लिक\s*भारत/giu, /republicbharat\.com/gi, /न्यूज़\s*24/giu, /news24online\.com/gi
-      ];jsr:@supabase/functions-js/edge-runtime.d.ts";
+      ];
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
