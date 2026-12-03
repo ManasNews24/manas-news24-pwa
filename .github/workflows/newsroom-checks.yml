@@ -99,6 +99,12 @@ jobs:
           assert.ok(imageOptimizer.includes("ctx.filter='brightness(1.015) contrast(1.035) saturate(1.025)'"), 'Automatic photo enhancement must remain subtle and consistent with newsroom processing');
           assert.ok(imageOptimizer.includes("'image/webp',quality"), 'Optimized media-library photos must be encoded as WebP');
           assert.ok(mediaSource.includes('image_max_edge_px:type===\'image\'?1600:null'), 'Photo optimization settings must be recorded in media metadata');
+          const brandHelper = mediaSource.slice(mediaSource.indexOf('function drawUploadBrand('), mediaSource.indexOf('\nasync function optimizeNewsImage', mediaSource.indexOf('function drawUploadBrand(')));
+          assert.ok(brandHelper.includes("const label='स्रोत: मानस न्यूज-24'"), 'Every automatically branded upload must visibly identify the publication source');
+          assert.ok(brandHelper.includes('Math.max(safeMargin,w-safeMargin-boxW)'), 'Source watermark must stay inside narrow and portrait photos');
+          assert.ok(brandHelper.includes('ctx.drawImage(brandLogo'), 'The official Manas News logo must be composited into the watermark');
+          assert.ok(mediaSource.includes("source_attribution:'स्रोत: मानस न्यूज-24'"), 'Photo metadata must record the same explicit source attribution');
+          assert.ok(mediaSource.includes("brandLogo.src='./icon-192.png'"), 'Watermark must use the repository-approved Manas News app/logo asset');
           const summarySource = aiEditor.slice(summaryStart, summaryEnd).replaceAll(': unknown', '').replaceAll(': string', '');
           const completeSummary = new Function(summarySource + '; return completeSummary;')();
           const incomplete = completeSummary('पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से इस सनसनीखेज मामले की', 'पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से जांच कर रही हैं।');
