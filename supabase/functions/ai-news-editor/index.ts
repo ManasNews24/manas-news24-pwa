@@ -164,22 +164,22 @@ ${facts}
     if (importedSource) {
       // मूल प्रकाशक का नाम किसी प्रकाशित टेक्स्ट फ़ील्ड में न जाने दें।
       const publisherPatterns = [
-        /अमर\\s*उजाला/giu, /amar\\s*ujala/gi, /amarujala\\.com/gi,
-        /दैनिक\\s*जागरण/giu, /dainik\\s*jagran/gi, /jagran\\.com/gi,
-        /दैनिक\\s*भास्कर/giu, /dainik\\s*bhaskar/gi, /bhaskar\\.com/gi,
-        /हिंदुस्तान\\s*(?:अखबार|समाचार|न्यूज़|न्यूज|की\\s*रिपोर्ट|ने\\s*बताया)/giu, /हिन्दुस्तान\\s*(?:अखबार|समाचार|न्यूज़|न्यूज|की\\s*रिपोर्ट|ने\\s*बताया)/giu, /livehindustan\\.com/gi,
-        /आज\\s*तक/giu, /aajtak\\.in/gi, /ndtv\\.com/gi, /एनडीटीवी/giu,
-        /इंडिया\\s*टुडे/giu, /india\\s*today/gi, /indiatoday\\.in/gi,
-        /news\\s*18/gi, /news18/gi, /न्यूज़\\s*18/giu, /न्यूज\\s*18/giu,
-        /एबीपी\\s*(?:न्यूज़|न्यूज)/giu, /abplive\\.com/gi, /tv9(?:hindi)?\\.com/gi, /टीवी\\s*9/giu,
-        /ज़ी\\s*न्यूज़/giu, /जी\\s*न्यूज/giu, /zeenews\\.com/gi,
-        /नवभारत\\s*टाइम्स/giu, /navbharattimes/gi, /the\\s*hindu/gi, /द\\s*हिंदू/giu, /thehindu\\.com/gi,
-        /प्रभात\\s*खबर/giu, /prabhatkhabar\\.com/gi, /टाइम्स\\s*ऑफ\\s*इंडिया/giu, /timesofindia\\.indiatimes\\.com/gi,
-        /हिंदुस्तान\\s*टाइम्स/giu, /hindustan\\s*times/gi, /hindustantimes\\.com/gi,
-        /द\\s*इंडियन\\s*एक्सप्रेस/giu, /indianexpress\\.com/gi, /बीबीसी\\s*हिंदी/giu, /bbc\\.com\\/hindi/gi,
-        /रिपब्लिक\\s*भारत/giu, /republicbharat\\.com/gi, /न्यूज़\\s*24/giu, /news24online\\.com/gi
+        /अमर\s*उजाला/giu, /amar\s*ujala/gi, /amarujala\.com/gi,
+        /दैनिक\s*जागरण/giu, /dainik\s*jagran/gi, /jagran\.com/gi,
+        /दैनिक\s*भास्कर/giu, /dainik\s*bhaskar/gi, /bhaskar\.com/gi,
+        /हिंदुस्तान\s*(?:अखबार|समाचार|न्यूज़|न्यूज|की\s*रिपोर्ट|ने\s*बताया)/giu, /हिन्दुस्तान\s*(?:अखबार|समाचार|न्यूज़|न्यूज|की\s*रिपोर्ट|ने\s*बताया)/giu, /livehindustan\.com/gi,
+        /आज\s*तक/giu, /aajtak\.in/gi, /ndtv\.com/gi, /एनडीटीवी/giu,
+        /इंडिया\s*टुडे/giu, /india\s*today/gi, /indiatoday\.in/gi,
+        /news\s*18/gi, /news18/gi, /न्यूज़\s*18/giu, /न्यूज\s*18/giu,
+        /एबीपी\s*(?:न्यूज़|न्यूज)/giu, /abplive\.com/gi, /tv9(?:hindi)?\.com/gi, /टीवी\s*9/giu,
+        /ज़ी\s*न्यूज़/giu, /जी\s*न्यूज/giu, /zeenews\.com/gi,
+        /नवभारत\s*टाइम्स/giu, /navbharattimes/gi, /the\s*hindu/gi, /द\s*हिंदू/giu, /thehindu\.com/gi,
+        /प्रभात\s*खबर/giu, /prabhatkhabar\.com/gi, /टाइम्स\s*ऑफ\s*इंडिया/giu, /timesofindia\.indiatimes\.com/gi,
+        /हिंदुस्तान\s*टाइम्स/giu, /hindustan\s*times/gi, /hindustantimes\.com/gi,
+        /द\s*इंडियन\s*एक्सप्रेस/giu, /indianexpress\.com/gi, /बीबीसी\s*हिंदी/giu, /bbc\.com\/hindi/gi,
+        /रिपब्लिक\s*भारत/giu, /republicbharat\.com/gi, /न्यूज़\s*24/giu, /news24online\.com/gi
       ];
-      const cleanPublishedText = (value: unknown) => publisherPatterns.reduce((text, pattern) => text.replace(pattern, ""), String(value || "")).replace(/(?:\\s*[|·–—,:;]\\s*){2,}/g, " ").replace(/\\s{2,}/g, " ").replace(/^[\\s|·–—,:;.-]+|[\\s|·–—,:;.-]+$/g, "").trim();
+      const cleanPublishedText = (value: unknown) => publisherPatterns.reduce((text, pattern) => text.replace(pattern, ""), String(value || "")).replace(/(?:\s*[|·–—,:;]\s*){2,}/g, " ").replace(/\s{2,}/g, " ").replace(/^[\s|·–—,:;.-]+|[\s|·–—,:;.-]+$/g, "").trim();
       for (const key of ["title", "summary", "body", "seo_title", "seo_description"]) result[key] = cleanPublishedText(result[key]);
     }
     return reply(200, { result });
