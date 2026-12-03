@@ -200,37 +200,14 @@ jobs:
       - name: Check end-to-end automation safeguards
         shell: bash
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          checks = {
-              "admin.html": [
-                  "async function optimizeArticleImage",
-                  "async function saveManualPhotoCaption",
-                  "caption_source:caption?.trim()?
-              ],
-              "blogger-publish.html": [
-                  "async function verifyAndCleanupPublishedMedia",
-                  "data-manas-media-id=",
-                  "storage_files_deleted:false",
-                  "if(!(livePost.status==='LIVE'||livePost.published))",
-              ],
-              "news-pipeline.html": [
-                  "order('source_published_at',{ascending:false,nullsFirst:false})",
-                  "['dismissed','converted','published'].includes(x.editorial_status)",
-              ],
-              "supabase/functions/news-monitor-worker/index.ts": [
-                  '!["published","converted","dismissed"].includes(ex.editorial_status)',
-              ],
-          }
-          missing = []
-          for name, needles in checks.items():
-              content = Path(name).read_text(encoding="utf-8")
-              for needle in needles:
-                  if needle not in content:
-                      missing.append(f"{name}: {needle}")
-          if missing:
-              raise SystemExit("Automation safeguards missing:\\n" + "\\n".join(missing))
-          print("Manual photo caption, automatic image optimization, live Blogger media verification, safe archival, and RSS terminal-state safeguards passed.")
-          PY
-
-
+          grep -Fq "async function optimizeArticleImage" admin.html
+          grep -Fq "async function saveManualPhotoCaption" admin.html
+          grep -Fq "caption_source:caption?.trim()?'manual':'empty'" admin.html
+          grep -Fq "async function verifyAndCleanupPublishedMedia" blogger-publish.html
+          grep -Fq "data-manas-media-id=" blogger-publish.html
+          grep -Fq "storage_files_deleted:false" blogger-publish.html
+          grep -Fq "if(!(livePost.status==='LIVE'||livePost.published))" blogger-publish.html
+          grep -Fq "order('source_published_at',{ascending:false,nullsFirst:false})" news-pipeline.html
+          grep -Fq "['dismissed','converted','published'].includes(x.editorial_status)" news-pipeline.html
+          grep -Fq '!["published","converted","dismissed"].includes(ex.editorial_status)' supabase/functions/news-monitor-worker/index.ts
+          echo "Manual captions, automatic image processing, live Blogger media verification, safe archival and RSS safeguards passed."
