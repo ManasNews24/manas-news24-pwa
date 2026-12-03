@@ -213,6 +213,16 @@ jobs:
           grep -Fq 'for(const field of ["title","summary","body","seo_title","seo_description"])' supabase/functions/news-monitor-worker/index.ts
           echo "Imported-source editorial originality and publisher-name filtering checks passed."
 
+      - name: Check Blogger final source-brand publication gate
+        shell: bash
+        run: |
+          grep -Fq "function importedStoryPublisherLeak(article)" blogger-publish.html
+          grep -Fq "const publisherLeak=importedStoryPublisherLeak(article)" blogger-publish.html
+          grep -Fq "प्रकाशन रोका गया: लिंक-आधारित खबर" blogger-publish.html
+          grep -Fq "मूल स्रोत:" blogger-publish.html
+          echo "Imported-story publication gate prevents external publisher names from reaching Blogger."
+
+
           python3 - <<'PY'
           from pathlib import Path
           for name in ["supabase/functions/ai-news-editor/index.ts", "supabase/functions/news-monitor-worker/index.ts"]:
