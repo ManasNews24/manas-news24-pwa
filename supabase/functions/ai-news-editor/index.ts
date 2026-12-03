@@ -24,12 +24,12 @@ Deno.serve(async (req: Request) => {
   });
   if (!userRes.ok) return reply(401, { error: "लॉगिन की पुष्टि नहीं हो सकी।" });
   const user = await userRes.json();
-  const profileRes = await fetch(`${supabaseUrl}/rest/v1/user_profiles?id=eq.${encodeURIComponent(user.id)}&select=role`, {
+  const profileRes = await fetch(`${supabaseUrl}/rest/v1/user_profiles?id=eq.${encodeURIComponent(user.id)}&select=role,is_active`, {
     headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
   });
   if (!profileRes.ok) return reply(403, { error: "उपयोगकर्ता की भूमिका की पुष्टि नहीं हो सकी।" });
   const profiles = await profileRes.json();
-  if (!profiles?.length || !["reporter", "editor", "admin"].includes(profiles[0].role)) {
+  if (!profiles?.length || profiles[0].is_active === false || !["reporter", "editor", "admin"].includes(profiles[0].role)) {
     return reply(403, { error: "आपको AI समाचार संपादन की अनुमति नहीं है।" });
   }
 
@@ -39,7 +39,10 @@ Deno.serve(async (req: Request) => {
   let input: any;
   try { input = await req.json(); } catch { return reply(400, { error: "अनुरोध पढ़ा नहीं जा सका।" }); }
   const facts = String(input.facts || "").trim();
-  const mode = ["draft", "polish", "revise"].includes(input.mode) ? input.mode : "draft";
+  const mode = ["draft", "polish", "revise", "translate"].includes(input.mode) ? input.mode : "draft";
+  const languageNames: Record<string,string> = { en: "English", ur: "Urdu", bn: "Bengali", ne: "Nepali" };
+  const targetLanguage = languageNames[String(input.target_language || "")] || "";
+  if (mode === "translate" && !targetLanguage) return reply(400, { error: "अनुवाद की भाषा चुनें।" });
   if (!facts || facts.length > 12000) return reply(400, { error: "खबर के तथ्य खाली हैं या 12,000 अक्षरों से अधिक हैं।" });
 
   // सारांश अधूरा हो तो उसे पूरे वाक्य में सुधारें; अधूरे AI वाक्य को समीक्षा स्क्रीन तक न भेजें।
@@ -63,7 +66,9 @@ Deno.serve(async (req: Request) => {
     return fallback || completeCandidate || "";
   };
 
-  const modeInstruction = mode === "polish"
+  const modeInstruction = mode === "translate"
+    ? `शीर्षक, सारांश, पूरी खबर और SEO फ़ील्ड का ${targetLanguage} में सटीक अनुवाद करें। किसी तथ्य, नाम, पद, तारीख, समय, संख्या, स्थान, बयान, आरोप या परिणाम को न बदलें, न जोड़ें, न हटाएं। स्वाभाविक समाचार भाषा रखें; स्रोत का आशय और आरोप/अपुष्टता का स्तर जस का तस रहे। सभी JSON फ़ील्ड उसी भाषा में लौटाएं।`
+    : mode === "polish"
     ? "केवल भाषा/व्याकरण सुधारें; उपलब्ध शीर्षक और सामग्री का आशय बनाए रखें।"
     : mode === "revise"
     ? "यह पहले से लिखी और संपादक द्वारा संशोधित खबर है। इसे अंतिम संपादकीय रूप दें। वर्तमान शीर्षक, सार और खबर में संपादक के संशोधनों को प्राथमिकता दें; मूल रिपोर्टर तथ्य से मिलान करें। कोई नया तथ्य न जोड़ें। विरोधाभास या अपुष्ट जानकारी को missing_facts/cautions में रखें।"
