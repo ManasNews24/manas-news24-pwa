@@ -99,7 +99,7 @@ ${facts}
 
   // Gemini 2.5 models may return 404 for projects without prior access.
   // Prefer the current Flash-Lite generation and fall back to current Flash.
-  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
   let aiRes: Response | null = null;
   let providerMessage = "";
   for (const model of models) {
