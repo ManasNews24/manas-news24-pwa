@@ -197,6 +197,21 @@ jobs:
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-media-assistant/index.ts
           grep -q '8 \* 1024 \* 1024' supabase/functions/ai-media-assistant/index.ts
           echo "AI function security guard checks passed."
+      - name: Check imported-news publisher branding protection
+        shell: bash
+        run: |
+          grep -Fq "विशेष स्रोत-मौलिकता नियम" supabase/functions/ai-news-editor/index.ts
+          grep -Fq "लिंक-आधारित स्रोत विवरण केवल आंतरिक मेटाडेटा" supabase/functions/ai-news-editor/index.ts
+          grep -Fq "const publisherPatterns" supabase/functions/ai-news-editor/index.ts
+          grep -Fq "const publisherPatterns" supabase/functions/news-monitor-worker/index.ts
+          grep -Fq "दैनिक\\s*जागरण" supabase/functions/ai-news-editor/index.ts
+          grep -Fq "दैनिक\\s*भास्कर" supabase/functions/ai-news-editor/index.ts
+          grep -Fq "livehindustan" supabase/functions/ai-news-editor/index.ts
+          grep -Fq "livehindustan" supabase/functions/news-monitor-worker/index.ts
+          grep -Fq 'for (const key of ["title", "summary", "body", "seo_title", "seo_description"])' supabase/functions/ai-news-editor/index.ts
+          grep -Fq 'for(const field of ["title","summary","body","seo_title","seo_description"])' supabase/functions/news-monitor-worker/index.ts
+          echo "Imported-source editorial originality and publisher-name filtering checks passed."
+
       - name: Check end-to-end automation safeguards
         shell: bash
         run: |
