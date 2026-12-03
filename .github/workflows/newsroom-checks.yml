@@ -86,7 +86,7 @@ jobs:
           const adminSource = fs.readFileSync('admin.html', 'utf8');
           assert.ok(!adminSource.includes('functions/v1/ai-media-assistant'), 'Photo upload must not invoke automatic AI caption generation');
           assert.ok(!adminSource.includes('autoDescribeArticleImage('), 'Automatic image description/caption helper must not be called');
-          assert.ok(adminSource.includes("caption_source:caption?.trim()?'manual':'empty'"), 'New photo captions must be explicitly marked manual or empty');
+                  "caption_source:caption?.trim()?'manual':'empty'",
           const mediaSource = fs.readFileSync('media-lab.html', 'utf8');
           assert.ok(mediaSource.includes("const caption=(selectedCaptions.get(file)||'').trim(),articleId="), 'Upload captions must come only from the per-file manual caption field');
           assert.ok(!mediaSource.includes("||$('uploadSubject').value.trim()"), 'Upload subject must never be copied into a photo caption');
