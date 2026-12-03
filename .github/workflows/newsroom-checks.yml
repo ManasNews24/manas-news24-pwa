@@ -185,7 +185,7 @@ jobs:
           grep -q 'उल्टा पिरामिड शैली' supabase/functions/news-monitor-worker/index.ts
           grep -q '_engine_version:"16"' supabase/functions/news-monitor-worker/index.ts
           grep -q 'runMonitor(false)' news-pipeline.html
-          grep -q 'समयबद्ध RSS निगरानी सक्रिय है' news-sources.html
+          grep -q 'पृष्ठभूमि में स्वचालित RSS निगरानी सक्रिय है' news-sources.html
           grep -q 'ai_caption:x.caption' media-lab.html
           grep -q 'useAiCaption' media-lab.html
           grep -q 'auth/v1/user' supabase/functions/ai-media-assistant/index.ts
