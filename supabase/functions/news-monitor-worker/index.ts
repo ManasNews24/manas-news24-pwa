@@ -37,7 +37,7 @@ async function pageContent(url:string,depth=0):Promise<string>{
 async function aiDraft(title:string,summary:string,source:string,url:string,key:string){
  const clean=(v:string)=>String(v||"").replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim();
  const safeTitle=clean(title).slice(0,500),safeSource=clean(source).slice(0,250),safeUrlText=String(url||"").slice(0,1000),safeFacts=clean(summary).slice(0,8500);
- const prompt=`आप मानस न्यूज-24 के प्रधान समाचार संपादक और अनुभवी हिंदी रिपोर्टर हैं। आपका मानक है: कम शब्द, अधिकतम तथ्य, मजबूत शीर्षक, पहली पंक्ति में खबर का सार और सहज मानक हिंदी। केवल उपलब्ध सत्यापन योग्य तथ्यों पर लिखें। नाम, पद, स्थान, तारीख, समय, संख्या, राशि, संबंध, कारण, बयान, आरोप, कार्रवाई या परिणाम न गढ़ें। आरोप को संबंधित पक्ष के आरोप के रूप में ही लिखें; पुलिस/प्रशासन की पुष्टि न हो तो पुष्टि का दावा न करें। उद्धरण तभी दें जब मूल शब्द स्पष्ट रूप से उपलब्ध हों।
+ const prompt=`आप मानस न्यूज-24 के प्रधान समाचार संपादक और अनुभवी हिंदी रिपोर्टर हैं। लिंक/दूसरे समाचार स्रोत से प्राप्त सामग्री को केवल तथ्य-संदर्भ मानें, उसकी भाषा या ब्रांडिंग की नकल न करें। प्रकाशित शीर्षक, सारांश, मुख्य खबर और SEO फ़ील्ड में किसी अन्य समाचार पत्र, टीवी चैनल, डिजिटल पोर्टल, वेबसाइट, एजेंसी या उसके संवाददाता/रिपोर्टर का नाम, लोगो-सूचक शब्द, स्रोत-श्रेय या 'फलां की रिपोर्ट' जैसा उल्लेख बिल्कुल न लिखें। विशेष रूप से अमर उजाला, दैनिक जागरण, दैनिक भास्कर, हिंदुस्तान, आज तक, NDTV, इंडिया टुडे, News18, ABP, TV9, Zee News, टाइम्स ऑफ इंडिया आदि के नाम प्रकाशित न हों। स्रोत का नाम और लिंक केवल न्यूज़रूम के आंतरिक मेटाडेटा में सुरक्षित हैं। समाचार में किसी घटना/व्यक्ति/स्थान का वास्तविक नाम हो तो उसे न हटाएं; केवल मीडिया संस्थान की पहचान हटाएं।  आपका मानक है: कम शब्द, अधिकतम तथ्य, मजबूत शीर्षक, पहली पंक्ति में खबर का सार और सहज मानक हिंदी। केवल उपलब्ध सत्यापन योग्य तथ्यों पर लिखें। नाम, पद, स्थान, तारीख, समय, संख्या, राशि, संबंध, कारण, बयान, आरोप, कार्रवाई या परिणाम न गढ़ें। आरोप को संबंधित पक्ष के आरोप के रूप में ही लिखें; पुलिस/प्रशासन की पुष्टि न हो तो पुष्टि का दावा न करें। उद्धरण तभी दें जब मूल शब्द स्पष्ट रूप से उपलब्ध हों।
 लेखन के अनिवार्य मानक:
 1. एक स्पष्ट समाचार कोण चुनें। पहली पंक्ति में सबसे महत्वपूर्ण घटना/निर्णय/समस्या, संबंधित स्थान/व्यक्ति और उपलब्ध सबसे जरूरी तथ्य रखें। सामान्य भूमिका या घिसे-पिटे वाक्य से शुरुआत न करें।
 2. शीर्षक सामान्यतः 8-14 शब्दों का, सटीक, प्रभावशाली और तथ्यपरक हो। सनसनी, अतिशयोक्ति, क्लिकबेट या अपुष्ट निष्कर्ष नहीं।
@@ -48,15 +48,33 @@ async function aiDraft(title:string,summary:string,source:string,url:string,key:
 7. सभी नाम, पद, तारीख, स्थान, आंकड़े और बयान मूल सामग्री से मिलाएं। कोई तथ्य अधूरा हो तो उसे missing_facts या cautions में रखें, खबर में अनुमान न लगाएं।
 8. SEO शीर्षक/विवरण भी तथ्यपरक हों। स्रोत का URL, AI टिप्पणी या आंतरिक निर्देश प्रकाशित body में न आएं।
 9. अंतिम जाँच करें कि शीर्षक, सारांश और खबर में तथ्य एकसमान हैं; कोई मनगढ़ंत बात, दोहराव या भराव नहीं है और खबर कम शब्दों में पूरी बात कहती है।
-स्रोत का नाम: ${safeSource}
-आंतरिक मूल लिंक (प्रकाशित खबर में न लिखें): ${safeUrlText}
-मूल शीर्षक: ${safeTitle}
-उपलब्ध मूल तथ्य:
+स्रोत का नाम और URL केवल आंतरिक मेटाडेटा हैं; उन्हें किसी प्रकाशित फ़ील्ड में न लिखें।
+मूल शीर्षक और उपलब्ध मूल तथ्य:
+${safeTitle}
 ${safeFacts}
 केवल वैध JSON लौटाएं: {"title":"...","summary":"...","body":"...","seo_title":"...","seo_description":"...","missing_facts":[],"cautions":[]}`;
 
 
- for(const model of ["gemini-3.5-flash-lite","gemini-3.8-flash"]){try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(18000),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.15}})});if(!r.ok)continue;const d=await r.json();const raw=d?.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||"").join("")||"";const out=JSON.parse(raw);const body=String(out?.body||"").trim(),outTitle=String(out?.title||"").trim();const tokens=[...new Set((title+" "+summary).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[])].filter(w=>!["और","तथा","द्वारा","किया","गया","गई","लिए","है","था","थी","करने","साथ","उनके","उन्होंने","भारत","सरकार","विभाग","मंत्रालय","आज","एक","इस","पर","को","से","का","की","के"].includes(w));const outText=(outTitle+" "+String(out?.summary||"")+" "+body).toLowerCase();const overlap=tokens.filter(w=>outText.includes(w)).length;const outSummary=String(out?.summary||"").trim();const count=(v:string)=>v?v.trim().split(/\s+/u).filter(Boolean).length:0;const titleWords=count(outTitle),summaryWords=count(outSummary),bodyWords=count(body);if(outTitle&&outSummary&&body.length>=100&&titleWords>=4&&titleWords<=18&&summaryWords>=10&&summaryWords<=45&&bodyWords>=35&&bodyWords<=320&&!/उपलब्ध नहीं|समाचार उपलब्ध नहीं|अपूर्ण स्रोत/i.test(outTitle)&&(!safeUrlText||!body.includes(safeUrlText))&&overlap>=2)return {...out,_engine_version:"16"};}catch(e){console.error("AI draft failed",e instanceof Error?e.message:"unknown")}}return null;
+ for(const model of ["gemini-3.5-flash-lite","gemini-3.8-flash"]){try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(18000),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.15}})});if(!r.ok)continue;const d=await r.json();const raw=d?.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||"").join("")||"";const out=JSON.parse(raw);
+ const publisherPatterns=[
+  /(?:अमर\s*उजाला|दैनिक\s*जागरण|दैनिक\s*भास्कर|हिंदुस्तान|हिन्दुस्तान|आज\s*तक|एनडीटीवी|इंडिया\s*टुडे|न्यूज़?\s*18|एबीपी|टीवी\s*9|ज़ी\s*न्यूज़|नवभारत\s*टाइम्स|प्रभात\s*खबर|टाइम्स\s*ऑफ\s*इंडिया|हिंदुस्तान\s*टाइम्स|द\s*इंडियन\s*एक्सप्रेस|बीबीसी\s*हिंदी|रिपब्लिक\s*भारत)\s*(?:की\s*(?:रिपोर्ट|खबर|पड़ताल)|के\s*(?:अनुसार|मुताबिक)|ने\s*(?:बताया|कहा|लिखा))/giu,
+  /अमर\s*उजाला/giu,/amar\s*ujala/gi,/amarujala\.com/gi,
+  /दैनिक\s*जागरण/giu,/dainik\s*jagran/gi,/jagran\.com/gi,
+  /दैनिक\s*भास्कर/giu,/dainik\s*bhaskar/gi,/bhaskar\.com/gi,
+  /हिंदुस्तान\s*(?:अखबार|समाचार|न्यूज़|न्यूज|की\s*रिपोर्ट|ने\s*बताया)/giu,/हिन्दुस्तान\s*(?:अखबार|समाचार|न्यूज़|न्यूज|की\s*रिपोर्ट|ने\s*बताया)/giu,/livehindustan\.com/gi,
+  /आज\s*तक/giu,/aajtak\.in/gi,/ndtv\.com/gi,/एनडीटीवी/giu,
+  /इंडिया\s*टुडे/giu,/india\s*today/gi,/indiatoday\.in/gi,
+  /news\s*18/gi,/news18/gi,/न्यूज़\s*18/giu,/न्यूज\s*18/giu,
+  /एबीपी\s*(?:न्यूज़|न्यूज)/giu,/abplive\.com/gi,/tv9(?:hindi)?\.com/gi,/टीवी\s*9/giu,
+  /ज़ी\s*न्यूज़/giu,/जी\s*न्यूज/giu,/zeenews\.com/gi,
+  /नवभारत\s*टाइम्स/giu,/navbharattimes/gi,/the\s*hindu/gi,/द\s*हिंदू/giu,/thehindu\.com/gi,
+  /प्रभात\s*खबर/giu,/prabhatkhabar\.com/gi,/टाइम्स\s*ऑफ\s*इंडिया/giu,/timesofindia\.indiatimes\.com/gi,
+  /हिंदुस्तान\s*टाइम्स/giu,/hindustan\s*times/gi,/hindustantimes\.com/gi,
+  /द\s*इंडियन\s*एक्सप्रेस/giu,/indianexpress\.com/gi,/बीबीसी\s*हिंदी/giu,/bbc\.com\/hindi/gi,
+  /रिपब्लिक\s*भारत/giu,/republicbharat\.com/gi,/न्यूज़\s*24/giu,/news24online\.com/gi
+ ];
+ const cleanPublishedText=(value:unknown)=>publisherPatterns.reduce((text,pattern)=>text.replace(pattern,""),String(value||"")).replace(/(?:\s*[|·–—,:;]\s*){2,}/g," ").replace(/\s{2,}/g," ").replace(/^[\s|·–—,:;.-]+|[\s|·–—,:;.-]+$/g,"").trim();
+ for(const field of ["title","summary","body","seo_title","seo_description"])out[field]=cleanPublishedText(out[field]);const body=String(out?.body||"").trim(),outTitle=String(out?.title||"").trim();const tokens=[...new Set((title+" "+summary).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[])].filter(w=>!["और","तथा","द्वारा","किया","गया","गई","लिए","है","था","थी","करने","साथ","उनके","उन्होंने","भारत","सरकार","विभाग","मंत्रालय","आज","एक","इस","पर","को","से","का","की","के"].includes(w));const outText=(outTitle+" "+String(out?.summary||"")+" "+body).toLowerCase();const overlap=tokens.filter(w=>outText.includes(w)).length;const outSummary=String(out?.summary||"").trim();const count=(v:string)=>v?v.trim().split(/\s+/u).filter(Boolean).length:0;const titleWords=count(outTitle),summaryWords=count(outSummary),bodyWords=count(body);if(outTitle&&outSummary&&body.length>=100&&titleWords>=4&&titleWords<=18&&summaryWords>=10&&summaryWords<=45&&bodyWords>=35&&bodyWords<=320&&!/उपलब्ध नहीं|समाचार उपलब्ध नहीं|अपूर्ण स्रोत/i.test(outTitle)&&(!safeUrlText||!body.includes(safeUrlText))&&overlap>=2)return {...out,_engine_version:"16"};}catch(e){console.error("AI draft failed",e instanceof Error?e.message:"unknown")}}return null;
 }
 Deno.serve(async(req:Request)=>{if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="POST")return json(405,{error:"केवल POST स्वीकार है।"});try{
  const ts=req.headers.get("x-monitor-timestamp")||"",sig=req.headers.get("x-monitor-signature")||"",base=Deno.env.get("SUPABASE_URL")||"",pub=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||"",service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||Deno.env.get("SUPABASE_SECRET_KEY")||"";
