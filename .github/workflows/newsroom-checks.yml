@@ -197,3 +197,39 @@ jobs:
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-media-assistant/index.ts
           grep -q '8 \* 1024 \* 1024' supabase/functions/ai-media-assistant/index.ts
           echo "AI function security guard checks passed."
+      - name: Check end-to-end automation safeguards
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          checks = {
+              "admin.html": [
+                  "async function autoAnalyzeEditorImage",
+                  "autoAnalyzeEditorImage(asset.id",
+                  "AI कैप्शन केवल सुझाव है",
+              ],
+              "blogger-publish.html": [
+                  "async function verifyAndCleanupPublishedMedia",
+                  "data-manas-media-id=",
+                  "storage_files_deleted:false",
+                  "if(!(livePost.status==='LIVE'||livePost.published))",
+              ],
+              "news-pipeline.html": [
+                  "order('source_published_at',{ascending:false,nullsFirst:false})",
+                  "['dismissed','converted','published'].includes(x.editorial_status)",
+              ],
+              "supabase/functions/news-monitor-worker/index.ts": [
+                  '!["published","converted","dismissed"].includes(ex.editorial_status)',
+              ],
+          }
+          missing = []
+          for name, needles in checks.items():
+              content = Path(name).read_text(encoding="utf-8")
+              for needle in needles:
+                  if needle not in content:
+                      missing.append(f"{name}: {needle}")
+          if missing:
+              raise SystemExit("Automation safeguards missing:\\n" + "\\n".join(missing))
+          print("Automatic photo analysis, live Blogger media verification, safe archival, and RSS terminal-state safeguards passed.")
+          PY
+
