@@ -91,7 +91,7 @@ async function optimizeNewsImage(file){
  if(result.blob.size>1250*1024)result=await encode(1600,.84);
  if(result.blob.size>1600*1024)result=await encode(1440,.86);
  bmp.close();
- return new File([result.blob],file.name.replace(/\\.[^.]+$/,'')+'.webp',{type:'image/webp',lastModified:Date.now()});
+ return new File([result.blob],file.name.replace(/\.[^.]+$/,'')+'.webp',{type:'image/webp',lastModified:Date.now()});
 }
 async function watermarkNewsVideo(file){
  await ensureBrandLogoReady();if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('इस ब्राउजर में वीडियो वॉटरमार्क प्रोसेसिंग उपलब्ध नहीं है। वीडियो अपलोड नहीं हुआ।');
