@@ -92,6 +92,13 @@ jobs:
           assert.ok(!mediaSource.includes("||$('uploadSubject').value.trim()"), 'Upload subject must never be copied into a photo caption');
           assert.ok(mediaSource.includes("const patch={alt_text:x.alt_text||a.alt_text"), 'AI analysis must continue updating descriptive metadata');
           assert.ok(!mediaSource.includes('caption:x.caption||a.caption'), 'AI photo analysis must never overwrite a manual caption');
+          const imageOptimizer = mediaSource.slice(mediaSource.indexOf('async function optimizeNewsImage(file){'), mediaSource.indexOf('\nasync function watermarkNewsVideo', mediaSource.indexOf('async function optimizeNewsImage(file){')));
+          assert.ok(imageOptimizer.includes('encode(1600,.92)'), 'Media-library photos must use a 1600px Blogger-ready output at high quality first');
+          assert.ok(imageOptimizer.includes('encode(1600,.88)') && imageOptimizer.includes('encode(1600,.84)'), 'Large photos must use adaptive WebP compression rather than fixed low quality');
+          assert.ok(imageOptimizer.includes('Math.min(1,maxEdge/Math.max(sourceW,sourceH))'), 'Photo resizing must preserve the original aspect ratio and never upscale');
+          assert.ok(imageOptimizer.includes("ctx.filter='brightness(1.015) contrast(1.035) saturate(1.025)'"), 'Automatic photo enhancement must remain subtle and consistent with newsroom processing');
+          assert.ok(imageOptimizer.includes("'image/webp',quality"), 'Optimized media-library photos must be encoded as WebP');
+          assert.ok(mediaSource.includes('image_max_edge_px:type===\'image\'?1600:null'), 'Photo optimization settings must be recorded in media metadata');
           const summarySource = aiEditor.slice(summaryStart, summaryEnd).replaceAll(': unknown', '').replaceAll(': string', '');
           const completeSummary = new Function(summarySource + '; return completeSummary;')();
           const incomplete = completeSummary('पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से इस सनसनीखेज मामले की', 'पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से जांच कर रही हैं।');
