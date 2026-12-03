@@ -182,6 +182,7 @@ jobs:
           grep -q 'सारांश एक संक्षिप्त, पूर्ण वाक्य' supabase/functions/ai-news-editor/index.ts
           grep -q 'कम शब्दों में पूरी खबर' admin.html
           grep -q 'temperature: 0.15' supabase/functions/ai-news-editor/index.ts
+          grep -Fq 'const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]' supabase/functions/ai-news-editor/index.ts
           grep -q 'उल्टा पिरामिड शैली' supabase/functions/news-monitor-worker/index.ts
           grep -q '_engine_version:"16"' supabase/functions/news-monitor-worker/index.ts
           grep -q 'runMonitor(false)' news-pipeline.html
