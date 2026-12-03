@@ -349,7 +349,7 @@ async function ensureBlogReady(){
 }
 function importedStoryPublisherLeak(article){
  const internal=String(article?.source_note||"")+" "+String(article?.raw_facts||"");
- if(!/(?:INTERNAL EDITORIAL METADATA ONLY|मूल स्रोत:|intake_item_id:)/i.test(internal))return null;
+ if(!/(?:INTERNAL EDITORIAL METADATA ONLY|मूल स्रोत:|intake_item_id:|https?:\\/\\/|www\\.)/i.test(internal))return null;
  const fields=[
   ["शीर्षक",article?.title],["सारांश",article?.summary],["मुख्य खबर",article?.body],
   ["SEO शीर्षक",article?.seo_title],["SEO विवरण",article?.seo_description]
