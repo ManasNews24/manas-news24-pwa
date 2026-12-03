@@ -177,6 +177,11 @@ jobs:
           grep -q 'is_active' supabase/functions/news-source-import/index.ts
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-news-editor/index.ts
           grep -q 'facts.length > 12000' supabase/functions/ai-news-editor/index.ts
+          grep -q 'आप मानस न्यूज-24 के प्रधान समाचार संपादक' supabase/functions/ai-news-editor/index.ts
+          grep -q 'उल्टा पिरामिड शैली' supabase/functions/ai-news-editor/index.ts
+          grep -q 'सारांश एक संक्षिप्त, पूर्ण वाक्य' supabase/functions/ai-news-editor/index.ts
+          grep -q 'कम शब्दों में पूरी खबर' admin.html
+          grep -q 'temperature: 0.15' supabase/functions/ai-news-editor/index.ts
           grep -q 'auth/v1/user' supabase/functions/ai-media-assistant/index.ts
           grep -q 'user_profiles' supabase/functions/ai-media-assistant/index.ts
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-media-assistant/index.ts
