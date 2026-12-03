@@ -188,6 +188,10 @@ jobs:
           grep -q 'पृष्ठभूमि में स्वचालित RSS निगरानी सक्रिय है' news-sources.html
           grep -q 'ai_caption:x.caption' media-lab.html
           grep -q 'useAiCaption' media-lab.html
+          grep -q 'id="ageFilter"' news-pipeline.html
+          grep -q 'सभी लंबित खबरें' news-pipeline.html
+          grep -q 'सत्यापन लंबित' news-pipeline.html
+          grep -q ".limit(2000)" news-pipeline.html
           grep -q 'auth/v1/user' supabase/functions/ai-media-assistant/index.ts
           grep -q 'user_profiles' supabase/functions/ai-media-assistant/index.ts
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-media-assistant/index.ts
