@@ -1126,6 +1126,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
    <a class="navbtn admin-only" data-admin-only="true" href="./operations-center.html" style="text-decoration:none"><span class="navicon">◈</span> संचालन व गुणवत्ता केंद्र</a>
    <button class="navbtn" data-page="team"><span class="navicon">♙</span> टीम प्रबंधन</button>
    <button class="navbtn" data-page="ads"><span class="navicon">▣</span> विज्ञापन</button>
+   <button class="navbtn" data-page="support"><span class="navicon">🎫</span> सहायता टिकट</button>
    <button class="navbtn" data-page="settings"><span class="navicon">⚙</span> सेटिंग व सहायता</button>
   </aside>
   <main class="content">
@@ -1327,6 +1328,27 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
     <div class="panel"><form id="adForm"><input type="hidden" id="adId"><div class="formgrid"><div class="field"><label for="adTitle">अभियान / विज्ञापन शीर्षक *</label><input id="adTitle" required></div><div class="field"><label for="advertiser">विज्ञापनदाता</label><input id="advertiser"></div><div class="field"><label for="placement">स्थान</label><select id="placement"><option value="site">वेबसाइट</option><option value="home_top">होम पेज शीर्ष</option><option value="article">खबर के बीच</option><option value="sidebar">साइडबार</option><option value="app">ऐप</option></select></div><div class="field"><label for="adImage">इमेज URL</label><input id="adImage" type="url"></div><div class="field"><label for="adTarget">लिंक URL</label><input id="adTarget" type="url"></div><div class="field"><label for="adStart">प्रारंभ तिथि</label><input id="adStart" type="datetime-local"></div><div class="field"><label for="adEnd">समाप्ति तिथि</label><input id="adEnd" type="datetime-local"></div><div class="field"><label><input id="adActive" type="checkbox" style="width:auto"> अभियान सक्रिय करें</label></div></div><div class="formactions"><button class="btn primary">विज्ञापन सुरक्षित करें</button><button class="btn soft" type="button" id="resetAd">रीसेट</button></div></form></div>
     <div class="panel"><div class="panelhead"><h3>विज्ञापन अभियान</h3><button class="btn soft" id="reloadAds">रीफ्रेश</button></div><div id="adsList"></div></div>
    </section>
+   <section id="page-support" class="page hidden">
+    <div class="welcome"><div><div class="eyebrow">NEWSROOM HELP DESK</div><h2>सहायता एवं शिकायत डेस्क</h2><p>लॉगिन, खबर, मीडिया, नोटिफिकेशन और प्रकाशन संबंधी समस्या का टिकट दर्ज करें।</p></div></div>
+    <div class="notice">आपका टिकट नंबर स्वतः बनेगा। संवाददाता केवल अपने टिकट देख पाएंगे; संपादक और प्रधान संपादक सभी टिकटों पर जवाब और स्थिति अपडेट कर सकेंगे।</div>
+    <div class="panel">
+     <div class="panelhead"><h3>＋ नई सहायता मांग दर्ज करें</h3></div>
+     <form id="supportTicketForm">
+      <div class="formgrid">
+       <div class="field"><label for="supportCategory">समस्या का विषय</label><select id="supportCategory" required><option value="खाता और लॉगिन">खाता और लॉगिन</option><option value="खबर/संपादकीय प्रक्रिया">खबर/संपादकीय प्रक्रिया</option><option value="मीडिया लाइब्रेरी">मीडिया लाइब्रेरी</option><option value="नोटिफिकेशन/PWA">नोटिफिकेशन/PWA</option><option value="Blogger प्रकाशन">Blogger प्रकाशन</option><option value="तकनीकी समस्या">तकनीकी समस्या</option><option value="अन्य">अन्य</option></select></div>
+       <div class="field"><label for="supportPriority">प्राथमिकता</label><select id="supportPriority"><option value="normal">सामान्य</option><option value="urgent">अत्यावश्यक</option><option value="low">कम</option></select></div>
+       <div class="field full"><label for="supportSubject">समस्या का संक्षिप्त शीर्षक</label><input id="supportSubject" maxlength="120" minlength="4" required placeholder="उदाहरण: मीडिया लाइब्रेरी में फोटो अपलोड नहीं हो रही"></div>
+       <div class="field full"><label for="supportMessage">समस्या का पूरा विवरण</label><textarea id="supportMessage" minlength="20" maxlength="4000" required placeholder="क्या समस्या आ रही है, किस पेज पर आ रही है और क्या संदेश दिखाई देता है—स्पष्ट लिखें।"></textarea><small class="hint">कम से कम 20 और अधिकतम 4,000 अक्षर। पासवर्ड या OTP कभी न लिखें।</small></div>
+      </div>
+      <div class="formactions"><button class="btn primary" id="supportSubmitBtn" type="submit">टिकट दर्ज करें</button></div>
+      <p id="supportFormStatus" class="small muted" role="status"></p>
+     </form>
+    </div>
+    <div class="panel">
+     <div class="panelhead"><h3>टिकट सूची और समाधान</h3><select id="supportStatusFilter" aria-label="टिकट स्थिति"><option value="">सभी स्थितियां</option><option value="open">नया</option><option value="in_progress">कार्यवाही जारी</option><option value="waiting_on_reporter">रिपोर्टर से जानकारी अपेक्षित</option><option value="resolved">समाधान हो गया</option><option value="closed">बंद</option></select></div>
+     <div id="supportTicketsList"><div class="empty">टिकट लोड हो रहे हैं…</div></div>
+    </div>
+   </section>
    <section id="page-settings" class="page hidden">
     <div class="welcome"><div><div class="eyebrow">CONTROL & HELP</div><h2>सेटिंग व सहायता</h2><p>सिस्टम की सीमाएं, सुरक्षा और आगे के विकास की जानकारी।</p></div></div>
     <div class="panel"><h3>आपकी प्रोफाइल</h3><p id="profileInfo" class="muted small"></p><button class="btn soft" id="refreshProfile">प्रोफाइल अपडेट करें</button></div>
@@ -1400,7 +1422,28 @@ function updateEditorIdentity(){
  const meta=$('dashboardUserMeta');
  if(meta){meta.classList.remove('hidden');$('dashboardEditorName').textContent=displayName+' · '+roleDesignation();$('dashboardEditorLocation').textContent='स्थान: '+(profile?.dateline||'निर्धारित नहीं')}
 }
-function showPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$('page-'+page).classList.remove('hidden');document.body.classList.toggle('page-focus',page!=='overview');document.body.classList.toggle('editor-focus',page==='editor');document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='editor'){updateEditorIdentity();if(!$('articleId').value){$('dateline').value=profile?.dateline||'';}}if(page==='articles'){if(role==='editor')$('statusFilter').value='queue';loadArticles();}if(page==='media')loadMedia();if(page==='readerReports')loadReaderReports();if(page==='confidential')loadConfidentialTips();if(page==='analytics')loadNewsroomAnalytics();if(page==='team')loadTeam();if(page==='ads')loadAds();if(page==='overview')loadOverview();window.scrollTo({top:0,behavior:'instant'});if(page==='editor')setTimeout(()=>$('rawFacts')?.focus({preventScroll:true}),80)}
+const supportStatusNames={open:'नया',in_progress:'कार्यवाही जारी',waiting_on_reporter:'रिपोर्टर से जानकारी अपेक्षित',resolved:'समाधान हो गया',closed:'बंद'};
+async function loadSupportTickets(){
+ const host=$('supportTicketsList');if(!host)return;
+ host.innerHTML='<div class="empty">टिकट लोड हो रहे हैं…</div>';
+ let query=supabase.from('support_tickets').select('*').order('created_at',{ascending:false}).limit(100);
+ const filter=$('supportStatusFilter')?.value;if(filter)query=query.eq('status',filter);
+ const {data,error}=await query;
+ if(error){host.innerHTML='<div class="notice warn">टिकट लोड नहीं हुए: '+esc(error.message)+'</div>';return}
+ if(!data?.length){host.innerHTML='<div class="empty">इस सूची में अभी कोई टिकट नहीं है।</div>';return}
+ host.innerHTML=data.map(t=>{
+  const canManage=role==='editor'||role==='admin';
+  const controls=canManage?'<div class="field"><label>स्थिति</label><select data-ticket-status="'+t.id+'">'+Object.entries(supportStatusNames).map(([v,n])=>'<option value="'+v+'" '+(t.status===v?'selected':'')+'>'+n+'</option>').join('')+'</select></div><div class="field"><label>जवाब / कार्रवाई का विवरण</label><textarea data-ticket-reply="'+t.id+'" maxlength="4000" placeholder="रिपोर्टर को स्पष्ट जवाब लिखें…">'+esc(t.staff_reply||'')+'</textarea></div><button class="btn primary" data-ticket-save="'+t.id+'">जवाब और स्थिति सुरक्षित करें</button>':'';
+  return '<article class="panel" style="margin:10px 0;padding:13px;border:1px solid var(--line);box-shadow:none"><div class="panelhead"><div><strong>'+esc(t.ticket_number)+'</strong><div class="small muted">'+esc(t.category)+' · '+new Date(t.created_at).toLocaleString('hi-IN')+'</div></div><span class="status '+esc(t.status)+'">'+esc(supportStatusNames[t.status]||t.status)+'</span></div><h3 style="margin:6px 0">'+esc(t.subject)+'</h3><p style="white-space:pre-wrap;line-height:1.65">'+esc(t.message)+'</p><div class="small muted">प्राथमिकता: '+(t.priority==='urgent'?'अत्यावश्यक':t.priority==='low'?'कम':'सामान्य')+' · भूमिका: '+(t.requester_role==='admin'?'प्रधान संपादक':t.requester_role==='editor'?'संपादक':'संवाददाता')+'</div>'+(t.staff_reply?'<div class="notice good" style="margin-top:10px"><strong>न्यूज़रूम का जवाब</strong><div style="white-space:pre-wrap;margin-top:5px">'+esc(t.staff_reply)+'</div></div>':'')+controls+'</article>';
+ }).join('');
+ host.querySelectorAll('[data-ticket-save]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const id=btn.dataset.ticketSave;const status=host.querySelector('[data-ticket-status="'+id+'"]').value;const reply=host.querySelector('[data-ticket-reply="'+id+'"]').value.trim();
+  btn.disabled=true;const patch={status,staff_reply:reply,updated_at:new Date().toISOString(),resolved_at:status==='resolved'?new Date().toISOString():null};
+  const {error}=await supabase.from('support_tickets').update(patch).eq('id',id);
+  btn.disabled=false;if(error){toast('टिकट अपडेट नहीं हुआ: '+error.message);return}toast('टिकट का जवाब और स्थिति सुरक्षित हो गई।');loadSupportTickets();
+ }));
+}
+function showPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$('page-'+page).classList.remove('hidden');document.body.classList.toggle('page-focus',page!=='overview');document.body.classList.toggle('editor-focus',page==='editor');document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='editor'){updateEditorIdentity();if(!$('articleId').value){$('dateline').value=profile?.dateline||'';}}if(page==='articles'){if(role==='editor')$('statusFilter').value='queue';loadArticles();}if(page==='media')loadMedia();if(page==='readerReports')loadReaderReports();if(page==='confidential')loadConfidentialTips();if(page==='analytics')loadNewsroomAnalytics();if(page==='team')loadTeam();if(page==='ads')loadAds();if(page==='support')loadSupportTickets();if(page==='overview')loadOverview();window.scrollTo({top:0,behavior:'instant'});if(page==='editor')setTimeout(()=>$('rawFacts')?.focus({preventScroll:true}),80)}
 function ensurePageHomeButtons(){document.querySelectorAll('.page:not(#page-overview)').forEach(page=>{if(page.id!=='page-editor'&&!page.querySelector('.page-home-btn')){const btn=document.createElement('button');btn.type='button';btn.className='page-home-btn';btn.title='डैशबोर्ड पर जाएं';btn.setAttribute('aria-label','डैशबोर्ड पर जाएं');btn.textContent='⌂';btn.addEventListener('click',()=>showPage('overview'));page.insertBefore(btn,page.firstChild)}if(page.id==='page-editor'||page.querySelector('.page-shortcuts'))return;const bar=document.createElement('nav');bar.className='page-shortcuts';bar.setAttribute('aria-label','इस पेज के त्वरित विकल्प');const targets=[...page.querySelectorAll(':scope > .panel,:scope > .welcome,:scope > .featuregrid,:scope > .notice')].filter(el=>!el.classList.contains('page-shortcuts'));targets.forEach((el,index)=>{if(!el.id)el.id='quick-'+page.id+'-'+index;const title=el.querySelector('h2,h3,.panelhead h3')?.textContent?.trim()||el.querySelector('button')?.textContent?.trim()||'विकल्प '+(index+1);const b=document.createElement('button');b.type='button';b.textContent=title.slice(0,18);b.title=title;b.addEventListener('click',()=>el.scrollIntoView({behavior:'smooth',block:'start'}));bar.appendChild(b)});page.insertBefore(bar,page.children[1]||null)})}
 function updateReporterDashboardProfile(user=currentUser){
  const name=profile?.display_name?.trim()||'मानस न्यूज-24';
@@ -2236,6 +2279,16 @@ $('pasteHelpBtn').onclick=async()=>{
   $('rawFacts').value=($('rawFacts').value.trim()?$('rawFacts').value.trim()+'\n':'')+clip;$('rawFacts').focus();$('aiStatus').textContent='कॉपी की गई खबर कच्ची खबर के बॉक्स में जोड़ दी गई है।';
  }catch{$('rawFacts').focus();$('aiStatus').textContent='कच्ची खबर के बॉक्स पर देर तक दबाएं और मोबाइल कीबोर्ड में Paste चुनें।'}
 };
+$('supportTicketForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!currentUser){toast('लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।');return}
+ const btn=$('supportSubmitBtn');btn.disabled=true;$('supportFormStatus').textContent='टिकट सुरक्षित किया जा रहा है…';
+ const payload={created_by:currentUser.id,requester_role:role,category:$('supportCategory').value,priority:$('supportPriority').value,subject:$('supportSubject').value.trim(),message:$('supportMessage').value.trim()};
+ const {data,error}=await supabase.from('support_tickets').insert(payload).select('ticket_number').single();
+ btn.disabled=false;
+ if(error){$('supportFormStatus').textContent='टिकट दर्ज नहीं हुआ: '+error.message;toast('टिकट दर्ज नहीं हुआ।');return}
+ $('supportTicketForm').reset();$('supportFormStatus').textContent='टिकट दर्ज हो गया। आपका टिकट नंबर: '+data.ticket_number;toast('सहायता टिकट दर्ज हो गया: '+data.ticket_number);loadSupportTickets();
+});
+$('supportStatusFilter').addEventListener('change',loadSupportTickets);
 boot();
 </script>
 </body>
