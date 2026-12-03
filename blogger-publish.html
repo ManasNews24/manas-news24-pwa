@@ -295,16 +295,29 @@ async function getArticleMedia(articleId){
  // पुरानी/आर्काइव मीडिया को दोबारा पोस्ट में शामिल नहीं करते, लेकिन मुख्य फोटो का कैप्शन ढूँढ़ने के लिए उसका रिकॉर्ड उपलब्ध रखते हैं।
  return {media:allowed,blocked,captionAssets:all};
 }
-async function verifyAndCleanupPublishedMedia(postId,mediaAssets){
- // प्रकाशन के बाद सक्रिय न्यूज़रूम सूची से हटाएं, लेकिन मूल स्टोरेज फाइलें कभी न मिटाएं।
- // Blogger पोस्ट में यदि मूल URL लगा है तो उसे सुरक्षित रखना अनिवार्य है।
- if(!mediaAssets.length)return 0;
- const ids=mediaAssets.map(m=>m.id).filter(Boolean);
- if(!ids.length)return 0;
+async function verifyAndCleanupPublishedMedia(postId,mediaAssets,verifiedPost=null){
+ // Blogger पोस्ट में Supabase के मूल मीडिया URL सीधे उपयोग होते हैं।
+ // इसलिए वास्तविक पोस्ट में हर फोटो/वीडियो का ID या URL मिलने के बाद ही रिकॉर्ड archive करें; Storage फाइल कभी न मिटाएं।
+ const candidates=(mediaAssets||[]).filter(m=>m&&m.id&&['image','video'].includes(m.media_type));
+ if(!candidates.length)return {verified:true,archived:0,reason:null};
+ let livePost=verifiedPost;
+ try{
+  if(!livePost)livePost=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'GET'});
+ }catch(error){return {verified:false,archived:0,reason:'Blogger पोस्ट की दोबारा पुष्टि नहीं हो सकी: '+(error.message||'कनेक्शन त्रुटि')}}
+ if(!(livePost?.status==='LIVE'||livePost?.published))return {verified:false,archived:0,reason:'Blogger पोस्ट LIVE स्थिति में प्रमाणित नहीं हुई।'};
+ const content=String(livePost.content||'');
+ const missing=candidates.filter(m=>{
+  const id=String(m.id),url=String(m.public_url||'');
+  const markerDouble='data-manas-media-id="'+id+'"',markerSingle="data-manas-media-id='"+id+"'";
+  const escapedUrl=url.replace(/&/g,'&amp;');
+  return !content.includes(markerDouble)&&!content.includes(markerSingle)&&!(url&&content.includes(url))&&!(escapedUrl&&content.includes(escapedUrl));
+ });
+ if(missing.length)return {verified:false,archived:0,reason:missing.length+' फोटो/वीडियो का ID या URL Blogger पोस्ट में नहीं मिला। मूल मीडिया सुरक्षित रखा गया।'};
+ const ids=candidates.map(m=>m.id);
  const {data,error}=await sb.from('media_assets').update({status:'archived',updated_at:new Date().toISOString()}).in('id',ids).in('status',['approved','pending_review']).select('id');
- if(error){console.warn('Published media archive failed',error);return 0}
- try{await sb.from('audit_logs').insert({actor_id:user.id,event_type:'media_auto_archived_after_publish',entity_type:'news_article',entity_id:mediaAssets[0]?.article_id||null,details:{article_id:mediaAssets[0]?.article_id||null,media_ids:ids,archived_count:(data||[]).length,blogger_post_id:String(postId)}})}catch(e){console.warn('Media archive audit skipped',e)}
- return (data||[]).length;
+ if(error){console.warn('Published media archive failed',error);return {verified:false,archived:0,reason:'मीडिया सत्यापित है, लेकिन लाइब्रेरी स्थिति अपडेट नहीं हुई: '+error.message}}
+ try{await sb.from('audit_logs').insert({actor_id:user.id,event_type:'media_auto_archived_after_publish',entity_type:'news_article',entity_id:candidates[0]?.article_id||null,details:{article_id:candidates[0]?.article_id||null,media_ids:ids,archived_count:(data||[]).length,blogger_post_id:String(postId),verification:'live_post_media_ids_or_urls_confirmed',storage_files_deleted:false}})}catch(e){console.warn('Media archive audit skipped',e)}
+ return {verified:true,archived:(data||[]).length,reason:null};
 }
 async function syncArticle(articleId,url){
  const payload={status:'published',published_url:url,published_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'मानसदीप मिश्र',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null,updated_at:new Date().toISOString()};
@@ -315,7 +328,15 @@ async function syncArticle(articleId,url){
 }
 async function syncPublished(articleId){
  const log=latestLog(articleId);if(!log||log.status!=='sent'||!log.target_url){toast('सफल Blogger प्रकाशन रिकॉर्ड नहीं मिला।');return}
- try{const {data:media,error:mediaError}=await sb.from('media_assets').select('id,article_id').eq('article_id',articleId).in('status',['approved','pending_review']);if(mediaError)throw new Error('प्रकाशित खबर की मीडिया सूची नहीं मिली: '+mediaError.message);await syncArticle(articleId,log.target_url);const archived=await verifyAndCleanupPublishedMedia(log.external_message_id.slice(8),media||[]);toast('Blogger प्रकाशित लिंक न्यूज़रूम में सुरक्षित हो गया।'+(archived?' '+archived+' मीडिया फाइलें आर्काइव की गईं; मूल फाइलें सुरक्षित हैं.':''));await loadData()}catch(e){toast(e.message)}
+ try{
+  const {data:media,error:mediaError}=await sb.from('media_assets').select('id,article_id,public_url,media_type').eq('article_id',articleId).in('status',['approved','pending_review']);
+  if(mediaError)throw new Error('प्रकाशित खबर की मीडिया सूची नहीं मिली: '+mediaError.message);
+  await syncArticle(articleId,log.target_url);
+  const postId=String(log.external_message_id||'').startsWith('blogger:')?log.external_message_id.slice(8):'';
+  const verification=postId?await verifyAndCleanupPublishedMedia(postId,media||[]):{verified:false,archived:0,reason:'Blogger पोस्ट ID उपलब्ध नहीं।'};
+  const message=verification.verified?'Blogger लिंक सुरक्षित। '+verification.archived+' मीडिया रिकॉर्ड सत्यापित करके संग्रहित किए गए; मूल फाइलें सुरक्षित हैं।':'Blogger लिंक सुरक्षित। मीडिया रिकॉर्ड संग्रहित नहीं किए गए: '+verification.reason;
+  toast(message);await loadData();
+ }catch(e){toast(e.message)}
 }
 async function ensureBlogReady(){
  if(!saveConfig())throw new Error('Blogger सेटिंग अधूरी है।');
@@ -355,7 +376,10 @@ async function publish(articleId,retryExisting,options={}){
     if(existing.status==='LIVE'||existing.published){
      const url=existing.url||('https://www.blogger.com/blog/post/edit/'+encodeURIComponent(blogInfo.id)+'/'+encodeURIComponent(postId));
      await sb.from('distribution_logs').update({status:'sent',target_url:url,error_message:null,external_message_id:'blogger:'+postId,sent_at:new Date().toISOString()}).eq('id',logId);
-     await syncArticle(articleId,url);await loadData();return;
+     await syncArticle(articleId,url);
+     const verification=await verifyAndCleanupPublishedMedia(postId,linkedMedia,existing);
+     toast(verification.verified?'Blogger पर खबर पहले से प्रकाशित थी। '+verification.archived+' मीडिया रिकॉर्ड सत्यापित करके संग्रहित किए गए; मूल फाइलें सुरक्षित हैं।':'खबर पहले से प्रकाशित है। मीडिया रिकॉर्ड अभी संग्रहित नहीं किए गए: '+verification.reason);
+     await loadData();return;
     }
    }catch(e){if(e.status!==404)throw e;postId=null}
   }
@@ -367,12 +391,15 @@ async function publish(articleId,retryExisting,options={}){
    if(stored.error)throw new Error('ड्राफ्ट बन गया, लेकिन उसकी पहचान सुरक्षित नहीं हुई।');
   }
   const post=await bloggerFetch(base+'/'+encodeURIComponent(postId)+'/publish',{method:'POST'});
-  const liveUrl=post.url||('https://www.blogger.com/blog/post/edit/'+encodeURIComponent(blogInfo.id)+'/'+encodeURIComponent(postId));
+  const livePost=await bloggerFetch(base+'/'+encodeURIComponent(postId),{method:'GET'});
+  if(!(livePost.status==='LIVE'||livePost.published))throw new Error('Blogger ने पोस्ट प्रकाशित करने की पुष्टि नहीं की। मीडिया और मूल रिकॉर्ड सुरक्षित रखे गए हैं।');
+  const liveUrl=livePost.url||post.url;
+  if(!liveUrl)throw new Error('Blogger ने सार्वजनिक पोस्ट लिंक नहीं लौटाया। प्रकाशन रिकॉर्ड को पूरा नहीं माना गया।');
   const logUpdate=await sb.from('distribution_logs').update({status:'sent',target_url:liveUrl,external_message_id:'blogger:'+postId,error_message:null,sent_at:new Date().toISOString()}).eq('id',logId);
   if(logUpdate.error)throw new Error('पोस्ट प्रकाशित हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+logUpdate.error.message);
   await syncArticle(articleId,liveUrl);
-  await verifyAndCleanupPublishedMedia(postId,linkedMedia);
-  toast('खबर Blogger पर प्रकाशित हो गई।'+(blockedMedia.length?' अधिकार पुष्टि लंबित/सीमित मीडिया शामिल नहीं हुई।':''));
+  const verification=await verifyAndCleanupPublishedMedia(postId,linkedMedia,livePost);
+  toast('खबर Blogger पर प्रकाशित हो गई।'+(blockedMedia.length?' अधिकार पुष्टि लंबित/सीमित मीडिया शामिल नहीं हुई।':'')+(verification.verified?' '+verification.archived+' मीडिया रिकॉर्ड सत्यापित करके संग्रहित हुए।':' मीडिया संग्रहित नहीं हुआ: '+verification.reason));
   await loadData();
  }catch(error){
   if(logId)await sb.from('distribution_logs').update({status:'failed',error_message:String(error.message||error).slice(0,900),external_message_id:postId?'blogger:'+postId:'blogger:failed'}).eq('id',logId);

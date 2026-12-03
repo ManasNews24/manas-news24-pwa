@@ -197,3 +197,17 @@ jobs:
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-media-assistant/index.ts
           grep -q '8 \* 1024 \* 1024' supabase/functions/ai-media-assistant/index.ts
           echo "AI function security guard checks passed."
+      - name: Check end-to-end automation safeguards
+        shell: bash
+        run: |
+          grep -Fq "async function optimizeArticleImage" admin.html
+          grep -Fq "async function saveManualPhotoCaption" admin.html
+          grep -Fq "caption_source:caption?.trim()?'manual':'empty'" admin.html
+          grep -Fq "async function verifyAndCleanupPublishedMedia" blogger-publish.html
+          grep -Fq "data-manas-media-id=" blogger-publish.html
+          grep -Fq "storage_files_deleted:false" blogger-publish.html
+          grep -Fq "if(!(livePost.status==='LIVE'||livePost.published))" blogger-publish.html
+          grep -Fq "order('source_published_at',{ascending:false,nullsFirst:false})" news-pipeline.html
+          grep -Fq "['dismissed','converted','published'].includes(x.editorial_status)" news-pipeline.html
+          grep -Fq '!["published","converted","dismissed"].includes(ex.editorial_status)' supabase/functions/news-monitor-worker/index.ts
+          echo "Manual captions, automatic image processing, live Blogger media verification, safe archival and RSS safeguards passed."
