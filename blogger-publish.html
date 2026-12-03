@@ -347,10 +347,43 @@ async function ensureBlogReady(){
  localStorage.setItem(CONFIG_KEY,JSON.stringify({...cfg(),blogId:blog.id,blogName:blog.name||''}));
  return blogInfo;
 }
+function importedStoryPublisherLeak(article){
+ const internal=String(article?.source_note||"")+" "+String(article?.raw_facts||"");
+ if(!/(?:INTERNAL EDITORIAL METADATA ONLY|मूल स्रोत:|intake_item_id:)/i.test(internal))return null;
+ const fields=[
+  ["शीर्षक",article?.title],["सारांश",article?.summary],["मुख्य खबर",article?.body],
+  ["SEO शीर्षक",article?.seo_title],["SEO विवरण",article?.seo_description]
+ ];
+ const patterns=[
+  /(?:अमर\s*उजाला|दैनिक\s*जागरण|दैनिक\s*भास्कर|हिंदुस्तान|हिन्दुस्तान|आज\s*तक|एनडीटीवी|इंडिया\s*टुडे|न्यूज़?\s*18|एबीपी|टीवी\s*9|ज़ी\s*न्यूज़|नवभारत\s*टाइम्स|प्रभात\s*खबर|टाइम्स\s*ऑफ\s*इंडिया|हिंदुस्तान\s*टाइम्स|द\s*इंडियन\s*एक्सप्रेस|बीबीसी\s*हिंदी|रिपब्लिक\s*भारत)\s*(?:की\s*(?:रिपोर्ट|खबर|पड़ताल)(?:\s*में)?\s*(?:(?:बताया|कहा|लिखा)\s*(?:गया|गई)?\s*(?:कि)?|के\s*अनुसार)?|के\s*(?:अनुसार|मुताबिक)|ने\s*(?:बताया|कहा|लिखा)(?:\s*कि)?)/giu,
+  /अमर\s*उजाला/giu,/amar\s*ujala/gi,/amarujala\.com/gi,
+  /दैनिक\s*जागरण/giu,/dainik\s*jagran/gi,/jagran\.com/gi,
+  /दैनिक\s*भास्कर/giu,/dainik\s*bhaskar/gi,/bhaskar\.com/gi,
+  /हिंदुस्तान\s*(?:अखबार|समाचार|न्यूज़|न्यूज|की\s*रिपोर्ट|ने\s*बताया)/giu,/हिन्दुस्तान\s*(?:अखबार|समाचार|न्यूज़|न्यूज|की\s*रिपोर्ट|ने\s*बताया)/giu,/livehindustan\.com/gi,/hindustan\.com/gi,
+  /आज\s*तक/giu,/aajtak\.in/gi,/ndtv\.com/gi,/एनडीटीवी/giu,
+  /इंडिया\s*टुडे/giu,/india\s*today/gi,/indiatoday\.in/gi,
+  /news\s*18/gi,/news18/gi,/न्यूज़\s*18/giu,/न्यूज\s*18/giu,
+  /एबीपी\s*(?:न्यूज़|न्यूज)/giu,/abplive\.com/gi,/tv9(?:hindi)?\.com/gi,/टीवी\s*9/giu,
+  /ज़ी\s*न्यूज़/giu,/जी\s*न्यूज/giu,/zeenews\.com/gi,
+  /नवभारत\s*टाइम्स/giu,/navbharattimes/gi,/the\s*hindu/gi,/द\s*हिंदू/giu,/thehindu\.com/gi,
+  /प्रभात\s*खबर/giu,/prabhatkhabar\.com/gi,/टाइम्स\s*ऑफ\s*इंडिया/giu,/timesofindia\.indiatimes\.com/gi,
+  /हिंदुस्तान\s*टाइम्स/giu,/hindustan\s*times/gi,/hindustantimes\.com/gi,
+  /द\s*इंडियन\s*एक्सप्रेस/giu,/indianexpress\.com/gi,/बीबीसी\s*हिंदी/giu,/bbc\.com\/hindi/gi,
+  /रिपब्लिक\s*भारत/giu,/republicbharat\.com/gi,/न्यूज़\s*24/giu,/news24online\.com/gi,
+  /\bANI\b/gi,/\bPTI\b/gi,/\bIANS\b/gi,/एएनआई/giu,/पीटीआई/giu,/आईएएनएस/giu
+ ];
+ for(const [label,value] of fields){
+  const text=String(value||"");
+  for(const pattern of patterns){pattern.lastIndex=0;if(pattern.test(text))return label;}
+ }
+ return null;
+}
 async function publish(articleId,retryExisting,options={}){
  const article=articles.find(x=>x.id===articleId);if(!article)return;
  const log=latestLog(articleId);
  if(log?.status==='sent'){await syncPublished(articleId);return}
+ const publisherLeak=importedStoryPublisherLeak(article);
+ if(publisherLeak){toast('प्रकाशन रोका गया: लिंक-आधारित खबर के '+publisherLeak+' में दूसरे समाचार संस्थान का नाम या स्रोत-श्रेय मौजूद है। कृपया इसे हटाकर दोबारा प्रकाशन करें।');return}
  if(!options.silentConfirm&&!confirm('क्या इस स्वीकृत खबर को Blogger पर प्रकाशित करना है?'))return;
  const button=document.querySelector('[data-publish="'+articleId+'"],[data-retry="'+articleId+'"]');
  if(button){button.disabled=true;button.textContent='खबर प्रकाशित हो रही है…'}
