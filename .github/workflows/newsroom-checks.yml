@@ -122,16 +122,47 @@ jobs:
       - name: Check retired PageMaker references
         shell: bash
         run: |
-          if grep -Eiq 'smart-pagemaker.html' admin.html sw.js; then
+          if grep -Eiq 'smart-pagemaker.html' --include='*.html' .; then
             echo "Retired newsroom PageMaker is still referenced."
             exit 1
           fi
           grep -q 'खबर और थीम कटिंग खोलें' admin.html
+          grep -q 'थीम कटिंग के लिए Blogger खोलें' operations-center.html
           echo "Retired PageMaker removed; published articles route to theme cutting studio."
+
+      - name: Check every newsroom page route and inline script
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re, subprocess
+          from pathlib import Path
+          missing = []
+          checked_scripts = 0
+          for page in sorted(Path('.').glob('*.html')):
+              source = page.read_text(encoding='utf-8')
+              for target in re.findall(r"""(?:href|src)=["']([^"']+)["']""", source, re.I):
+                  if target.startswith('./'):
+                      local = target[2:].split('#', 1)[0].split('?', 1)[0]
+                      if local and not Path(local).exists():
+                          missing.append(f'{page}: {target}')
+              for index, match in enumerate(re.finditer(r'<script\b([^>]*)>([\s\S]*?)</script>', source, re.I)):
+                  attrs, body = match.group(1), match.group(2).strip()
+                  if not body or re.search(r'\bsrc=', attrs, re.I) or re.search(r'application/(?:ld\+json|json)', attrs, re.I):
+                      continue
+                  script = Path('/tmp') / f'manas-{page.stem}-{index}.mjs'
+                  script.write_text(body, encoding='utf-8')
+                  checked_scripts += 1
+                  result = subprocess.run(['node', '--check', str(script)], capture_output=True, text=True)
+                  if result.returncode:
+                      raise SystemExit(f'JavaScript syntax error in {page} script {index}:\n{result.stderr}')
+          if missing:
+              raise SystemExit('Broken local page/assets:\n' + '\n'.join(missing))
+          print(f'All local links/assets resolve; {checked_scripts} inline script blocks passed Node syntax checks.')
+          PY
       - name: Check frontend contains no privileged secrets
         shell: bash
         run: |
-          if grep -Eiq 'service_role|SUPABASE_SERVICE_ROLE_KEY|GEMINI_API_KEY' admin.html media-lab.html; then
+          if grep -Eiq 'service_role|SUPABASE_SERVICE_ROLE_KEY|GEMINI_API_KEY' --include='*.html' .; then
             echo "Privileged secret reference found in frontend."
             exit 1
           fi
@@ -141,6 +172,9 @@ jobs:
         run: |
           grep -q 'auth/v1/user' supabase/functions/ai-news-editor/index.ts
           grep -q 'user_profiles' supabase/functions/ai-news-editor/index.ts
+          grep -q 'is_active' supabase/functions/ai-news-editor/index.ts
+          grep -q 'translate' supabase/functions/ai-news-editor/index.ts
+          grep -q 'is_active' supabase/functions/news-source-import/index.ts
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-news-editor/index.ts
           grep -q 'facts.length > 12000' supabase/functions/ai-news-editor/index.ts
           grep -q 'auth/v1/user' supabase/functions/ai-media-assistant/index.ts
