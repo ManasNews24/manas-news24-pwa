@@ -212,6 +212,20 @@ jobs:
           grep -Fq 'for(const field of ["title","summary","body","seo_title","seo_description"])' supabase/functions/news-monitor-worker/index.ts
           echo "Imported-source editorial originality and publisher-name filtering checks passed."
 
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ["supabase/functions/ai-news-editor/index.ts", "supabase/functions/news-monitor-worker/index.ts"]:
+              source = Path(name).read_text(encoding="utf-8")
+              for token in ["const cors", "Deno.serve(", "const publisherPatterns"]:
+                  count = source.count(token)
+                  if count != 1:
+                      raise SystemExit(f"{name}: expected exactly one {token}, found {count}")
+              if "स्रोत का नाम: ${safeSource}" in source:
+                  raise SystemExit(f"{name}: source brand metadata must not be passed into the generation prompt")
+          print("AI function structure and internal-only source metadata checks passed.")
+          PY
+
+
       - name: Check end-to-end automation safeguards
         shell: bash
         run: |

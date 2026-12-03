@@ -58,6 +58,8 @@ ${safeFacts}
  for(const model of ["gemini-3.5-flash-lite","gemini-3.8-flash"]){try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(18000),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.15}})});if(!r.ok)continue;const d=await r.json();const raw=d?.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||"").join("")||"";const out=JSON.parse(raw);
  const publisherPatterns=[
   /(?:अमर\s*उजाला|दैनिक\s*जागरण|दैनिक\s*भास्कर|हिंदुस्तान|हिन्दुस्तान|आज\s*तक|एनडीटीवी|इंडिया\s*टुडे|न्यूज़?\s*18|एबीपी|टीवी\s*9|ज़ी\s*न्यूज़|नवभारत\s*टाइम्स|प्रभात\s*खबर|टाइम्स\s*ऑफ\s*इंडिया|हिंदुस्तान\s*टाइम्स|द\s*इंडियन\s*एक्सप्रेस|बीबीसी\s*हिंदी|रिपब्लिक\s*भारत)\s*(?:की\s*(?:रिपोर्ट|खबर|पड़ताल)(?:\s*में)?\s*(?:(?:बताया|कहा|लिखा)\s*(?:गया|गई)?\s*(?:कि)?|के\s*अनुसार)?|के\s*(?:अनुसार|मुताबिक)|ने\s*(?:बताया|कहा|लिखा)(?:\s*कि)?)/giu,
+
+  /(?:अमर\s*उजाला|दैनिक\s*जागरण|दैनिक\s*भास्कर|हिंदुस्तान|हिन्दुस्तान|आज\s*तक|एनडीटीवी|इंडिया\s*टुडे|न्यूज़?\s*18|एबीपी|टीवी\s*9|ज़ी\s*न्यूज़|नवभारत\s*टाइम्स|प्रभात\s*खबर|टाइम्स\s*ऑफ\s*इंडिया|हिंदुस्तान\s*टाइम्स|द\s*इंडियन\s*एक्सप्रेस|बीबीसी\s*हिंदी|रिपब्लिक\s*भारत)\s*(?:की\s*(?:रिपोर्ट|खबर|पड़ताल)(?:\s*में)?\s*(?:(?:बताया|कहा|लिखा)\s*(?:गया|गई)?\s*(?:कि)?|के\s*अनुसार)?|के\s*(?:अनुसार|मुताबिक)|ने\s*(?:बताया|कहा|लिखा)(?:\s*कि)?)/giu,
   /अमर\s*उजाला/giu,/amar\s*ujala/gi,/amarujala\.com/gi,
   /दैनिक\s*जागरण/giu,/dainik\s*jagran/gi,/jagran\.com/gi,
   /दैनिक\s*भास्कर/giu,/dainik\s*bhaskar/gi,/bhaskar\.com/gi,
