@@ -70,7 +70,26 @@ function renderSelected(){
  $('selectedFiles').querySelectorAll('[data-caption-index]').forEach(el=>el.oninput=()=>{const f=selected[Number(el.dataset.captionIndex)];if(f)selectedCaptions.set(f,el.value)});
 }
 async function ensureBrandLogoReady(){if(brandLogo.complete&&brandLogo.naturalWidth>0)return true;try{await brandLogo.decode()}catch{}if(!brandLogo.naturalWidth)throw new Error('मानस न्यूज का अधिकृत लोगो लोड नहीं हुआ। फोटो/वीडियो अपलोड रोक दिया गया है।');return true}
-function drawUploadBrand(ctx,w,h,maxLogoWidth,margin,alpha=.9){if(!brandLogo.naturalWidth)throw new Error('अधिकृत मानस न्यूज लोगो उपलब्ध नहीं है।');const lw=Math.min(maxLogoWidth,w*.14),lh=lw*brandLogo.height/brandLogo.width,pad=Math.max(6,Math.round(lw*.09)),font=Math.max(12,Math.round(lw*.19));ctx.save();ctx.font='700 '+font+'px system-ui,sans-serif';const label='मानस न्यूज 24',tw=ctx.measureText(label).width,boxH=Math.max(lh,font+pad*2),boxW=lw+tw+pad*3,x=w-margin-boxW,y=h-margin-boxH;ctx.globalAlpha=alpha;ctx.fillStyle='rgba(16,28,54,.78)';ctx.fillRect(x,y,boxW,boxH);ctx.drawImage(brandLogo,x+pad,y+(boxH-lh)/2,lw,lh);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(label,x+pad*2+lw,y+boxH/2);ctx.restore()}
+function drawUploadBrand(ctx,w,h,maxLogoWidth,margin,alpha=.9){
+ if(!brandLogo.naturalWidth)throw new Error('अधिकृत मानस न्यूज लोगो उपलब्ध नहीं है।');
+ const label='स्रोत: मानस न्यूज-24',safeMargin=Math.max(4,Math.min(margin,Math.round(Math.min(w,h)*.025)));
+ let lw=Math.max(10,Math.min(maxLogoWidth,w*.14,(w-safeMargin*2)*.22));
+ let font=Math.max(8,Math.min(14,Math.round(lw*.18))),pad=Math.max(3,Math.min(9,Math.round(lw*.08)));
+ ctx.save();
+ let tw=0,lh=0,boxH=0,boxW=0;
+ for(let i=0;i<5;i++){
+  ctx.font='700 '+font+'px system-ui,sans-serif';tw=ctx.measureText(label).width;lh=lw*brandLogo.height/brandLogo.width;
+  boxH=Math.max(lh,font+pad*2);boxW=lw+tw+pad*3;
+  if(boxW<=w-safeMargin*2)break;
+  lw=Math.max(8,lw*.82);font=Math.max(7,font-1);pad=Math.max(2,pad-1);
+ }
+ if(boxW>w-safeMargin*2){ctx.restore();return}
+ const x=Math.max(safeMargin,w-safeMargin-boxW),y=Math.max(safeMargin,h-safeMargin-boxH);
+ ctx.globalAlpha=alpha;ctx.fillStyle='rgba(16,28,54,.82)';ctx.fillRect(x,y,boxW,boxH);
+ ctx.drawImage(brandLogo,x+pad,y+(boxH-lh)/2,lw,lh);
+ ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(label,x+pad*2+lw,y+boxH/2);
+ ctx.restore();
+}
 async function optimizeNewsImage(file){
  await ensureBrandLogoReady();
  const bmp=await createImageBitmap(file),sourceW=bmp.width,sourceH=bmp.height;
@@ -116,7 +135,7 @@ async function autoAnalyzeUploadedImage(assetId,publicUrlValue,subject,location)
   const {data:{session}}=await supabase.auth.getSession();if(!session)throw new Error('लॉगिन सत्र उपलब्ध नहीं');
   const response=await fetch(URL+'/functions/v1/ai-media-assistant',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':KEY},body:JSON.stringify({public_url:publicUrlValue,subject,location})});
   const payload=await response.json().catch(()=>({error:'AI सेवा से उत्तर नहीं मिला'}));if(!response.ok)throw new Error(payload.error||'AI विश्लेषण विफल');
-  const x=payload.result||{},patch={alt_text:x.alt_text||'',ai_description:x.description||'',category:x.category||undefined,tags:Array.isArray(x.tags)?x.tags:[],ai_metadata:{processing:{image_optimized:true,brand:'मानस न्यूज 24',publication_source:'मानस न्यूज 24'},auto_analysed_at:new Date().toISOString(),cautions:x.cautions||[],ai_caption:''},updated_at:new Date().toISOString()};
+  const x=payload.result||{},patch={alt_text:x.alt_text||'',ai_description:x.description||'',category:x.category||undefined,tags:Array.isArray(x.tags)?x.tags:[],ai_metadata:{processing:{image_optimized:true,brand:'मानस न्यूज 24',publication_source:'मानस न्यूज-24'},auto_analysed_at:new Date().toISOString(),cautions:x.cautions||[],ai_caption:''},updated_at:new Date().toISOString()};
   // Caption field is intentionally untouched: captions must be entered manually.
   const {error}=await supabase.from('media_assets').update(patch).eq('id',assetId);if(error)throw error;
   return {ok:true,cautions:(x.cautions||[]).length};
@@ -142,7 +161,7 @@ $('uploadBtn').onclick=async()=>{
   const {error:upErr}=await supabase.storage.from(BUCKET).upload(path,uploadFile,{contentType:uploadFile.type,upsert:false,cacheControl:'31536000'});if(upErr)throw upErr;uploadedPath=path;
   const url=publicUrl(path);let width=null,height=null;if(type==='image'){try{const b=await createImageBitmap(uploadFile);width=b.width;height=b.height;b.close()}catch{}}
   const caption=(selectedCaptions.get(file)||'').trim(),articleId=$('uploadArticle').value||null;
-  const {data:assetRow,error:dbErr}=await supabase.from('media_assets').insert({uploaded_by:user.id,bucket_name:BUCKET,object_path:path,public_url:url,media_type:type,alt_text:'',caption,original_filename:file.name,mime_type:uploadFile.type,file_size_bytes:uploadFile.size,width,height,location:$('uploadLocation').value.trim(),category:$('uploadCategory').value,credit:'मानस न्यूज 24',rights_status:$('uploadRights').value,status:'pending_review',duplicate_hash:hash,perceptual_hash:ph,article_id:articleId,ai_metadata:{processing:{image_optimized:type==='image',image_max_edge_px:type==='image'?1600:null,image_aspect_ratio_preserved:type==='image',image_enhancement:type==='image'?'subtle_auto':null,image_output_format:type==='image'?'image/webp':null,image_quality_profile:type==='image'?'adaptive_92_88_84':null,video_watermarked:type==='video',brand:'मानस न्यूज 24',publication_source:'मानस न्यूज 24',brand_watermark_applied:type==='image'||type==='video',processed_at:new Date().toISOString()},source_attribution:'मानस न्यूज 24'}}).select('id').single();
+  const {data:assetRow,error:dbErr}=await supabase.from('media_assets').insert({uploaded_by:user.id,bucket_name:BUCKET,object_path:path,public_url:url,media_type:type,alt_text:'',caption,original_filename:file.name,mime_type:uploadFile.type,file_size_bytes:uploadFile.size,width,height,location:$('uploadLocation').value.trim(),category:$('uploadCategory').value,credit:'मानस न्यूज 24',rights_status:$('uploadRights').value,status:'pending_review',duplicate_hash:hash,perceptual_hash:ph,article_id:articleId,ai_metadata:{processing:{image_optimized:type==='image',image_max_edge_px:type==='image'?1600:null,image_aspect_ratio_preserved:type==='image',image_enhancement:type==='image'?'subtle_auto':null,image_output_format:type==='image'?'image/webp':null,image_quality_profile:type==='image'?'adaptive_92_88_84':null,video_watermarked:type==='video',brand:'मानस न्यूज 24',publication_source:'मानस न्यूज-24',brand_watermark_applied:type==='image'||type==='video',processed_at:new Date().toISOString()},source_attribution:'स्रोत: मानस न्यूज-24'}}).select('id').single();
   if(dbErr){await supabase.storage.from(BUCKET).remove([path]);uploadedPath=null;throw dbErr}uploadedPath=null;
   if(type==='image'&&assetRow?.id){setStatus('uploadStatus',file.name+' · फोटो सुरक्षित, AI विवरण तैयार हो रहा है…');const aiResult=await autoAnalyzeUploadedImage(assetRow.id,url,$('uploadSubject').value.trim(),$('uploadLocation').value.trim());if(!aiResult.ok)setStatus('uploadStatus',file.name+' · फोटो सुरक्षित; AI विवरण नहीं बना: '+aiResult.error)}
   await audit('media_uploaded',assetRow?.id||null,{filename:file.name,media_type:type,size_bytes:uploadFile.size,article_id:articleId,processed:true});done++;$('uploadProgress').style.width=Math.round(done/selected.length*100)+'%';setStatus('uploadStatus',done+' / '+selected.length+' फाइलें अपलोड हुईं'+(failed?' · '+failed+' त्रुटि':''));
