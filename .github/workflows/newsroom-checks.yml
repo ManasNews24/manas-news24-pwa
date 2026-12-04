@@ -340,7 +340,12 @@ jobs:
           grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
           grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
           grep -Fq 'video_brand_watermark_applied' admin.html
-          grep -Fq 'manas-news24-launch-v63' sw.js
+          grep -Fq 'bar=Math.min(h*.30,190*sc)' admin.html
+          grep -Fq 'Math.max(42,66*sc)' admin.html
+          grep -Fq 'Math.max(16,24*sc)' admin.html
+          grep -Fq 'Math.max(20,31*sc)' admin.html
+          grep -Fq 'Math.min(124,w*.18)' admin.html
+          grep -Fq 'manas-news24-launch-v64' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
 
       - name: Check new-article video automation controls and processing
@@ -357,5 +362,5 @@ jobs:
           grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
           grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
           grep -Fq 'video_brand_watermark_applied' admin.html
-          grep -Fq 'manas-news24-launch-v63' sw.js
+          grep -Fq 'manas-news24-launch-v64' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
