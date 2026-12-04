@@ -320,3 +320,19 @@ jobs:
           assert.ok(!upload.includes('user?.email||'), 'Email address must never be printed as on-screen reporter identity');
           console.log('SRT parsing, manual subtitle priority, narration alignment selection, and reporter identity privacy passed.');
           JS
+      - name: Check new-article video automation controls and processing
+        shell: bash
+        run: |
+          grep -Fq 'id="articleVideoAutoMode"' admin.html
+          grep -Fq 'id="articleVideoTickerEnabled"' admin.html
+          grep -Fq 'id="articleVideoVoiceoverEnabled"' admin.html
+          grep -Fq 'id="articleVideoVoiceoverConsent"' admin.html
+          grep -Fq 'id="prepareArticleVideoBtn"' admin.html
+          grep -Fq 'async function createArticleVoiceover' admin.html
+          grep -Fq 'async function prepareArticleVideo' admin.html
+          grep -Fq 'videoVoiceoverApplied=!!voiceoverBuffer' admin.html
+          grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
+          grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
+          grep -Fq 'video_brand_watermark_applied' admin.html
+          grep -Fq 'manas-news24-launch-v62' sw.js
+          echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
