@@ -37,6 +37,9 @@ jobs:
           for required in ["media_assets", "ai-media-assistant", "news-media", "photoCanvas", "reelCanvas", "editArticle"]:
               if required not in media:
                   raise SystemExit(f"Missing required media center feature: {required}")
+          for required in ["drawNewsVideoGraphics", "video.duration>90", "reporterPhotoUrl", "duration_seconds:type==='video'", "1 मिनट 30 सेकंड"]:
+              if required not in media:
+                  raise SystemExit(f"Missing automatic video newsroom safeguard/feature: {required}")
           PY
           node --check /tmp/admin.html.mjs
           node --check /tmp/media-lab.html.mjs
