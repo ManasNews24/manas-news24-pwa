@@ -1135,6 +1135,20 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
  #page-editor #articleMediaPanel>.formgrid>.field{width:100%;min-width:0}
  #page-editor .video-control-actions{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;overflow:visible!important}
 }
+
+/* Three compact video feature toggles */
+#page-editor .video-automode-panel{margin:6px 0 0;padding:7px;border:1px solid #e1e6ef;border-radius:10px;background:#f8faff;min-width:0}
+#page-editor .video-feature-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;align-items:stretch}
+#page-editor .video-feature-row button{min-width:0;width:100%;min-height:40px!important;padding:5px 3px!important;border-radius:8px;font-size:clamp(10px,2.7vw,13px)!important;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+#page-editor .video-feature-toggle{border:1px solid #cbd5e1;background:#fff;color:#26354d;font-weight:800}
+#page-editor .video-feature-toggle.is-on{background:#e9f2ff;border-color:#6b91d5;color:#173e78}
+#page-editor .video-feature-toggle:not(.is-on){background:#f1f2f4;color:#657084}
+#page-editor .video-feature-prepare{background:#172b4d;color:#fff;border:1px solid #172b4d;font-weight:900}
+#page-editor .video-cost-consent{display:flex;align-items:center;gap:6px;margin:6px 1px 0;font-size:10px;line-height:1.25;color:#5c6678}
+#page-editor .video-cost-consent input{width:15px;height:15px;min-height:15px;flex:0 0 15px;margin:0}
+#page-editor .video-optional-edit{display:none!important}
+#page-editor #articleVideoAutoStatus{font-size:10px;line-height:1.3;margin-top:3px}
+@media(max-width:380px){#page-editor .video-feature-row{gap:3px}#page-editor .video-feature-row button{font-size:9px!important;padding:4px 1px!important;min-height:38px!important}}
 </style>
 </head>
 <body>
@@ -1242,7 +1256,33 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
          <div id="existingArticleMedia" class="formgrid" style="margin:4px 0 10px"></div>
          <div class="formgrid" style="gap:10px">
           <div class="field"><label for="articleImageFile">🖼️ खबर की फोटो अपलोड करें</label><input id="articleImageFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="articleImagePreview" class="small muted" aria-live="polite"></div><label for="articleImageCaption" style="margin-top:7px">फोटो कैप्शन (मैनुअल)</label><input id="articleImageCaption" maxlength="240" placeholder="स्वयं देखकर फोटो का सही विवरण लिखें…"><small class="muted">फोटो का कैप्शन स्वतः नहीं लिखा जाएगा। कैप्शन खाली छोड़ने पर फोटो बिना कैप्शन के प्रकाशित होगी।</small></div>
-          <div class="field"><label for="articleVideoFile">🎥 खबर का वीडियो अपलोड करें</label><input id="articleVideoFile" type="file" accept="video/mp4,video/webm"><div id="articleVideoPreview" class="small muted" aria-live="polite"></div><div id="articleVideoAutoPanel" class="video-automode-panel"><div class="video-auto-options"><label><input type="checkbox" id="articleVideoAutoMode" checked> मानस न्यूज-24 लोगो और रिपोर्टर पहचान लगाएं</label><label><input type="checkbox" id="articleVideoTickerEnabled" checked> चलती फ्लैश पट्टी लगाएं</label><label><input type="checkbox" id="articleVideoVoiceoverEnabled" checked> खबर के तथ्यों से हिंदी AI वॉयसओवर और सबटाइटल बनाएं</label><label><input type="checkbox" id="articleVideoVoiceoverConsent"> AI वॉयसओवर सेवा के संभावित शुल्क/कोटा उपयोग की अनुमति देता/देती हूं</label><div class="field"><label for="articleVideoTickerText">फ्लैश पट्टी का पाठ</label><input id="articleVideoTickerText" maxlength="180" placeholder="हेडलाइन से स्वतः भरेगा"></div><button class="btn soft" type="button" id="prepareArticleVideoBtn">वीडियो ऑटोमोड से तैयार करें</button><div id="articleVideoAutoStatus" class="small" role="status" aria-live="polite"></div><div id="articleVideoReadyPreview"></div><div id="articleVideoEditControls" class="video-edit-panel"><div class="field"><label for="articleVideoNarration">हिंदी वॉयसओवर लेखन / संपादन</label><textarea id="articleVideoNarration" rows="4" maxlength="1800" placeholder="खबर के तथ्यों से वॉयसओवर का मसौदा यहां आएगा। चाहें तो संपादित करें।"></textarea></div><div class="video-control-actions"><button class="btn soft" type="button" id="articleVideoAddVoice">+ आवाज</button><button class="btn soft" type="button" id="articleVideoRemoveVoice">− आवाज</button><button class="btn soft" type="button" id="articleVideoAddTicker">+ फ्लैश</button><button class="btn soft" type="button" id="articleVideoRemoveTicker">− फ्लैश</button><button class="btn soft" type="button" id="articleVideoRebuild">लागू करें</button><button class="btn danger" type="button" id="articleVideoRemoveAll">हटाएं</button></div><div class="small muted" id="articleVideoEditStatus" aria-live="polite"></div></div></div></div><label for="articleVideoCaption" style="margin-top:7px">वीडियो कैप्शन</label><input id="articleVideoCaption" maxlength="240" placeholder="वीडियो का संक्षिप्त विवरण लिखें…"></div>
+          <div class="field"><label for="articleVideoFile">🎥 खबर का वीडियो अपलोड करें</label><input id="articleVideoFile" type="file" accept="video/mp4,video/webm"><div id="articleVideoPreview" class="small muted" aria-live="polite"></div><div id="articleVideoAutoPanel" class="video-automode-panel">
+ <div class="video-feature-row" role="group" aria-label="वीडियो सुविधाएं">
+  <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleBrand" aria-pressed="true">✓ लोगो व रिपोर्टर</button>
+  <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleTicker" aria-pressed="true">✓ फ्लैश पट्टी</button>
+  <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleVoice" aria-pressed="true">✓ वॉयसओवर</button>
+  <button type="button" class="video-feature-prepare" id="prepareArticleVideoBtn">वीडियो तैयार करें</button>
+ </div>
+ <label class="video-cost-consent" for="articleVideoVoiceoverConsent"><input type="checkbox" id="articleVideoVoiceoverConsent"> वॉयसओवर सेवा के संभावित शुल्क/कोटा की अनुमति</label>
+ <div id="articleVideoAutoStatus" class="small" role="status" aria-live="polite"></div>
+ <div id="articleVideoReadyPreview"></div>
+ <div id="articleVideoEditControls" class="video-edit-panel video-optional-edit">
+  <div class="field"><label for="articleVideoNarration">वॉयसओवर पाठ</label><textarea id="articleVideoNarration" rows="4" maxlength="1800" placeholder="खबर के तथ्यों से वॉयसओवर का मसौदा"></textarea></div>
+  <div class="field"><label for="articleVideoTickerText">फ्लैश पट्टी का पाठ</label><input id="articleVideoTickerText" maxlength="180" placeholder="हेडलाइन से स्वतः भरेगा"></div>
+  <div class="video-control-actions">
+   <button class="btn soft" type="button" id="articleVideoAddVoice">वॉयसओवर जोड़ें</button>
+   <button class="btn soft" type="button" id="articleVideoRemoveVoice">वॉयसओवर हटाएं</button>
+   <button class="btn soft" type="button" id="articleVideoAddTicker">फ्लैश पट्टी जोड़ें</button>
+   <button class="btn soft" type="button" id="articleVideoRemoveTicker">फ्लैश पट्टी हटाएं</button>
+   <button class="btn soft" type="button" id="articleVideoRebuild">बदलाव लागू करें</button>
+   <button class="btn danger" type="button" id="articleVideoRemoveAll">वीडियो हटाएं</button>
+  </div>
+  <div class="small muted" id="articleVideoEditStatus" aria-live="polite"></div>
+ </div>
+ <input type="checkbox" id="articleVideoAutoMode" checked hidden>
+ <input type="checkbox" id="articleVideoTickerEnabled" checked hidden>
+ <input type="checkbox" id="articleVideoVoiceoverEnabled" checked hidden>
+</div><label for="articleVideoCaption" style="margin-top:7px">वीडियो कैप्शन</label><input id="articleVideoCaption" maxlength="240" placeholder="वीडियो का संक्षिप्त विवरण लिखें…"></div>
          </div>
          <input type="hidden" id="imageUrl"><input type="hidden" id="videoUrl">
          
@@ -1884,6 +1924,16 @@ const draw=()=>{if(video.ended)return;if(video.readyState>=2){ctx.drawImage(vide
 if(ac.state==='suspended')await ac.resume();await video.play().catch(()=>{throw new Error('वीडियो चलाने की अनुमति नहीं मिली। Chrome में पेज खुला रखकर दोबारा प्रयास करें।')});if(voice)voice.start(0);recorder.start(1000);draw();await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('वीडियो प्रोसेसिंग बीच में रुक गई।')),(video.duration+25)*1000);video.onended=()=>{clearTimeout(timer);resolve()};video.onerror=()=>{clearTimeout(timer);reject(new Error('वीडियो पढ़ने में त्रुटि हुई।'))}});cancelAnimationFrame(raf);if(recorder.state!=='inactive')recorder.stop();const blob=await stopped;if(!blob.size)throw new Error('तैयार वीडियो खाली है।');const out=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webm',{type:'video/webm',lastModified:Date.now()});out.videoDurationSeconds=Number(video.duration.toFixed(2));out.videoAudioEnhanced=true;out.videoVoiceoverApplied=!!voiceoverBuffer;out.videoFlashTickerApplied=!!ticker;out.videoSubtitleApplied=!!voiceoverBuffer;out.videoBrandWatermarkApplied=true;if(out.size>50*1024*1024)throw new Error('तैयार वीडियो 50 MB से बड़ा है।');return out}finally{cancelAnimationFrame(raf);if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch{}}stream?.getTracks().forEach(t=>t.stop());try{voice?.stop()}catch{}ac?.close().catch(()=>{});video.pause();URL.revokeObjectURL(src)}}
 let articleVoiceoverBuffer=null,articleVoiceoverRemoved=false;
 async function prepareArticleVideo(file,opts={}){if(!file)throw new Error('पहले वीडियो चुनें।');const status=$('articleVideoAutoStatus');let script=String($('articleVideoNarration').value||'').trim();if(!script)script=buildArticleVoiceoverScript();$('articleVideoNarration').value=script;let buffer=opts.voice===false?null:(!$('articleVideoVoiceoverEnabled').checked?null:articleVoiceoverBuffer);if(opts.voice===true||(!articleVoiceoverRemoved&&$('articleVideoAutoMode').checked&&$('articleVideoVoiceoverEnabled').checked&&!buffer)){if(!script||script.length<80)throw new Error('वॉयसओवर के लिए हेडलाइन और पर्याप्त तथ्य भरें।');if(!$('articleVideoVoiceoverConsent').checked)throw new Error('AI वॉयसओवर की संभावित शुल्क/कोटा अनुमति चुनें।');if(!confirm('हिंदी AI वॉयसओवर सेवा का उपयोग होगा। मुफ्त कोटा समाप्त होने पर शुल्क लग सकता है। अनुमति देते हैं?'))throw new Error('AI वॉयसओवर की अनुमति नहीं दी गई।');status.textContent='हिंदी AI वॉयसओवर तैयार हो रहा है…';buffer=await createArticleVoiceover(script);articleVoiceoverBuffer=buffer;articleVoiceoverRemoved=false;}if(opts.voice===false){buffer=null;articleVoiceoverBuffer=null;articleVoiceoverRemoved=true;}status.textContent='लोगो, रिपोर्टर पहचान और चुनी गई सुविधाओं के साथ वीडियो तैयार हो रहा है…';const tickerOn=opts.ticker!==undefined?opts.ticker:$('articleVideoTickerEnabled').checked;$('articleVideoTickerEnabled').checked=tickerOn;const processed=await watermarkArticleVideo(file,{voiceScript:script},buffer,tickerOn?($('articleVideoTickerText').value.trim()||$('title').value.trim()):'');articleProcessedFiles.set($('articleVideoFile'),processed);const host=$('articleVideoReadyPreview');if(host.dataset.url)URL.revokeObjectURL(host.dataset.url);const url=URL.createObjectURL(processed);host.dataset.url=url;host.innerHTML='';const v=document.createElement('video');v.src=url;v.controls=true;v.playsInline=true;v.style.cssText='display:block;width:100%;max-width:520px;max-height:320px;background:#111;border-radius:10px;margin-top:8px';host.appendChild(v);const dl=document.createElement('a');dl.href=url;dl.download=processed.name;dl.className='btn soft';dl.textContent='तैयार वीडियो डाउनलोड करें';dl.style.cssText='display:inline-flex;margin-top:8px;text-decoration:none';host.appendChild(dl);status.textContent='✓ तैयार वीडियो '+(processed.size/1024/1024).toFixed(1)+' MB · लोगो, फ्लैश और वॉयसओवर की स्थिति दर्ज';$('articleVideoEditStatus').textContent='बदलाव लागू हो गए। तैयार वीडियो नीचे चलाकर जांचें।';return processed}
+
+function syncArticleVideoFeatureButtons(){
+ const pairs=[['articleVideoToggleBrand','articleVideoAutoMode','लोगो व रिपोर्टर'],['articleVideoToggleTicker','articleVideoTickerEnabled','फ्लैश पट्टी'],['articleVideoToggleVoice','articleVideoVoiceoverEnabled','वॉयसओवर']];
+ for(const [buttonId,inputId,label] of pairs){const b=$(buttonId),input=$(inputId);if(!b||!input)continue;b.classList.toggle('is-on',input.checked);b.setAttribute('aria-pressed',String(input.checked));b.textContent=(input.checked?'✓ ':'○ ')+label;}
+}
+for(const [buttonId,inputId] of [['articleVideoToggleBrand','articleVideoAutoMode'],['articleVideoToggleTicker','articleVideoTickerEnabled'],['articleVideoToggleVoice','articleVideoVoiceoverEnabled']]){
+ $(buttonId).onclick=()=>{const input=$(inputId);input.checked=!input.checked;syncArticleVideoFeatureButtons();};
+}
+syncArticleVideoFeatureButtons();
+
 $('prepareArticleVideoBtn').onclick=async()=>{const file=$('articleVideoFile').files?.[0];if(!file){toast('पहले वीडियो चुनें।');return}const btn=$('prepareArticleVideoBtn');btn.disabled=true;try{await prepareArticleVideo(file)}catch(e){$('articleVideoAutoStatus').textContent='तैयारी विफल: '+e.message;toast(e.message)}finally{btn.disabled=false}};
 $('articleVideoNarration').value='';
 $('articleVideoAddVoice').onclick=async()=>{try{await prepareArticleVideo($('articleVideoFile').files?.[0],{voice:true})}catch(e){$('articleVideoEditStatus').textContent='वॉयसओवर नहीं जुड़ा: '+e.message;toast(e.message)}};
