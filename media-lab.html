@@ -177,7 +177,7 @@ async function autoAnalyzeUploadedImage(assetId,publicUrlValue,subject,location)
   if(readError)throw readError;
   const priorMeta=current?.ai_metadata&&typeof current.ai_metadata==='object'?current.ai_metadata:{};
   const patch={alt_text:x.alt_text||'',ai_description:x.description||'',category:x.category||undefined,tags:Array.isArray(x.tags)?x.tags:[],ai_metadata:{...priorMeta,processing:{...(priorMeta.processing||{}),image_optimized:true,brand:'मानस न्यूज-24'},auto_analysed_at:new Date().toISOString(),cautions:x.cautions||[]},updated_at:new Date().toISOString()};
-  // AI कैप्शन सुझाव के रूप में सुरक्षित होगा; प्रकाशित कैप्शन संपादक की स्वीकृति के बिना नहीं बदलेगा।
+  // AI केवल alt text और दृश्य-विवरण भरता है; फोटो कैप्शन हमेशा मैन्युअल रहेगा।
   const {error}=await supabase.from('media_assets').update(patch).eq('id',assetId);if(error)throw error;
   return {ok:true,cautions:(x.cautions||[]).length};
  }catch(error){console.warn('Automatic media AI analysis skipped:',error);return {ok:false,error:error.message||'AI विश्लेषण उपलब्ध नहीं'};}
