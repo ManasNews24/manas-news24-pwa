@@ -1144,7 +1144,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
      <a class="featurecard" href="./news-sources.html"><b>14 · अधिकृत समाचार स्रोत</b><span>स्रोत, लिंक और मीडिया अधिकार का रिकॉर्ड रखें</span><small>एडमिन सुविधा</small></a>
      <a class="featurecard" href="./daily-edition.html"><b>15 · दैनिक ई-अखबार</b><span>प्रकाशित खबरों की तारीखवार सूची और संस्करण देखें</span><small>उपलब्ध · प्रकाशित खबरों पर आधारित</small></a>
      <a class="featurecard" href="./operations-center.html"><b>22 · संचालन एवं गुणवत्ता रिपोर्ट</b><span>डेटाबेस, टीम, पुश सदस्यता, मीडिया और गतिविधि की स्थिति देखें</span><small>एडमिन निरीक्षण केंद्र</small></a>
-     <a class="featurecard" href="./media-lab.html"><b>07 · स्मार्ट एआई मीडिया सेंटर</b><span>फोटो, वीडियो, ऑडियो, एआई विवरण, डुप्लीकेट जांच, संपादन और समाचार से मीडिया जोड़ें</span><small>एकीकृत मीडिया लाइब्रेरी · मोबाइल अनुकूल</small></a>
+     <a class="featurecard" href="./media-lab.html"><b>07 · स्मार्ट मीडिया सेंटर</b><span>फोटो, वीडियो, ऑडियो, स्वचालित विवरण, डुप्लीकेट जांच, संपादन और समाचार से मीडिया जोड़ें</span><small>एकीकृत मीडिया लाइब्रेरी · मोबाइल अनुकूल</small></a>
      <a class="featurecard" href="./social-poster.html"><b>09 · सोशल पोस्टर</b><span>शीर्षक, विवरण और फोटो से PNG पोस्टर बनाएं</span><small>उपलब्ध · मोबाइल पर डाउनलोड और शेयर</small></a>
      <a class="featurecard" href="./local-news.html"><b>11 · पर्सनलाइज्ड न्यूज फीड</b><span>स्थान और श्रेणी चुनकर खबरें पढ़ें</span><small>उपलब्ध · पसंद इसी डिवाइस में सुरक्षित</small></a>
      <a class="featurecard" href="./notify.html"><b>12 · स्मार्ट पुश नोटिफिकेशन</b><span>पाठकों को नई खबर की सूचना</span><small>आंशिक · Android subscription परीक्षण बाकी</small></a>
@@ -1184,7 +1184,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
         <div class="panel" id="articleMediaPanel" style="margin:8px 0;border:0;border-radius:12px;padding:10px;background:#fff">
          <div id="existingArticleMedia" class="formgrid" style="margin:4px 0 10px"></div>
          <div class="formgrid" style="gap:10px">
-          <div class="field"><label for="articleImageFile">🖼️ खबर की फोटो अपलोड करें</label><input id="articleImageFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="articleImagePreview" class="small muted" aria-live="polite"></div><label for="articleImageCaption" style="margin-top:7px">फोटो कैप्शन (मैनुअल)</label><input id="articleImageCaption" maxlength="240" placeholder="स्वयं देखकर फोटो का सही विवरण लिखें…"><small class="muted">AI स्वतः कैप्शन नहीं लिखेगा। कैप्शन खाली छोड़ने पर फोटो बिना कैप्शन के प्रकाशित होगी।</small></div>
+          <div class="field"><label for="articleImageFile">🖼️ खबर की फोटो अपलोड करें</label><input id="articleImageFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="articleImagePreview" class="small muted" aria-live="polite"></div><label for="articleImageCaption" style="margin-top:7px">फोटो कैप्शन (मैनुअल)</label><input id="articleImageCaption" maxlength="240" placeholder="स्वयं देखकर फोटो का सही विवरण लिखें…"><small class="muted">फोटो का कैप्शन स्वतः नहीं लिखा जाएगा। कैप्शन खाली छोड़ने पर फोटो बिना कैप्शन के प्रकाशित होगी।</small></div>
           <div class="field"><label for="articleVideoFile">🎥 खबर का वीडियो अपलोड करें</label><input id="articleVideoFile" type="file" accept="video/mp4,video/webm"><div id="articleVideoPreview" class="small muted" aria-live="polite"></div><label for="articleVideoCaption" style="margin-top:7px">वीडियो कैप्शन</label><input id="articleVideoCaption" maxlength="240" placeholder="वीडियो का संक्षिप्त विवरण लिखें…"></div>
          </div>
          <input type="hidden" id="imageUrl"><input type="hidden" id="videoUrl">
@@ -1363,7 +1363,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
   <div class="panelhead"><div><div class="eyebrow">EDITORIAL REVIEW DESK</div><h3 id="reviewTitle">संपादकीय समीक्षा</h3></div><button class="btn soft" type="button" id="closeReview">बंद करें</button></div>
   <div id="reviewMeta" class="small muted" style="margin-bottom:12px"></div>
   <div id="reviewMediaPreview" class="notice" style="margin:10px 0;display:grid;gap:10px"></div>
-  <div class="field" style="margin:8px 0 14px"><label for="reviewImageCaption">फोटो कैप्शन (संपादक/प्रधान संपादक द्वारा मैनुअल पुष्टि)</label><input id="reviewImageCaption" maxlength="240" placeholder="फोटो देखकर सही कैप्शन स्वयं लिखें…"><small class="muted">AI से बना पुराना कैप्शन स्वतः नहीं दिखेगा। खाली रखने पर कैप्शन प्रकाशित नहीं होगा।</small></div>
+  <div class="field" style="margin:8px 0 14px"><label for="reviewImageCaption">फोटो कैप्शन (संपादक/प्रधान संपादक द्वारा मैनुअल पुष्टि)</label><input id="reviewImageCaption" maxlength="240" placeholder="फोटो देखकर सही कैप्शन स्वयं लिखें…"><small class="muted">स्वचालित रूप से तैयार पुराना कैप्शन स्वतः नहीं दिखेगा। खाली रखने पर कैप्शन प्रकाशित नहीं होगा।</small></div>
   <div class="field" style="margin:8px 0 14px"><label for="reviewMediaRights">फोटो/वीडियो के उपयोग अधिकार की पुष्टि</label><select id="reviewMediaRights"><option value="owned">अपनी/मानस न्यूज-24 की सामग्री</option><option value="licensed">लिखित अनुमति/लाइसेंस प्राप्त</option><option value="public_domain">सार्वजनिक डोमेन</option><option value="permission_pending">अनुमति की पुष्टि लंबित</option><option value="restricted">सीमित उपयोग — प्रकाशित न करें</option></select><small class="muted">केवल वास्तविक पुष्टि के आधार पर स्थिति चुनें।</small></div>
   <div class="panel" style="padding:12px;margin:8px 0 14px">
    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>फोटो संपादन</strong><button class="btn soft" type="button" id="reviewPhotoEditOpen">✎ फोटो एडिट करें</button></div>
@@ -2050,7 +2050,7 @@ $('reviewAiRevise').onclick=async()=>{
   const current='वर्तमान शीर्षक: '+$('reviewEditTitle').value.trim()+'\nवर्तमान परिचय: '+$('reviewEditSummary').value.trim()+'\nवर्तमान खबर: '+$('reviewEditBody').value.trim();
   const facts=(raw?'मूल रिपोर्टर तथ्य:\n'+raw+'\n\n':'')+current;
   const response=await fetch(SUPABASE_URL+'/functions/v1/ai-news-editor',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({mode:'revise',headline:$('reviewEditTitle').value.trim(),summary:$('reviewEditSummary').value.trim(),facts,category:article?.news_categories?.name||'',source_note:article?.source_note||'',instruction:'संपादक द्वारा किए गए संशोधनों को प्राथमिकता दें। नाम, पद, स्थान, तारीख, संख्या, आरोप और बयान न बदलें। कोई नया तथ्य न जोड़ें। मूल तथ्य और वर्तमान संशोधन में अंतर हो तो उसे सावधानी/पुष्टि के लिए स्पष्ट करें।'})});
-  const payload=await response.json().catch(()=>({error:'AI से उत्तर नहीं मिला।'}));
+  const payload=await response.json().catch(()=>({error:'सेवा से उत्तर नहीं मिला।'}));
   if(!response.ok)throw new Error(payload.error||'सुधार पूरा नहीं हुआ।');
   const result=payload.result;
   $('reviewEditTitle').value=result.title||$('reviewEditTitle').value;
@@ -2186,7 +2186,7 @@ async function runAiEditor(mode){
   $('aiStatus').textContent=sourceImportMeta?'मौलिक खबर तैयार है। तथ्य-कवरेज जाँचें, मूल पाठ से नाम/आंकड़े/घटनाक्रम मिलाएं और फिर संपादकीय मंजूरी दें।':'खबर तैयार है। इसी बॉक्स में पढ़ें और संशोधन करें। दोबारा दबाने पर नया प्रारूप बनेगा।';
   return true;
  }catch(err){
-  const message=err.name==='AbortError'?'उत्तर तैयार होने में 90 सेकंड से अधिक लगे। इंटरनेट जांचकर दोबारा प्रयास करें।':(err.message||'AI खबर तैयार नहीं हो सकी।');
+  const message=err.name==='AbortError'?'उत्तर तैयार होने में 90 सेकंड से अधिक लगे। इंटरनेट जांचकर दोबारा प्रयास करें।':(err.message||'खबर तैयार नहीं हो सकी।');
   $('aiStatus').textContent='खबर तैयार नहीं हुई: '+message;$('aiResult').textContent='समस्या: '+message+'\nकच्ची खबर सुरक्षित है। आप दोबारा प्रयास कर सकते हैं।';$('aiResult').classList.remove('hidden');
   return false;
  }finally{
