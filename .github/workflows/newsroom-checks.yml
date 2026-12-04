@@ -30,7 +30,7 @@ jobs:
               Path(f"/tmp/{name}.mjs").write_text("\n".join(inline), encoding="utf-8")
               print(f"{name}: found {len(inline)} inline script block(s).")
           admin = Path("admin.html").read_text(encoding="utf-8")
-          for required in ["loginForm", "articleForm", "ai-news-editor", "aiApplyBtn", "स्मार्ट एआई मीडिया सेंटर"]:
+          for required in ["loginForm", "articleForm", "ai-news-editor", "aiApplyBtn", "स्मार्ट मीडिया सेंटर"]:
               if required not in admin:
                   raise SystemExit(f"Missing required newsroom element: {required}")
           media = Path("media-lab.html").read_text(encoding="utf-8")
@@ -92,7 +92,7 @@ jobs:
           assert.ok(!mediaSource.includes("||$('uploadSubject').value.trim()"), 'Upload subject must never be copied into a photo caption');
           assert.ok(mediaSource.includes("const patch={alt_text:x.alt_text||a.alt_text"), 'AI analysis must continue updating descriptive metadata');
           assert.ok(!mediaSource.includes('caption:x.caption||a.caption'), 'AI photo analysis must never overwrite a manual caption');
-          const imageOptimizer = mediaSource.slice(mediaSource.indexOf('async function optimizeNewsImage(file){'), mediaSource.indexOf('\nasync function watermarkNewsVideo', mediaSource.indexOf('async function optimizeNewsImage(file){')));
+          const imageOptimizer = mediaSource.slice(mediaSource.indexOf("async function optimizeNewsImage(file,source=''){"), mediaSource.indexOf('\nasync function watermarkNewsVideo', mediaSource.indexOf('async function optimizeNewsImage(file){')));
           assert.ok(imageOptimizer.includes('encode(1600,.92)'), 'Media-library photos must use a 1600px Blogger-ready output at high quality first');
           assert.ok(imageOptimizer.includes('encode(1600,.88)') && imageOptimizer.includes('encode(1600,.84)'), 'Large photos must use adaptive WebP compression rather than fixed low quality');
           assert.ok(imageOptimizer.includes('Math.min(1,maxEdge/Math.max(sourceW,sourceH))'), 'Photo resizing must preserve the original aspect ratio and never upscale');
@@ -100,11 +100,13 @@ jobs:
           assert.ok(imageOptimizer.includes("'image/webp',quality"), 'Optimized media-library photos must be encoded as WebP');
           assert.ok(mediaSource.includes('image_max_edge_px:type===\'image\'?1600:null'), 'Photo optimization settings must be recorded in media metadata');
           const brandHelper = mediaSource.slice(mediaSource.indexOf('function drawUploadBrand('), mediaSource.indexOf('\nasync function optimizeNewsImage', mediaSource.indexOf('function drawUploadBrand(')));
-          assert.ok(brandHelper.includes("const label='स्रोत: मानस न्यूज-24'"), 'Every automatically branded upload must visibly identify the publication source');
+          assert.ok(brandHelper.includes("const label='मानस न्यूज-24'") && brandHelper.includes("cleanSource"), 'Every automatically branded upload must show the official brand and only the entered real source');
           assert.ok(brandHelper.includes('Math.max(safeMargin,w-safeMargin-boxW)'), 'Source watermark must stay inside narrow and portrait photos');
           assert.ok(brandHelper.includes('ctx.drawImage(brandLogo'), 'The official Manas News logo must be composited into the watermark');
-          assert.ok(mediaSource.includes("source_attribution:'स्रोत: मानस न्यूज-24'"), 'Photo metadata must record the same explicit source attribution');
+          assert.ok(mediaSource.includes("source_attribution:$('uploadCredit').value.trim()?'स्रोत: '+$('uploadCredit').value.trim():'स्रोत विवरण लंबित'"), 'Photo metadata must preserve the entered source or mark it pending without inventing a credit');
+          assert.ok(mediaSource.includes('original_object_path:uploadedOriginalPath||null'), 'The untouched original image must remain safely stored alongside the optimized copy');
           assert.ok(mediaSource.includes("brandLogo.src='./icon-192.png'"), 'Watermark must use the repository-approved Manas News app/logo asset');
+          assert.ok(mediaSource.includes("if(brandLogo.complete&&brandLogo.naturalWidth)"), 'Photo studio branding must not offer an unbranded output');
           const summarySource = aiEditor.slice(summaryStart, summaryEnd).replaceAll(': unknown', '').replaceAll(': string', '');
           const completeSummary = new Function(summarySource + '; return completeSummary;')();
           const incomplete = completeSummary('पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से इस सनसनीखेज मामले की', 'पुलिस ने 40 से अधिक सीसीटीवी कैमरों की फुटेज को मुख्य आधार बनाया है। शामली, पानीपत और रोहतक की पुलिस टीमें संयुक्त रूप से जांच कर रही हैं।');
@@ -250,4 +252,6 @@ jobs:
           grep -Fq "order('source_published_at',{ascending:false,nullsFirst:false})" news-pipeline.html
           grep -Fq "['dismissed','converted','published'].includes(x.editorial_status)" news-pipeline.html
           grep -Fq '!["published","converted","dismissed"].includes(ex.editorial_status)' supabase/functions/news-monitor-worker/index.ts
-          echo "Manual captions, automatic image processing, live Blogger media verification, safe archival and RSS safeguards passed."
+          grep -Fq "x.media_type==='image'&&!String(x.credit||'').trim()" blogger-publish.html
+          grep -Fq "const photoCredit=String(m.credit||'').trim()" blogger-publish.html
+          echo "Manual captions, verified photo credits, automatic image processing, live Blogger media verification, safe archival and RSS safeguards passed."
