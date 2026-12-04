@@ -131,7 +131,11 @@ jobs:
           assert.ok(mediaSource.includes("mime.includes('l16')||mime.includes('pcm')"), 'Gemini raw PCM/L16 voiceover must be decoded without decodeAudioData');
           assert.ok(mediaSource.includes('videoSubtitleApplied') && mediaSource.includes('videoBrandWatermarkApplied'), 'Processed video must record subtitle and logo processing flags');
           const swSource = fs.readFileSync('sw.js', 'utf8');
-          assert.ok(swSource.includes('manas-news24-launch-v59'), 'Media center repair must invalidate the previous offline app cache');
+          assert.ok(swSource.includes('manas-news24-launch-v60'), 'Media center repair must invalidate the previous offline app cache');
+          assert.ok(mediaSource.includes('id="videoVoiceoverConsent"'), 'AI voiceover must require a clear one-time cost permission');
+          assert.ok(upload.includes("else if(!$('videoVoiceoverConsent').checked)"), 'Voiceover must clearly explain when cost permission is missing');
+          assert.ok(upload.includes("else{const narration=buildFactualVoiceover(selectedArticle);"), 'Voiceover should automatically generate after article selection and explicit permission');
+          assert.ok(mediaSource.includes('mime.match(/rate=(\\d+)/)') && mediaSource.includes('mime.match(/channels=(\\d+)/)'), 'PCM sample rate and channel metadata must parse correctly');
           console.log('Automatic Blogger label behavior checks passed.');
           JS
       - name: Check retired PageMaker references
