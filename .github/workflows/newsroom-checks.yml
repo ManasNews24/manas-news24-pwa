@@ -133,8 +133,9 @@ jobs:
           const swSource = fs.readFileSync('sw.js', 'utf8');
           assert.ok(swSource.includes('manas-news24-launch-v60'), 'Media center repair must invalidate the previous offline app cache');
           assert.ok(mediaSource.includes('id="videoVoiceoverConsent"'), 'AI voiceover must require a clear one-time cost permission');
-          assert.ok(upload.includes("else if(!$('videoVoiceoverConsent').checked)"), 'Voiceover must clearly explain when cost permission is missing');
-          assert.ok(upload.includes("else{const narration=buildFactualVoiceover(selectedArticle);"), 'Voiceover should automatically generate after article selection and explicit permission');
+          const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
+          assert.ok(voiceoverUpload.includes("else if(!$('videoVoiceoverConsent').checked)"), 'Voiceover must clearly explain when cost permission is missing');
+          assert.ok(voiceoverUpload.includes("else{const narration=buildFactualVoiceover(selectedArticle);"), 'Voiceover should automatically generate after article selection and explicit permission');
           assert.ok(mediaSource.includes('mime.match(/rate=(\\d+)/)') && mediaSource.includes('mime.match(/channels=(\\d+)/)'), 'PCM sample rate and channel metadata must parse correctly');
           console.log('Automatic Blogger label behavior checks passed.');
           JS
