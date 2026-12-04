@@ -115,7 +115,7 @@ async function optimizeNewsImage(file,source=''){
 }
 function parseManualSrt(raw){
  const stamp=v=>{const m=String(v||'').trim().replace(',', '.').match(/^(?:(\d+):)?(\d{2}):(\d{2})\.(\d{1,3})$/);if(!m)return NaN;return Number(m[1]||0)*3600+Number(m[2])*60+Number(m[3])+Number((m[4]+'00').slice(0,3))/1000};
- return String(raw||'').replace(/^\\uFEFF/,'').split(/\\r?\\n\\s*\\r?\\n/).map(block=>{const lines=block.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);const i=lines.findIndex(x=>x.includes('-->'));if(i<0)return null;const [a,b]=lines[i].split('-->').map(x=>x.trim().split(/\\s+/)[0]);const start=stamp(a),end=stamp(b),text=lines.slice(i+1).join(' ').replace(/<[^>]*>/g,'').slice(0,180);return Number.isFinite(start)&&Number.isFinite(end)&&end>start&&text?{start,end,text}:null}).filter(Boolean).sort((a,b)=>a.start-b.start);
+ return String(raw||'').replace(/^\uFEFF/,'').split(/\\r?\\n\\s*\\r?\\n/).map(block=>{const lines=block.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);const i=lines.findIndex(x=>x.includes('-->'));if(i<0)return null;const [a,b]=lines[i].split('-->').map(x=>x.trim().split(/\\s+/)[0]);const start=stamp(a),end=stamp(b),text=lines.slice(i+1).join(' ').replace(/<[^>]*>/g,'').slice(0,180);return Number.isFinite(start)&&Number.isFinite(end)&&end>start&&text?{start,end,text}:null}).filter(Boolean).sort((a,b)=>a.start-b.start);
 }
 function drawManualSubtitle(ctx,w,h,currentTime,cues){
  if(!Array.isArray(cues)||!cues.length)return;const cue=cues.find(x=>currentTime>=x.start&&currentTime<=x.end);if(!cue)return;
@@ -150,7 +150,7 @@ function drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,r
 }
 async function watermarkNewsVideo(file,source='',headline='',place='',reporterName='',designation='',reporterPhotoUrl='',subtitleCues=[]){
  await ensureBrandLogoReady();if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('इस ब्राउजर में वीडियो वॉटरमार्क प्रोसेसिंग उपलब्ध नहीं है। वीडियो अपलोड नहीं हुआ।');
- const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';video.muted=true;let raf=0,stream=null,capture=null,recorder=null,reporterPhoto=null,audioContext=null,audioSource=null,audioCompressor=null,audioHighpass=null,audioDestination=null,audioEnhanced=false;
+ const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';video.muted=false;let raf=0,stream=null,capture=null,recorder=null,reporterPhoto=null,audioContext=null,audioSource=null,audioCompressor=null,audioHighpass=null,audioDestination=null,audioEnhanced=false;
  try{
   await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('वीडियो पढ़ा नहीं जा सका'));});
   if(!Number.isFinite(video.duration)||video.duration<=0||video.duration>90)throw new Error('वीडियो की अधिकतम अवधि 1 मिनट 30 सेकंड है। इससे लंबा वीडियो अपलोड नहीं होगा।');
