@@ -173,10 +173,15 @@ async function watermarkNewsVideo(file,source='',headline='',place='',reporterNa
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('इस ब्राउजर में समर्थित वीडियो कोडेक नहीं मिला।');
   recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000,audioBitsPerSecond:128000});const chunks=[];
   const stopped=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onerror=()=>reject(new Error('वीडियो रिकॉर्डिंग विफल हुई'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}))});
-  const draw=()=>{if(video.ended||video.paused)return;ctx.drawImage(video,0,0,w,h);drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashEnabled?flashText:'',video.currentTime);drawManualSubtitle(ctx,w,h,video.currentTime,subtitleCues);drawUploadBrand(ctx,w,h,Math.min(92,w*.14),14,.92,source);raf=requestAnimationFrame(draw)};
-  recorder.start(1000);if(audioContext&&audioContext.state==='suspended')await audioContext.resume();if(voiceoverSource){voiceoverSource.onended=()=>{};voiceoverSource.start(0)}await video.play().catch(()=>{throw new Error('वीडियो चलाने की अनुमति नहीं मिली। Chrome में पेज खुला रखकर दोबारा प्रयास करें।')});draw();await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('वीडियो प्रोसेसिंग बीच में रुक गई। पेज खुला रखकर दोबारा प्रयास करें।')),(video.duration+25)*1000);video.onended=()=>{clearTimeout(timer);resolve()};video.onerror=()=>{clearTimeout(timer);reject(new Error('वीडियो पढ़ने में त्रुटि हुई।'))}});cancelAnimationFrame(raf);recorder.stop();
+  const draw=()=>{if(video.ended)return;if(video.readyState>=2){ctx.drawImage(video,0,0,w,h);drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashEnabled?flashText:'',video.currentTime);drawManualSubtitle(ctx,w,h,video.currentTime,subtitleCues);drawUploadBrand(ctx,w,h,Math.min(92,w*.14),14,.92,source);}raf=requestAnimationFrame(draw)};
+  if(audioContext&&audioContext.state==='suspended')await audioContext.resume();
+  await video.play().catch(()=>{throw new Error('वीडियो चलाने की अनुमति नहीं मिली। Chrome में पेज खुला रखकर दोबारा प्रयास करें।')});
+  if(voiceoverSource){voiceoverSource.onended=()=>{};voiceoverSource.start(0)}
+  recorder.start(1000);draw();
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('वीडियो प्रोसेसिंग बीच में रुक गई। पेज खुला रखकर दोबारा प्रयास करें।')),(video.duration+25)*1000);video.onended=()=>{clearTimeout(timer);resolve()};video.onerror=()=>{clearTimeout(timer);reject(new Error('वीडियो पढ़ने में त्रुटि हुई।'))}});
+  cancelAnimationFrame(raf);if(recorder.state!=='inactive')recorder.stop();
   const blob=await stopped;stream.getTracks().forEach(t=>t.stop());if(!blob.size)throw new Error('वॉटरमार्क वीडियो खाली बना।');
-  const out=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webm',{type:'video/webm',lastModified:Date.now()});out.videoDurationSeconds=Number(video.duration.toFixed(2));out.videoAudioEnhanced=audioEnhanced;out.videoVoiceoverApplied=!!voiceoverBuffer;out.videoFlashTickerApplied=!!(flashEnabled&&flashText);if(out.size>50*1024*1024)throw new Error('प्रोसेस्ड वीडियो 50 MB से बड़ा है। छोटा वीडियो चुनें।');return out;
+  const out=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webm',{type:'video/webm',lastModified:Date.now()});out.videoDurationSeconds=Number(video.duration.toFixed(2));out.videoAudioEnhanced=audioEnhanced;out.videoVoiceoverApplied=!!voiceoverBuffer;out.videoFlashTickerApplied=!!(flashEnabled&&flashText);out.videoSubtitleApplied=!!(subtitleCues&&subtitleCues.length);out.videoBrandWatermarkApplied=true;if(out.size>50*1024*1024)throw new Error('प्रोसेस्ड वीडियो 50 MB से बड़ा है। छोटा वीडियो चुनें।');return out;
  }finally{cancelAnimationFrame(raf);if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch{}}stream?.getTracks().forEach(t=>t.stop());capture?.getTracks().forEach(t=>t.stop());try{voiceoverSource?.stop()}catch{}audioContext?.close().catch(()=>{});video.pause();URL.revokeObjectURL(sourceUrl)}
 }
 function buildFactualVoiceover(article){
@@ -207,8 +212,20 @@ async function autoGenerateVideoVoiceover(script){
  if(!response.ok)throw new Error(payload.error||'वाइस ओवर तैयार नहीं हुआ');
  const raw=atob(payload.audio_base64||'');if(!raw.length)throw new Error('वाइस ओवर ऑडियो खाली है');
  const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
- const audioContext=new (window.AudioContext||window.webkitAudioContext)();
- try{return await audioContext.decodeAudioData(bytes.buffer.slice(0));}finally{await audioContext.close()}
+ const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)throw new Error('इस ब्राउजर में ऑडियो प्रोसेसिंग उपलब्ध नहीं है।');
+ const audioContext=new AudioCtor();
+ try{
+  const mime=String(payload.mime_type||'').toLowerCase();
+  if(mime.includes('l16')||mime.includes('pcm')){
+   const rateMatch=mime.match(/rate=(\\d+)/),sampleRate=rateMatch?Number(rateMatch[1]):24000;
+   const channelsMatch=mime.match(/channels=(\\d+)/),channels=channelsMatch?Math.max(1,Math.min(2,Number(channelsMatch[1]))):1;
+   const usable=bytes.length-(bytes.length%(2*channels));if(!usable)throw new Error('AI वाइस ओवर में मान्य PCM ऑडियो नहीं मिला।');
+   const frames=usable/(2*channels),buffer=audioContext.createBuffer(channels,frames,sampleRate);
+   for(let ch=0;ch<channels;ch++){const data=buffer.getChannelData(ch);for(let i=0;i<frames;i++){const offset=(i*channels+ch)*2;let sample=(bytes[offset]<<8)|bytes[offset+1];if(sample&0x8000)sample-=0x10000;data[i]=sample/32768;}}
+   return buffer;
+  }
+  return await audioContext.decodeAudioData(bytes.buffer.slice(0));
+ }finally{await audioContext.close()}
 }
 async function autoTranscribeNewsVideo(publicUrlValue){
  const {data:{session}}=await supabase.auth.getSession();if(!session)throw new Error('लॉगिन सत्र उपलब्ध नहीं');
