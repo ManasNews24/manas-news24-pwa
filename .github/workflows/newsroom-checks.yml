@@ -91,7 +91,7 @@ jobs:
           assert.ok(!adminSource.includes('autoDescribeArticleImage('), 'Automatic image description/caption helper must not be called');
           assert.ok(adminSource.includes("caption_source:caption?.trim()?'manual':'empty'"), 'New photo captions must be explicitly marked manual or empty');
           const mediaSource = fs.readFileSync('media-lab.html', 'utf8');
-          assert.ok(mediaSource.includes("const caption=(selectedCaptions.get(file)||'').trim(),articleId="), 'Upload captions must come only from the per-file manual caption field');
+          assert.ok(mediaSource.includes("const caption=(selectedCaptions.get(file)||'').trim();"), 'Upload captions must come only from the per-file manual caption field');
           assert.ok(!mediaSource.includes("||$('uploadSubject').value.trim()"), 'Upload subject must never be copied into a photo caption');
           assert.ok(mediaSource.includes("const patch={alt_text:x.alt_text||a.alt_text"), 'AI analysis must continue updating descriptive metadata');
           assert.ok(!mediaSource.includes('caption:x.caption||a.caption'), 'AI photo analysis must never overwrite a manual caption');
