@@ -60,10 +60,9 @@ Deno.serve(async (req: Request) => {
     `पत्रकार का विषय: ${String(input.subject || "").slice(0, 300)}`,
     `दिया गया स्थान: ${String(input.location || "").slice(0, 150)}`,
     `दिया गया विवरण: ${String(input.notes || "").slice(0, 1200)}`,
-    `मौजूदा कैप्शन: ${String(input.caption || "").slice(0, 500)}`,
   ].join("\n");
   const prompt = `आप मानस न्यूज-24 के मीडिया डेस्क सहायक हैं। संलग्न फोटो को केवल दृश्य सामग्री के आधार पर सावधानी से देखें। हिंदी में छोटा, तथ्यपरक कैप्शन, वेबसाइट Alt Text, दृश्य का तटस्थ विवरण, संभावित समाचार श्रेणी और खोज टैग बनाएं। किसी व्यक्ति की पहचान/नाम, उम्र, जाति, धर्म, पद, घटना की तारीख या स्थान फोटो से अनुमान न लगाएं। फोटो में दिख रही गतिविधि को घटना का प्रमाण न बताएं। संदिग्ध बात को cautions में रखें। यदि दृश्य स्पष्ट नहीं है तो साफ बताएं। फोटो में लिखे पोस्टर/बैनर के पाठ को तभी शामिल करें जब स्पष्ट पढ़ा जा सके। फोटो को सनसनीखेज या प्रचारात्मक न बनाएं। पत्रकार द्वारा दिया गया संदर्भ केवल संकेत है, उसे फोटो से पुष्ट तथ्य न मानें। संदर्भ: ${context}
-केवल वैध JSON लौटाएं: {"caption":string,"alt_text":string,"description":string,"category":string,"tags":string[],"cautions":string[]}`;
+केवल वैध JSON लौटाएं: {"alt_text":string,"description":string,"category":string,"tags":string[],"cautions":string[]}`;
   let aiRes: Response | null = null;
   for (const model of ["gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
     aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -85,7 +84,7 @@ Deno.serve(async (req: Request) => {
   const generated = payload?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "";
   try {
     const result = JSON.parse(generated);
-    if (!result.caption || !result.description) throw new Error("empty");
+    if (!result.alt_text || !result.description) throw new Error("empty");
     return reply(200, { result });
   } catch {
     return reply(502, { error: "एआई से मान्य फोटो विवरण प्राप्त नहीं हुआ।" });
