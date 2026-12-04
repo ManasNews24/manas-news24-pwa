@@ -277,3 +277,30 @@ jobs:
           grep -Fq "x.media_type==='image'&&!String(x.credit||'').trim()" blogger-publish.html
           grep -Fq "const photoCredit=String(m.credit||'').trim()" blogger-publish.html
           echo "Manual captions, verified photo credits, automatic image processing, live Blogger media verification, safe archival and RSS safeguards passed."
+
+      - name: Test video subtitle parsing and source priority
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const source = fs.readFileSync('media-lab.html', 'utf8');
+          function extract(name, next) {
+            const start = source.indexOf(name);
+            const end = source.indexOf(next, start);
+            assert.ok(start >= 0 && end > start, 'Missing function: ' + name);
+            return source.slice(start, end).trim();
+          }
+          const parse = new Function(extract('function parseManualSrt(raw){', '\nfunction drawManualSubtitle')) + '; return parseManualSrt;')();
+          const cues = parse('1\\r\\n00:00:01,000 --> 00:00:02,500\\r\\nपहला उपशीर्षक\\r\\n\\r\\n2\\r\\n00:00:03,000 --> 00:00:04,000\\r\\nदूसरा उपशीर्षक');
+          assert.equal(cues.length, 2, 'SRT parser must recognize Windows line endings and multiple cues');
+          assert.equal(cues[0].text, 'पहला उपशीर्षक');
+          assert.equal(cues[0].start, 1);
+          assert.equal(cues[0].end, 2.5);
+          const upload = source.slice(source.indexOf("let videoCues=manualSubtitleCues"), source.indexOf("const uploadFile=type==='image'", source.indexOf("let videoCues=manualSubtitleCues")));
+          assert.ok(upload.includes('if(manualSubtitleCues.length){videoCues=manualSubtitleCues;'), 'Manual SRT must have highest priority');
+          assert.ok(upload.includes('else if(voiceoverBuffer){videoCues=voiceoverCues;'), 'Voiceover captions must match the generated narration, not the original recording');
+          assert.ok(upload.includes('else{videoCues=automatic;'), 'Original-audio transcription must be used when no narration or manual SRT exists');
+          assert.ok(!upload.includes('user?.email||'), 'Email address must never be printed as on-screen reporter identity');
+          console.log('SRT parsing, manual subtitle priority, narration alignment selection, and reporter identity privacy passed.');
+          JS
