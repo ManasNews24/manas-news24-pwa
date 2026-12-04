@@ -1757,7 +1757,7 @@ async function editArticle(id){
   if(a.featured_image_url){
    const {data:imageAsset,error:imageAssetError}=await supabase.from('media_assets').select('caption,ai_metadata').eq('article_id',id).eq('media_type','image').eq('public_url',a.featured_image_url).order('created_at',{ascending:false}).limit(1).maybeSingle();
    if(imageAssetError)console.warn('मौजूदा फोटो कैप्शन नहीं पढ़ सके:',imageAssetError.message);
-   $('articleImageCaption').value=(imageAsset?.ai_metadata?.processing?.ai_analysed===true?'':(imageAsset?.caption||''));
+   $('articleImageCaption').value=(imageAsset?.ai_metadata?.processing?.caption_source==='manual'?(imageAsset?.caption||''):'');
   }
   $('seoTitle').value=a.seo_title||'';
   $('seoDescription').value=a.seo_description||'';
