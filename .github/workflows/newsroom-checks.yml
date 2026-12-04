@@ -137,7 +137,7 @@ jobs:
           assert.ok(mediaSource.includes("mime.includes('l16')||mime.includes('pcm')"), 'Gemini raw PCM/L16 voiceover must be decoded without decodeAudioData');
           assert.ok(mediaSource.includes('videoSubtitleApplied') && mediaSource.includes('videoBrandWatermarkApplied'), 'Processed video must record subtitle and logo processing flags');
           const swSource = fs.readFileSync('sw.js', 'utf8');
-          assert.ok(swSource.includes('manas-news24-launch-v66'), 'Media center repair must invalidate the previous offline app cache');
+          assert.ok(swSource.includes('manas-news24-launch-v67'), 'Media center repair must invalidate the previous offline app cache');
           assert.ok(mediaSource.includes('id="videoVoiceoverConsent"'), 'AI voiceover must require a clear one-time cost permission');
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
           assert.ok(voiceoverUpload.includes("else if(!$('videoVoiceoverConsent').checked)"), 'Voiceover must clearly explain when cost permission is missing');
@@ -345,7 +345,7 @@ jobs:
           grep -Fq 'Math.max(16,24*sc)' admin.html
           grep -Fq 'Math.max(20,31*sc)' admin.html
           grep -Fq 'Math.min(124,w*.18)' admin.html
-          grep -Fq 'manas-news24-launch-v66' sw.js
+          grep -Fq 'manas-news24-launch-v67' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
 
       - name: Check new-article video automation controls and processing
@@ -362,5 +362,5 @@ jobs:
           grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
           grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
           grep -Fq 'video_brand_watermark_applied' admin.html
-          grep -Fq 'manas-news24-launch-v66' sw.js
+          grep -Fq 'manas-news24-launch-v67' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
