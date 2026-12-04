@@ -291,7 +291,7 @@ jobs:
             assert.ok(start >= 0 && end > start, 'Missing function: ' + name);
             return source.slice(start, end).trim();
           }
-          const parse = new Function(extract('function parseManualSrt(raw){', '\\nfunction drawManualSubtitle') + '; return parseManualSrt;')();
+          const parse = new Function(extract('function parseManualSrt(raw){', 'function drawManualSubtitle') + '; return parseManualSrt;')();
           const cues = parse('1\\r\\n00:00:01,000 --> 00:00:02,500\\r\\nपहला उपशीर्षक\\r\\n\\r\\n2\\r\\n00:00:03,000 --> 00:00:04,000\\r\\nदूसरा उपशीर्षक');
           assert.equal(cues.length, 2, 'SRT parser must recognize Windows line endings and multiple cues');
           assert.equal(cues[0].text, 'पहला उपशीर्षक');
