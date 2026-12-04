@@ -33,6 +33,9 @@ jobs:
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
               if required not in admin:
                   raise SystemExit(f"Missing new-article video automation/control: {required}")
+          for required in ["bar=Math.min(h*.30,190*sc)", "Math.max(42,66*sc)", "Math.max(16,24*sc)", "Math.max(20,31*sc)", "Math.min(124,w*.18)"]:
+              if required not in admin:
+                  raise SystemExit(f"Missing improved video readability setting: {required}")
           for required in ["loginForm", "articleForm", "ai-news-editor", "aiApplyBtn", "स्मार्ट मीडिया सेंटर"]:
               if required not in admin:
                   raise SystemExit(f"Missing required newsroom element: {required}")
@@ -134,7 +137,7 @@ jobs:
           assert.ok(mediaSource.includes("mime.includes('l16')||mime.includes('pcm')"), 'Gemini raw PCM/L16 voiceover must be decoded without decodeAudioData');
           assert.ok(mediaSource.includes('videoSubtitleApplied') && mediaSource.includes('videoBrandWatermarkApplied'), 'Processed video must record subtitle and logo processing flags');
           const swSource = fs.readFileSync('sw.js', 'utf8');
-          assert.ok(swSource.includes('manas-news24-launch-v63'), 'Media center repair must invalidate the previous offline app cache');
+          assert.ok(swSource.includes('manas-news24-launch-v64'), 'Media center repair must invalidate the previous offline app cache');
           assert.ok(mediaSource.includes('id="videoVoiceoverConsent"'), 'AI voiceover must require a clear one-time cost permission');
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
           assert.ok(voiceoverUpload.includes("else if(!$('videoVoiceoverConsent').checked)"), 'Voiceover must clearly explain when cost permission is missing');
