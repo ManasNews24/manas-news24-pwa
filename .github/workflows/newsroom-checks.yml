@@ -206,7 +206,7 @@ jobs:
           grep -q 'auth/v1/user' supabase/functions/ai-media-assistant/index.ts
           grep -q 'user_profiles' supabase/functions/ai-media-assistant/index.ts
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-media-assistant/index.ts
-          ! grep -Fq '\"caption\":string' supabase/functions/ai-media-assistant/index.ts
+          ! grep -Fq '"caption":string' supabase/functions/ai-media-assistant/index.ts
           grep -Fq 'if (!result.alt_text || !result.description)' supabase/functions/ai-media-assistant/index.ts
           grep -q '8 \* 1024 \* 1024' supabase/functions/ai-media-assistant/index.ts
           echo "AI function security guard checks passed."
