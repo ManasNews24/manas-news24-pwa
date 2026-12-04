@@ -131,7 +131,7 @@ jobs:
           assert.ok(mediaSource.includes("mime.includes('l16')||mime.includes('pcm')"), 'Gemini raw PCM/L16 voiceover must be decoded without decodeAudioData');
           assert.ok(mediaSource.includes('videoSubtitleApplied') && mediaSource.includes('videoBrandWatermarkApplied'), 'Processed video must record subtitle and logo processing flags');
           const swSource = fs.readFileSync('sw.js', 'utf8');
-          assert.ok(swSource.includes('manas-news24-launch-v61'), 'Media center repair must invalidate the previous offline app cache');
+          assert.ok(swSource.includes('manas-news24-launch-v62'), 'Media center repair must invalidate the previous offline app cache');
           assert.ok(mediaSource.includes('id="videoVoiceoverConsent"'), 'AI voiceover must require a clear one-time cost permission');
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
           assert.ok(voiceoverUpload.includes("else if(!$('videoVoiceoverConsent').checked)"), 'Voiceover must clearly explain when cost permission is missing');
@@ -320,6 +320,23 @@ jobs:
           assert.ok(!upload.includes('user?.email||'), 'Email address must never be printed as on-screen reporter identity');
           console.log('SRT parsing, manual subtitle priority, narration alignment selection, and reporter identity privacy passed.');
           JS
+      - name: Check new-article video automation controls and processing
+        shell: bash
+        run: |
+          grep -Fq 'id="articleVideoAutoMode"' admin.html
+          grep -Fq 'id="articleVideoTickerEnabled"' admin.html
+          grep -Fq 'id="articleVideoVoiceoverEnabled"' admin.html
+          grep -Fq 'id="articleVideoVoiceoverConsent"' admin.html
+          grep -Fq 'id="prepareArticleVideoBtn"' admin.html
+          grep -Fq 'async function createArticleVoiceover' admin.html
+          grep -Fq 'async function prepareArticleVideo' admin.html
+          grep -Fq 'videoVoiceoverApplied=!!voiceoverBuffer' admin.html
+          grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
+          grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
+          grep -Fq 'video_brand_watermark_applied' admin.html
+          grep -Fq 'manas-news24-launch-v62' sw.js
+          echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
+
       - name: Check new-article video automation controls and processing
         shell: bash
         run: |
