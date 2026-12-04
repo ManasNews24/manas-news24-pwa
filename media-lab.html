@@ -217,8 +217,8 @@ async function autoGenerateVideoVoiceover(script){
  try{
   const mime=String(payload.mime_type||'').toLowerCase();
   if(mime.includes('l16')||mime.includes('pcm')){
-   const rateMatch=mime.match(/rate=(\\d+)/),sampleRate=rateMatch?Number(rateMatch[1]):24000;
-   const channelsMatch=mime.match(/channels=(\\d+)/),channels=channelsMatch?Math.max(1,Math.min(2,Number(channelsMatch[1]))):1;
+   const rateMatch=mime.match(/rate=(\d+)/),sampleRate=rateMatch?Number(rateMatch[1]):24000;
+   const channelsMatch=mime.match(/channels=(\d+)/),channels=channelsMatch?Math.max(1,Math.min(2,Number(channelsMatch[1]))):1;
    const usable=bytes.length-(bytes.length%(2*channels));if(!usable)throw new Error('AI वाइस ओवर में मान्य PCM ऑडियो नहीं मिला।');
    const frames=usable/(2*channels),buffer=audioContext.createBuffer(channels,frames,sampleRate);
    for(let ch=0;ch<channels;ch++){const data=buffer.getChannelData(ch);for(let i=0;i<frames;i++){const offset=(i*channels+ch)*2;let sample=(bytes[offset]<<8)|bytes[offset+1];if(sample&0x8000)sample-=0x10000;data[i]=sample/32768;}}
