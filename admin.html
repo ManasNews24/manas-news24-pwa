@@ -2186,8 +2186,10 @@ async function runAiEditor(mode){
   $('aiStatus').textContent=sourceImportMeta?'मौलिक खबर तैयार है। तथ्य-कवरेज जाँचें, मूल पाठ से नाम/आंकड़े/घटनाक्रम मिलाएं और फिर संपादकीय मंजूरी दें।':'खबर तैयार है। इसी बॉक्स में पढ़ें और संशोधन करें। दोबारा दबाने पर नया प्रारूप बनेगा।';
   return true;
  }catch(err){
-  const message=err.name==='AbortError'?'उत्तर तैयार होने में 90 सेकंड से अधिक लगे। इंटरनेट जांचकर दोबारा प्रयास करें।':(err.message||'खबर तैयार नहीं हो सकी।');
-  $('aiStatus').textContent='खबर तैयार नहीं हुई: '+message;$('aiResult').textContent='समस्या: '+message+'\nकच्ची खबर सुरक्षित है। आप दोबारा प्रयास कर सकते हैं।';$('aiResult').classList.remove('hidden');
+  const rawMessage=err.name==='AbortError'?'उत्तर तैयार होने में 90 सेकंड से अधिक लगे। इंटरनेट जांचकर दोबारा प्रयास करें।':(err.message||'खबर तैयार नहीं हो सकी।');
+  const message=String(rawMessage).replace(/AI|एआई/gi,'समाचार लेखन सेवा');
+  $('aiStatus').textContent='खबर तैयार नहीं हुई: '+message+' कच्ची खबर सुरक्षित है।';
+  $('aiResult').textContent='';$('aiResult').classList.add('hidden');
   return false;
  }finally{
   btn.disabled=false;btn.textContent=mode==='draft'?'सर्वश्रेष्ठ खबर तैयार करें / दोबारा तैयार करें':(mode==='revise'?'निर्देशानुसार फिर से संपादित करें':(mode==='translate'?'चुनी भाषा में अनुवाद':'भाषा और व्याकरण सुधारें'));
