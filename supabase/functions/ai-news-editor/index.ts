@@ -30,11 +30,11 @@ Deno.serve(async (req: Request) => {
   if (!profileRes.ok) return reply(403, { error: "उपयोगकर्ता की भूमिका की पुष्टि नहीं हो सकी।" });
   const profiles = await profileRes.json();
   if (!profiles?.length || profiles[0].is_active === false || !["reporter", "editor", "admin"].includes(profiles[0].role)) {
-    return reply(403, { error: "आपको AI समाचार संपादन की अनुमति नहीं है।" });
+    return reply(403, { error: "आपको समाचार संपादन की अनुमति नहीं है।" });
   }
 
   const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) return reply(503, { error: "AI सेवा की सुरक्षित API कुंजी अभी कॉन्फ़िगर नहीं है। एडमिन सेटअप पूरा होने पर यह सुविधा चालू होगी।" });
+  if (!apiKey) return reply(503, { error: "समाचार लेखन सेवा की सुरक्षित कुंजी अभी कॉन्फ़िगर नहीं है। व्यवस्थापक सेटअप पूरा होने पर यह सुविधा चालू होगी।" });
 
   let input: any;
   try { input = await req.json(); } catch { return reply(400, { error: "अनुरोध पढ़ा नहीं जा सका।" }); }
@@ -116,7 +116,7 @@ ${facts}
 
   // Gemini 2.5 models may return 404 for projects without prior access.
   // Prefer the current Flash-Lite generation and fall back to current Flash.
-  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
   let aiRes: Response | null = null;
   let providerMessage = "";
   for (const model of models) {
@@ -143,11 +143,11 @@ ${facts}
         ? "AI सेवा का उत्तर आने में अधिक समय लगा। कुछ देर बाद दोबारा प्रयास करें।"
         : "AI सेवा तक कनेक्शन नहीं हो सका। इंटरनेट या AI सेवा की उपलब्धता जाँचकर पुनः प्रयास करें।" });
     }
-    if (aiRes.ok || aiRes.status !== 404) break;
+    if (aiRes.ok || (aiRes.status !== 404 && aiRes.status !== 429 && aiRes.status !== 503)) break;
     providerMessage = await aiRes.text().catch(() => "");
-    console.warn("Gemini model unavailable; trying fallback:", model, providerMessage.slice(0, 180));
+    console.warn("Primary model unavailable or rate-limited; trying fallback:", model, aiRes.status, providerMessage.slice(0, 180));
   }
-  if (!aiRes) return reply(503, { error: "AI सेवा से संपर्क नहीं हो सका।" });
+  if (!aiRes) return reply(503, { error: "समाचार लेखन सेवा से संपर्क नहीं हो सका।" });
   if (!aiRes.ok) {
     const errorBody = await aiRes.text().catch(() => providerMessage);
     try {
@@ -171,7 +171,7 @@ ${facts}
   if (!text) {
     const reason = String(ai?.promptFeedback?.blockReason || ai?.candidates?.[0]?.finishReason || "उत्तर खाली");
     console.error("Gemini returned no content:", reason);
-    return reply(502, { error: "AI सेवा ने खबर का पाठ नहीं लौटाया। कारण: " + reason });
+    return reply(502, { error: "समाचार लेखन सेवा ने खबर का पाठ नहीं लौटाया। कारण: " + reason });
   }
   try {
     const result = JSON.parse(text);
@@ -203,6 +203,6 @@ ${facts}
     }
     return reply(200, { result });
   } catch {
-    return reply(502, { error: "AI का उत्तर निर्धारित समाचार प्रारूप में नहीं मिला। दोबारा प्रयास करें।" });
+    return reply(502, { error: "तैयार खबर निर्धारित समाचार प्रारूप में नहीं मिली। दोबारा प्रयास करें।" });
   }
 });
