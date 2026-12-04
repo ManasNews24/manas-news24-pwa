@@ -92,7 +92,10 @@ jobs:
           assert.ok(!mediaSource.includes("||$('uploadSubject').value.trim()"), 'Upload subject must never be copied into a photo caption');
           assert.ok(mediaSource.includes("const patch={alt_text:x.alt_text||a.alt_text"), 'AI analysis must continue updating descriptive metadata');
           assert.ok(!mediaSource.includes('caption:x.caption||a.caption'), 'AI photo analysis must never overwrite a manual caption');
-          const imageOptimizer = mediaSource.slice(mediaSource.indexOf("async function optimizeNewsImage(file,source=''){"), mediaSource.indexOf('\nasync function watermarkNewsVideo', mediaSource.indexOf('async function optimizeNewsImage(file){')));
+          assert.ok(!mediaSource.includes('ai_caption:x.caption') && !mediaSource.includes('एआई कैप्शन सुझाव') && !mediaSource.includes('useAiCaption'), 'Photo AI must never generate, store, or suggest a caption');
+          assert.ok(mediaSource.includes("caption_source:$('editCaption').value.trim()?'manual':'empty'"), 'Only explicitly typed photo captions are marked manual');
+          assert.ok(fs.readFileSync('blogger-publish.html','utf8').includes("m.caption&&m.ai_metadata?.processing?.caption_source==='manual'"), 'Blogger must publish only explicitly manual photo captions');
+          const imageOptimizer = mediaSource.slice(mediaSource.indexOf("async function optimizeNewsImage(file,source=''){"), mediaSource.indexOf('\nasync function watermarkNewsVideo', mediaSource.indexOf("async function optimizeNewsImage(file,source=''){")));
           assert.ok(imageOptimizer.includes('encode(1600,.92)'), 'Media-library photos must use a 1600px Blogger-ready output at high quality first');
           assert.ok(imageOptimizer.includes('encode(1600,.88)') && imageOptimizer.includes('encode(1600,.84)'), 'Large photos must use adaptive WebP compression rather than fixed low quality');
           assert.ok(imageOptimizer.includes('Math.min(1,maxEdge/Math.max(sourceW,sourceH))'), 'Photo resizing must preserve the original aspect ratio and never upscale');
