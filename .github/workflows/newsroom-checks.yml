@@ -337,7 +337,7 @@ jobs:
           grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
           grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
           grep -Fq 'video_brand_watermark_applied' admin.html
-          grep -Fq 'manas-news24-launch-v62' sw.js
+          grep -Fq 'manas-news24-launch-v63' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
 
       - name: Check new-article video automation controls and processing
@@ -354,5 +354,5 @@ jobs:
           grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
           grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
           grep -Fq 'video_brand_watermark_applied' admin.html
-          grep -Fq 'manas-news24-launch-v62' sw.js
+          grep -Fq 'manas-news24-launch-v63' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
