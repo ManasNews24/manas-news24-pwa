@@ -116,7 +116,7 @@ ${facts}
 
   // Gemini 2.5 models may return 404 for projects without prior access.
   // Prefer the current Flash-Lite generation and fall back to current Flash.
-  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
   let aiRes: Response | null = null;
   let providerMessage = "";
   for (const model of models) {
@@ -138,10 +138,9 @@ ${facts}
         clearTimeout(timeout);
       }
     } catch (error) {
-      console.error("Gemini request failed:", model, error instanceof Error ? error.message : String(error));
-      return reply(503, { error: error instanceof Error && error.name === "AbortError"
-        ? "AI सेवा का उत्तर आने में अधिक समय लगा। कुछ देर बाद दोबारा प्रयास करें।"
-        : "AI सेवा तक कनेक्शन नहीं हो सका। इंटरनेट या AI सेवा की उपलब्धता जाँचकर पुनः प्रयास करें।" });
+      console.error("Gemini request failed; trying next free model:", model, error instanceof Error ? error.message : String(error));
+      aiRes = null;
+      continue;
     }
     if (aiRes.ok || (aiRes.status !== 404 && aiRes.status !== 429 && aiRes.status !== 503)) break;
     providerMessage = await aiRes.text().catch(() => "");
