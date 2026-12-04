@@ -147,7 +147,39 @@ ${facts}
     providerMessage = await aiRes.text().catch(() => "");
     console.warn("Primary model unavailable or rate-limited; trying fallback:", model, aiRes.status, providerMessage.slice(0, 180));
   }
-  if (!aiRes) return reply(503, { error: "समाचार लेखन सेवा से संपर्क नहीं हो सका।" });
+  // Google की मुफ्त सीमा पूरी होने पर वैकल्पिक मुफ्त प्रदाता का उपयोग करें।
+  let groqText = "";
+  const groqKey = Deno.env.get("GROQ_API_KEY") || "";
+  if ((!aiRes || !aiRes.ok) && groqKey) {
+    try {
+      const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + groqKey },
+        body: JSON.stringify({
+          model: "openai/gpt-oss-120b",
+          messages: [
+            { role: "system", content: "आप एक वरिष्ठ हिंदी समाचार संपादक हैं। केवल वैध JSON लौटाएं। शीर्षक, सारांश और खबर में तथ्य न गढ़ें। मूल स्रोत प्रकाशक का नाम या श्रेय प्रकाशित न करें।" },
+            { role: "user", content: prompt }
+          ],
+          temperature: 0.15,
+          max_completion_tokens: 6000,
+          response_format: { type: "json_object" }
+        }),
+        signal: AbortSignal.timeout(70000)
+      });
+      if (groqRes.ok) {
+        const groqData = await groqRes.json();
+        groqText = String(groqData?.choices?.[0]?.message?.content || "");
+        if (groqText) aiRes = new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: groqText }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+      } else {
+        const detail = await groqRes.text().catch(() => "");
+        console.warn("Groq fallback unavailable:", groqRes.status, detail.slice(0, 220));
+      }
+    } catch (error) {
+      console.error("Groq fallback request failed:", error instanceof Error ? error.message : String(error));
+    }
+  }
+  if (!aiRes) return reply(503, { error: groqKey ? "समाचार लेखन के वैकल्पिक सर्वर से भी संपर्क नहीं हो सका।" : "मुख्य मुफ्त सेवा की सीमा पूरी है। वैकल्पिक मुफ्त सेवा जोड़ने के लिए व्यवस्थापक सेटअप आवश्यक है।" });
   if (!aiRes.ok) {
     const errorBody = await aiRes.text().catch(() => providerMessage);
     try {
