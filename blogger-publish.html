@@ -290,8 +290,8 @@ async function getArticleMedia(articleId){
  // अधिकार लंबित/सीमित मीडिया से पूरी खबर का प्रकाशन न रोकें।
  // ऐसी फाइलें Blogger सामग्री में शामिल नहीं होंगी; केवल स्पष्ट रूप से स्वीकृत अधिकार वाली मीडिया जाएगी।
  const active=all.filter(x=>['approved','pending_review'].includes(x.status));
- const blocked=active.filter(x=>['permission_pending','restricted'].includes(x.rights_status));
- const allowed=active.filter(x=>['owned','licensed','public_domain'].includes(x.rights_status));
+ const blocked=active.filter(x=>['permission_pending','restricted'].includes(x.rights_status)||(x.media_type==='image'&&!String(x.credit||'').trim()));
+ const allowed=active.filter(x=>['owned','licensed','public_domain'].includes(x.rights_status)&&!(x.media_type==='image'&&!String(x.credit||'').trim()));
  // पुरानी/आर्काइव मीडिया को दोबारा पोस्ट में शामिल नहीं करते, लेकिन मुख्य फोटो का कैप्शन ढूँढ़ने के लिए उसका रिकॉर्ड उपलब्ध रखते हैं।
  return {media:allowed,blocked,captionAssets:all};
 }
