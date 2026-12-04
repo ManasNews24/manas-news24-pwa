@@ -37,7 +37,7 @@ jobs:
           for required in ["media_assets", "ai-media-assistant", "news-media", "photoCanvas", "reelCanvas", "editArticle"]:
               if required not in media:
                   raise SystemExit(f"Missing required media center feature: {required}")
-          for required in ["drawNewsVideoGraphics", "drawManualSubtitle", "parseManualSrt", "autoTranscribeNewsVideo", "ai-video-transcribe", "videoSubtitleFile", "manualSubtitleCues", "audioContext.createDynamicsCompressor()", "audioContext.createBiquadFilter()", "videoAudioEnhanced", "video.muted=false", "video_audio_enhanced", "caption_source:'empty'", "caption:''", "video.duration>90", "reporterPhotoUrl", "duration_seconds:type==='video'", "1 मिनट 30 सेकंड", "समयबद्ध उपशीर्षक"]:
+          for required in ["drawNewsVideoGraphics", "drawManualSubtitle", "parseManualSrt", "autoTranscribeNewsVideo", "ai-video-transcribe", "drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashText", "videoFlashText", "videoFlashEnabled", "videoVoiceoverEnabled", "buildFactualVoiceover", "autoGenerateVideoVoiceover", "voiceoverBuffer", "ai-video-voiceover", "videoSubtitleFile", "manualSubtitleCues", "audioContext.createDynamicsCompressor()", "audioContext.createBiquadFilter()", "videoAudioEnhanced", "video.muted=false", "video_audio_enhanced", "caption_source:'empty'", "caption:''", "video.duration>90", "reporterPhotoUrl", "duration_seconds:type==='video'", "1 मिनट 30 सेकंड", "समयबद्ध उपशीर्षक"]:
               if required not in media:
                   raise SystemExit(f"Missing automatic video newsroom safeguard/feature: {required}")
           PY
@@ -207,6 +207,12 @@ jobs:
           grep -q 'user_profiles' supabase/functions/ai-media-assistant/index.ts
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-media-assistant/index.ts
           grep -q 'auth/v1/user' supabase/functions/ai-video-transcribe/index.ts
+          grep -q 'auth/v1/user' supabase/functions/ai-video-voiceover/index.ts
+          grep -q 'user_profiles' supabase/functions/ai-video-voiceover/index.ts
+          grep -q 'GEMINI_API_KEY' supabase/functions/ai-video-voiceover/index.ts
+          grep -q 'gemini-3.8-flash-tts' supabase/functions/ai-video-voiceover/index.ts
+          grep -q 'responseModalities' supabase/functions/ai-video-voiceover/index.ts
+          grep -q 'languageCode: "hi-IN"' supabase/functions/ai-video-voiceover/index.ts
           grep -q 'user_profiles' supabase/functions/ai-video-transcribe/index.ts
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-video-transcribe/index.ts
           grep -q 'X-Goog-Upload-Protocol' supabase/functions/ai-video-transcribe/index.ts
