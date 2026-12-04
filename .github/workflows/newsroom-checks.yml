@@ -206,6 +206,12 @@ jobs:
           grep -q 'auth/v1/user' supabase/functions/ai-media-assistant/index.ts
           grep -q 'user_profiles' supabase/functions/ai-media-assistant/index.ts
           grep -q 'GEMINI_API_KEY' supabase/functions/ai-media-assistant/index.ts
+          grep -q 'auth/v1/user' supabase/functions/ai-video-transcribe/index.ts
+          grep -q 'user_profiles' supabase/functions/ai-video-transcribe/index.ts
+          grep -q 'GEMINI_API_KEY' supabase/functions/ai-video-transcribe/index.ts
+          grep -q 'X-Goog-Upload-Protocol' supabase/functions/ai-video-transcribe/index.ts
+          grep -q 'segments' supabase/functions/ai-video-transcribe/index.ts
+          grep -q 'प्रकाशन से पहले संपादकीय जाँच आवश्यक' supabase/functions/ai-video-transcribe/index.ts
           ! grep -Fq '"caption":string' supabase/functions/ai-media-assistant/index.ts
           grep -Fq 'if (!result.alt_text || !result.description)' supabase/functions/ai-media-assistant/index.ts
           grep -q '8 \* 1024 \* 1024' supabase/functions/ai-media-assistant/index.ts
