@@ -1099,6 +1099,42 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
  .video-control-actions{gap:3px}
  .video-control-actions .btn{flex:1 0 0;min-width:0;padding:5px 2px!important;font-size:9px!important;letter-spacing:-.15px}
 }
+
+/* Final mobile repair: media columns stack; video controls stay inside viewport */
+#page-editor #articleMediaPanel{min-width:0;max-width:100%;overflow:hidden}
+#page-editor #articleMediaPanel>.formgrid{min-width:0}
+#page-editor #articleVideoAutoPanel,
+#page-editor #articleVideoEditControls,
+#page-editor #articleVideoAutoPanel *{min-width:0;max-width:100%}
+#page-editor .video-auto-options>label{display:flex;align-items:flex-start;gap:7px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#page-editor #articleVideoTickerText,
+#page-editor #articleVideoNarration{width:100%;max-width:100%}
+#page-editor .video-control-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;overflow:visible}
+#page-editor .video-control-actions .btn{width:100%;min-width:0;padding:6px 2px!important;font-size:10px!important;white-space:normal;overflow-wrap:anywhere}
+#page-editor .video-edit-panel .field label{display:none}
+#page-editor #articleVideoNarration{min-height:62px!important;max-height:82px}
+#page-editor #articleVideoAutoStatus,
+#page-editor #articleVideoEditStatus{font-size:10px;line-height:1.3}
+@media(max-width:700px){
+ #page-editor #articleMediaPanel>.formgrid{grid-template-columns:minmax(0,1fr)!important}
+ #page-editor #articleMediaPanel>.formgrid>.field{width:100%;min-width:0}
+ #page-editor #articleVideoAutoPanel{padding:6px;margin-top:4px}
+ #page-editor .video-auto-options{gap:4px}
+ #page-editor .video-auto-options>label{font-size:11px}
+ #page-editor #articleVideoTickerText{min-height:38px}
+ #page-editor #articleVideoNarration{font-size:13px!important;padding:8px!important}
+ #page-editor .video-control-actions{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+ #page-editor .video-control-actions .btn{font-size:9px!important;min-height:34px!important;line-height:1.1;padding:4px 1px!important}
+}
+@media(max-width:390px){
+ #page-editor .video-control-actions{gap:2px}
+ #page-editor .video-control-actions .btn{font-size:8px!important;letter-spacing:-.3px}
+}
+@media only screen and (max-device-width:768px) and (orientation:portrait){
+ #page-editor #articleMediaPanel>.formgrid{grid-template-columns:minmax(0,1fr)!important}
+ #page-editor #articleMediaPanel>.formgrid>.field{width:100%;min-width:0}
+ #page-editor .video-control-actions{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;overflow:visible!important}
+}
 </style>
 </head>
 <body>
