@@ -1149,6 +1149,28 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
 #page-editor .video-optional-edit{display:none!important}
 #page-editor #articleVideoAutoStatus{font-size:10px;line-height:1.3;margin-top:3px}
 @media(max-width:380px){#page-editor .video-feature-row{gap:3px}#page-editor .video-feature-row button{font-size:9px!important;padding:4px 1px!important;min-height:38px!important}}
+
+/* Ultra-compact photo/video upload cards */
+#page-editor #articleMediaPanel>.formgrid:not(#existingArticleMedia){gap:7px!important;align-items:stretch}
+#page-editor #articleMediaPanel>.formgrid>.field{min-width:0;padding:7px!important;gap:5px!important}
+#page-editor #articleMediaPanel .field>label{font-size:12px!important;line-height:1.2;margin:0!important}
+#page-editor #articleMediaPanel input[type=file]{display:block;width:100%;min-width:0;max-width:100%;font-size:10px!important;padding:5px!important;min-height:34px}
+#page-editor #articleImageCaption,#page-editor #articleVideoCaption{font-size:12px!important;padding:8px!important;min-height:34px}
+#page-editor #articleMediaPanel .field>small{font-size:9px!important;line-height:1.2;margin:0!important}
+#page-editor #articleImagePreview,#page-editor #articleVideoPreview{font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+#page-editor .video-automode-panel{padding:5px!important;margin-top:4px!important}
+#page-editor .video-feature-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px!important}
+#page-editor .video-feature-row button{min-height:32px!important;height:auto;padding:4px 2px!important;font-size:10px!important;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:clip}
+#page-editor .video-feature-prepare{font-size:9px!important}
+#page-editor .video-cost-consent{font-size:9px!important;margin-top:4px!important;line-height:1.15}
+#page-editor .video-cost-consent input{width:13px;height:13px;flex-basis:13px}
+#page-editor #articleVideoAutoStatus{font-size:9px!important;margin-top:2px}
+#page-editor #articleVideoCaption{margin-top:4px!important}
+@media(max-width:560px){
+ #page-editor #articleMediaPanel>.formgrid:not(#existingArticleMedia){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ #page-editor #articleMediaPanel>.formgrid>.field{padding:6px!important}
+ #page-editor .video-feature-row button{font-size:9px!important;min-height:30px!important;padding:3px 1px!important}
+}
 </style>
 </head>
 <body>
@@ -1255,15 +1277,15 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
         <div class="panel" id="articleMediaPanel" style="margin:8px 0;border:0;border-radius:12px;padding:10px;background:#fff">
          <div id="existingArticleMedia" class="formgrid" style="margin:4px 0 10px"></div>
          <div class="formgrid" style="gap:10px">
-          <div class="field"><label for="articleImageFile">🖼️ खबर की फोटो अपलोड करें</label><input id="articleImageFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="articleImagePreview" class="small muted" aria-live="polite"></div><label for="articleImageCaption" style="margin-top:7px">फोटो कैप्शन (मैनुअल)</label><input id="articleImageCaption" maxlength="240" placeholder="स्वयं देखकर फोटो का सही विवरण लिखें…"><small class="muted">फोटो का कैप्शन स्वतः नहीं लिखा जाएगा। कैप्शन खाली छोड़ने पर फोटो बिना कैप्शन के प्रकाशित होगी।</small></div>
-          <div class="field"><label for="articleVideoFile">🎥 खबर का वीडियो अपलोड करें</label><input id="articleVideoFile" type="file" accept="video/mp4,video/webm"><div id="articleVideoPreview" class="small muted" aria-live="polite"></div><div id="articleVideoAutoPanel" class="video-automode-panel">
+          <div class="field"><label for="articleImageFile">🖼️ फोटो</label><input id="articleImageFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="articleImagePreview" class="small muted" aria-live="polite"></div><label for="articleImageCaption" style="margin-top:7px">कैप्शन</label><input id="articleImageCaption" maxlength="240" placeholder="फोटो का संक्षिप्त विवरण"><small class="muted">कैप्शन वैकल्पिक है।</small></div>
+          <div class="field"><label for="articleVideoFile">🎥 वीडियो</label><input id="articleVideoFile" type="file" accept="video/mp4,video/webm"><div id="articleVideoPreview" class="small muted" aria-live="polite"></div><div id="articleVideoAutoPanel" class="video-automode-panel">
  <div class="video-feature-row" role="group" aria-label="वीडियो सुविधाएं">
-  <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleBrand" aria-pressed="true">✓ लोगो व रिपोर्टर</button>
-  <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleTicker" aria-pressed="true">✓ फ्लैश पट्टी</button>
-  <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleVoice" aria-pressed="true">✓ वॉयसओवर</button>
-  <button type="button" class="video-feature-prepare" id="prepareArticleVideoBtn">वीडियो तैयार करें</button>
+  <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleBrand" aria-pressed="true">✓ लोगो</button>
+  <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleTicker" aria-pressed="true">✓ फ्लैश</button>
+  <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleVoice" aria-pressed="true">✓ आवाज</button>
+  <button type="button" class="video-feature-prepare" id="prepareArticleVideoBtn">तैयार करें</button>
  </div>
- <label class="video-cost-consent" for="articleVideoVoiceoverConsent"><input type="checkbox" id="articleVideoVoiceoverConsent"> वॉयसओवर सेवा के संभावित शुल्क/कोटा की अनुमति</label>
+ <label class="video-cost-consent" for="articleVideoVoiceoverConsent"><input type="checkbox" id="articleVideoVoiceoverConsent"> आवाज सेवा शुल्क/कोटा की अनुमति</label>
  <div id="articleVideoAutoStatus" class="small" role="status" aria-live="polite"></div>
  <div id="articleVideoReadyPreview"></div>
  <div id="articleVideoEditControls" class="video-edit-panel video-optional-edit">
@@ -1282,7 +1304,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
  <input type="checkbox" id="articleVideoAutoMode" checked hidden>
  <input type="checkbox" id="articleVideoTickerEnabled" checked hidden>
  <input type="checkbox" id="articleVideoVoiceoverEnabled" checked hidden>
-</div><label for="articleVideoCaption" style="margin-top:7px">वीडियो कैप्शन</label><input id="articleVideoCaption" maxlength="240" placeholder="वीडियो का संक्षिप्त विवरण लिखें…"></div>
+</div><label for="articleVideoCaption" style="margin-top:7px">कैप्शन</label><input id="articleVideoCaption" maxlength="240" placeholder="संक्षिप्त विवरण"></div>
          </div>
          <input type="hidden" id="imageUrl"><input type="hidden" id="videoUrl">
          
