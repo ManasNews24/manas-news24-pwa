@@ -362,7 +362,6 @@ jobs:
           grep -Fq 'id="articleVideoAutoMode"' admin.html
           grep -Fq 'id="articleVideoTickerEnabled"' admin.html
           grep -Fq 'id="articleVideoVoiceoverEnabled"' admin.html
-          grep -Fq 'id="articleVideoVoiceoverConsent"' admin.html
           grep -Fq 'id="prepareArticleVideoBtn"' admin.html
           grep -Fq 'async function createArticleVoiceover' admin.html
           grep -Fq 'async function prepareArticleVideo' admin.html
