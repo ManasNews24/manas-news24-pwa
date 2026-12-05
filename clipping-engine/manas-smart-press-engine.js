@@ -84,7 +84,8 @@
     if(!container) throw new Error("पूर्वावलोकन स्थान नहीं मिला।");
     const data=Array.isArray(article)?{blocks:article}:article;
     const blocks=data.blocks||[];
-    const cfg=Object.assign({columns:2,design:"classic",title:"",subtitle:"",dateLine:""},options||{});\n    if(cfg.mode==="auto"){const auto=chooseAutoLayout(data);cfg.columns=auto.columns;cfg.design=auto.design;}
+    const cfg=Object.assign({columns:2,design:"classic",title:"",subtitle:"",dateLine:""},options||{});
+    if(cfg.mode==="auto"){const auto=chooseAutoLayout(data);cfg.columns=auto.columns;cfg.design=auto.design;}
     const page=document.createElement("article");
     page.className="mn-press-page mn-press-"+cfg.design;
     page.style.setProperty("--mn-columns",String(Math.max(1,Math.min(4,Number(cfg.columns)||2))));
@@ -129,7 +130,9 @@
     const expected=(data.sourceText||"").replace(/\\s+/gu," ").trim();
     const actual=blocks.filter(b=>b.type!=="figure").map(b=>b.type==="list"?(b.items||[]).join(" "):b.text).join(" ").replace(/\\s+/gu," ").trim();
     if(expected && expected!==actual)problems.push("मूल खबर के पाठ में अंतर मिला");
-    if(!page.querySelector("h1"))warnings.push("मुख्य शीर्षक उपलब्ध नहीं");\n    const titleLineCount=Number(page.querySelector("h1")?.dataset.lineCount||0);\n    if(titleLineCount>2)problems.push("मुख्य शीर्षक दो पंक्तियों में फिट नहीं हो रहा");
+    if(!page.querySelector("h1"))warnings.push("मुख्य शीर्षक उपलब्ध नहीं");
+    const titleLineCount=Number(page.querySelector("h1")?.dataset.lineCount||0);
+    if(titleLineCount>2)problems.push("मुख्य शीर्षक दो पंक्तियों में फिट नहीं हो रहा");
     return{ok:problems.length===0,problems,warnings,renderedBlocks:rendered.length,failedImages:failed,textVerified:expected===actual};
   }
 
