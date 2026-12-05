@@ -1172,6 +1172,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
  #page-editor .video-feature-row button{font-size:9px!important;min-height:30px!important;padding:3px 1px!important}
 }
 </style>
+  <link rel="stylesheet" href="./clipping-engine/newsroom-integration.css">
 </head>
 <body>
 <div id="loginView" class="loginwrap">
@@ -1394,6 +1395,16 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
         <div id="aiResult" class="small muted hidden" role="alert" style="white-space:pre-wrap;margin-top:6px"></div>
        </div>
        <textarea id="body" class="hidden" aria-hidden="true"></textarea>
+       <section class="mn-clip-panel" id="mnNewsroomClippingMount" aria-label="खबर कतरन बनाएं">
+        <div class="mn-clip-panel-head"><div><strong>📰 खबर कतरन इमेज</strong><small>इसी खबर से पेशेवर अखबारी कतरन तैयार करें</small></div><span class="mn-clip-tag">नया</span></div>
+        <div class="mn-clip-controls">
+         <label>डिजाइन<select id="mnClipDesign"><option value="auto">AutoMode — स्वतः चयन</option><option value="classic">क्लासिक अखबार</option><option value="modern">मॉडर्न एडिटोरियल</option><option value="regional">क्षेत्रीय समाचार</option><option value="feature">प्रीमियम फीचर</option></select></label>
+         <label>कॉलम<select id="mnClipColumns"><option value="auto">AutoMode</option><option value="1">1 कॉलम</option><option value="2">2 कॉलम</option><option value="3">3 कॉलम</option><option value="4">4 कॉलम</option></select></label>
+        </div>
+        <div class="mn-clip-actions"><button class="btn primary" id="mnClipBuild" type="button">कतरन तैयार करें</button><button class="btn soft" id="mnClipPng" type="button" disabled>PNG डाउनलोड</button><button class="btn soft" id="mnClipPrint" type="button" disabled>प्रिंट / PDF</button></div>
+        <div id="mnClipStatus" class="mn-clip-status" role="status" aria-live="polite">पहले खबर तैयार करें, फिर “कतरन तैयार करें” दबाएं।</div>
+        <div id="mnClipPreview" class="mn-clip-preview" aria-live="polite"></div>
+       </section>
        <input type="hidden" id="statusInput" value="submitted">
        <div class="field full hidden" id="generatedSummaryWrap"><label for="summary">संक्षिप्त परिचय</label><textarea id="summary" style="min-height:76px" maxlength="500" placeholder="खबर का छोटा परिचय"></textarea></div>
        <details style="margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px">
@@ -1516,6 +1527,8 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
  </div>
 </div>
 <div id="toast" class="toast hidden" role="status"></div>
+<script src="./clipping-engine/manas-smart-press-engine.js"></script>
+<script src="./clipping-engine/newsroom-integration.js"></script>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.119.0';
 const SUPABASE_URL='https://umgtkiwnvzahvdxafypt.supabase.co';
