@@ -46,10 +46,12 @@ jobs:
           for required in ["drawNewsVideoGraphics", "drawManualSubtitle", "parseManualSrt", "autoTranscribeNewsVideo", "drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashText", "videoFlashText", "videoFlashEnabled", "videoVoiceoverEnabled", "buildFactualVoiceover", "buildVoiceoverCues", "autoGenerateVideoVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied", "videoSubtitleFile", "manualSubtitleCues", "audioContext.createDynamicsCompressor()", "audioContext.createBiquadFilter()", "videoAudioEnhanced", "video.muted=false", "video_audio_enhanced", "caption_source:'empty'", "caption:''", "video.duration>90", "reporterPhotoUrl", "duration_seconds:type==='video'", "1 मिनट 30 सेकंड", "समयबद्ध उपशीर्षक"]:
               if required not in media:
                   raise SystemExit(f"Missing free-only video newsroom feature: {required}")
-          if "functions/v1/ai-video-voiceover" in media or "functions/v1/ai-video-transcribe" in media or "functions/v1/ai-media-assistant" in media:
-              raise SystemExit("Media center must not invoke unverified or potentially billable AI endpoints")
-          if "AI वॉयसओवर सेवा बंद है" not in media or "AI उपशीर्षक सेवा फिलहाल बंद है" not in media:
-              raise SystemExit("Free-only fallback notices must remain visible")
+          if "functions/v1/ai-video-transcribe" in media or "functions/v1/ai-media-assistant" in media:
+              raise SystemExit("Media center must not invoke unverified AI transcription or photo-analysis endpoints")
+          if "functions/v1/ai-video-voiceover" not in media:
+              raise SystemExit("Existing Manas Hindi voiceover endpoint must remain available")
+          if "मानस न्यूज-24 की मौजूदा हिंदी AI वाइस ओवर सेवा" not in media or "AI उपशीर्षक सेवा फिलहाल बंद है" not in media:
+              raise SystemExit("Existing voiceover and manual-subtitle notices must remain visible")
 
           PY
           node --check /tmp/admin.html.mjs
