@@ -4,6 +4,7 @@ on:
     branches: [feature/smart-press-engine]
     paths:
       - 'clipping-engine/**'
+      - 'admin.html'
       - '.github/workflows/smart-press-engine-check.yml'
   pull_request:
     paths:
@@ -18,6 +19,12 @@ jobs:
           node-version: 20
       - name: Check engine JavaScript syntax
         run: node --check clipping-engine/manas-smart-press-engine.js
+      - name: Check newsroom integration JavaScript syntax
+        run: node --check clipping-engine/newsroom-integration.js
+      - name: Check original newsroom loads the integrated clipping tools
+        run: |
+          grep -q 'newsroom-integration.js' admin.html
+          grep -q 'mnNewsroomClippingMount' admin.html
       - name: Check required engine features exist
         run: |
           node -e "const fs=require('fs');const s=fs.readFileSync('clipping-engine/manas-smart-press-engine.js','utf8');for(const k of ['chooseAutoLayout','exportPng','inspectPreview','collectArticle']){if(!s.includes(k))throw new Error('Missing '+k)}"
