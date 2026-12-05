@@ -1,0 +1,8 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manas Smart Press Engine — Test Lab</title><link rel="stylesheet" href="manas-smart-press-engine.css"></head><body><main style="max-width:1100px;margin:24px auto;padding:0 14px"><h1>मानस न्यूज-24 | कतरन इंजन परीक्षण प्रयोगशाला</h1><p>यह अलग परीक्षण पृष्ठ है। लाइव Blogger थीम पर इसका कोई प्रभाव नहीं पड़ता।</p><div id="press-preview"></div></main><script src="manas-smart-press-engine.js"></script><script>
+const sample=document.createElement("div");
+sample.innerHTML='<p>प्रयागराज। क्षेत्र में विकास कार्यों को गति देने के लिए अधिकारियों ने निरीक्षण किया। ग्रामीणों ने लंबे समय से चली आ रही समस्या के समाधान की मांग रखी।</p><h2>समस्या के समाधान का आश्वासन</h2><p>अधिकारियों ने बताया कि प्रस्ताव तैयार कर आवश्यक कार्रवाई की जाएगी। संबंधित विभाग को निर्देश दिए गए हैं।</p>';
+const blocks=ManasSmartPressEngine.collectArticle(sample);
+const report=ManasSmartPressEngine.validateBlocks(blocks);
+const page=ManasSmartPressEngine.createPreview(document.getElementById("press-preview"),blocks,{title:"क्षेत्रीय समस्या के समाधान की पहल तेज",subtitle:"अधिकारियों ने निरीक्षण कर ग्रामीणों से जानी स्थिति",dateLine:"प्रयागराज | मानस न्यूज-24",columns:2,design:"classic"});
+document.body.insertAdjacentHTML("beforeend",'<pre style="max-width:1000px;margin:18px auto;padding:12px;background:#eee;white-space:pre-wrap">नमूना डेटा जांच: '+JSON.stringify(report)+'</pre>');
+</script></body></html>
