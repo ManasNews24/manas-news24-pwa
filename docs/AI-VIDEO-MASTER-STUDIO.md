@@ -26,6 +26,12 @@ Build a low-touch, Hindi-first newsroom video workflow for Manas News-24. The sy
 11. Run preflight checks: playback, audio peak/clipping, caption timing, safe margins, logo integrity, spelling, output duration, format, file size, rights, and metadata.
 12. Save source and rendered masters separately; only publish/download/share the final approved render. Provide clear download and share controls on the live story page.
 
+## Short footage / long narration and AI anchor
+- The system must handle a short reporter clip with a much longer narration (e.g. 20 seconds of footage and 90 seconds of narration) using an AI-anchor-led, footage-supported, branded-desk composition.
+- Original footage must appear only where it supports the narration. Do not loop or stretch it to fill time; use verified fact cards, anchor/presenter segments, maps/charts where supported, and approved stills or additional footage for the remaining timeline.
+- If no authorized AI presenter asset/provider is configured, use a branded voice-led desk layout rather than implying a presenter video exists.
+- See `docs/AI-VIDEO-ANCHOR-TIMELINE.md` for timeline planning, example composition, and synthetic-presenter safeguards.
+
 ## User interaction principle
 Default to one-click "ऑटोमोड से वीडियो तैयार करें". Only interrupt for genuinely necessary choices: article selection, rights/voice cost consent, missing source footage, uncertain factual details, or final editorial approval. Never hide errors or silently publish an unchecked render.
 
