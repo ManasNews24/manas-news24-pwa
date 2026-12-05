@@ -1589,6 +1589,8 @@ async function saveProfilePhoto(file){
   const nextMeta={...(currentUser.user_metadata||{}),profile_photo_url:data.publicUrl};
   const {data:updated,error:updateError}=await supabase.auth.updateUser({data:nextMeta});
   if(updateError)throw new Error('फोटो सेव नहीं हुई: '+updateError.message);
+  const {error:profilePhotoError}=await supabase.from('user_profiles').update({profile_photo_url:data.publicUrl}).eq('id',currentUser.id);
+  if(profilePhotoError)throw new Error('फोटो खाते में सेव हुई, लेकिन सार्वजनिक न्यूज़रूम प्रोफाइल अपडेट नहीं हुई: '+profilePhotoError.message);
   currentUser=updated.user||currentUser;
   updateReporterDashboardProfile(currentUser);
   toast('आपकी प्रोफाइल फोटो सफलतापूर्वक सेट हो गई।');
