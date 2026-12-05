@@ -40,12 +40,19 @@ jobs:
               if required not in admin:
                   raise SystemExit(f"Missing required newsroom element: {required}")
           media = Path("media-lab.html").read_text(encoding="utf-8")
-          for required in ["media_assets", "ai-media-assistant", "news-media", "photoCanvas", "reelCanvas", "editArticle"]:
+          for required in ["media_assets", "news-media", "photoCanvas", "reelCanvas", "editArticle"]:
               if required not in media:
                   raise SystemExit(f"Missing required media center feature: {required}")
-          for required in ["drawNewsVideoGraphics", "drawManualSubtitle", "parseManualSrt", "autoTranscribeNewsVideo", "ai-video-transcribe", "drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashText", "videoFlashText", "videoFlashEnabled", "videoVoiceoverEnabled", "buildFactualVoiceover", "buildVoiceoverCues", "autoGenerateVideoVoiceover", "voiceoverBuffer", "videoVoiceoverApplied", "videoFlashTickerApplied", "ai-video-voiceover", "videoSubtitleFile", "manualSubtitleCues", "audioContext.createDynamicsCompressor()", "audioContext.createBiquadFilter()", "videoAudioEnhanced", "video.muted=false", "video_audio_enhanced", "caption_source:'empty'", "caption:''", "video.duration>90", "reporterPhotoUrl", "duration_seconds:type==='video'", "1 मिनट 30 सेकंड", "समयबद्ध उपशीर्षक"]:
+          for required in ["drawNewsVideoGraphics", "drawManualSubtitle", "parseManualSrt", "autoTranscribeNewsVideo", "drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashText", "videoFlashText", "videoFlashEnabled", "videoVoiceoverEnabled", "buildFactualVoiceover", "buildVoiceoverCues", "autoGenerateVideoVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied", "videoSubtitleFile", "manualSubtitleCues", "audioContext.createDynamicsCompressor()", "audioContext.createBiquadFilter()", "videoAudioEnhanced", "video.muted=false", "video_audio_enhanced", "caption_source:'empty'", "caption:''", "video.duration>90", "reporterPhotoUrl", "duration_seconds:type==='video'", "1 मिनट 30 सेकंड", "समयबद्ध उपशीर्षक"]:
               if required not in media:
-                  raise SystemExit(f"Missing automatic video newsroom safeguard/feature: {required}")
+                  raise SystemExit(f"Missing free-only video newsroom feature: {required}")
+          if "functions/v1/ai-video-transcribe" in media or "functions/v1/ai-media-assistant" in media:
+              raise SystemExit("Media center must not invoke unverified AI transcription or photo-analysis endpoints")
+          if "functions/v1/ai-video-voiceover" not in media:
+              raise SystemExit("Existing Manas Hindi voiceover endpoint must remain available")
+          if "मानस न्यूज-24 की मौजूदा हिंदी AI वाइस ओवर सेवा" not in media or "AI उपशीर्षक सेवा फिलहाल बंद है" not in media:
+              raise SystemExit("Existing voiceover and manual-subtitle notices must remain visible")
+
           PY
           node --check /tmp/admin.html.mjs
           node --check /tmp/media-lab.html.mjs
@@ -99,7 +106,7 @@ jobs:
           const mediaSource = fs.readFileSync('media-lab.html', 'utf8');
           assert.ok(mediaSource.includes("const caption=(selectedCaptions.get(file)||'').trim();"), 'Upload captions must come only from the per-file manual caption field');
           assert.ok(!mediaSource.includes("const caption=(selectedCaptions.get(file)||'').trim()||$('uploadSubject')"), 'Upload subject must never be copied into a photo caption');
-          assert.ok(mediaSource.includes("const patch={alt_text:x.alt_text||a.alt_text"), 'AI analysis must continue updating descriptive metadata');
+          assert.ok(mediaSource.includes("async function autoAnalyzeUploadedImage(){return {ok:false,error:"), 'Unverified AI media analysis must be disabled under free-only policy');
           assert.ok(!mediaSource.includes('caption:x.caption||a.caption'), 'AI photo analysis must never overwrite a manual caption');
           assert.ok(!mediaSource.includes('ai_caption:x.caption') && !mediaSource.includes('एआई कैप्शन सुझाव') && !mediaSource.includes('useAiCaption'), 'Photo AI must never generate, store, or suggest a caption');
           assert.ok(mediaSource.includes("caption_source:$('editCaption').value.trim()?'manual':'empty'"), 'Only explicitly typed photo captions are marked manual');
@@ -134,17 +141,19 @@ jobs:
           const videoSource = mediaSource.slice(mediaSource.indexOf('async function watermarkNewsVideo('), mediaSource.indexOf('function buildFactualVoiceover('));
           assert.ok(videoSource.indexOf('await video.play()') < videoSource.indexOf('recorder.start(1000);draw();'), 'Video playback must begin before the first canvas frame is drawn');
           assert.ok(videoSource.includes('if(video.ended)return;') && videoSource.includes('requestAnimationFrame(draw)'), 'Canvas rendering must continue for the full video rather than stop while paused before playback');
-          assert.ok(mediaSource.includes("mime.includes('l16')||mime.includes('pcm')"), 'Gemini raw PCM/L16 voiceover must be decoded without decodeAudioData');
-          assert.ok(mediaSource.includes('videoSubtitleApplied') && mediaSource.includes('videoBrandWatermarkApplied'), 'Processed video must record subtitle and logo processing flags');
+          assert.ok(mediaSource.includes("AI उपशीर्षक सेवा फिलहाल बंद है"), 'Unverified AI transcription must remain disabled');
+          assert.ok(mediaSource.includes("async function autoGenerateVideoVoiceover(script){") && mediaSource.includes("functions/v1/ai-video-voiceover"), 'Existing Hindi voiceover service must remain enabled');
+          assert.ok(mediaSource.includes('चयनित खबर से हिंदी AI वाइस ओवर जोड़ें'), 'Existing Hindi voiceover must be available in media studio');
+          assert.ok(mediaSource.includes("async function autoTranscribeNewsVideo(){throw new Error("), 'Billable transcription endpoint must be blocked');
           const swSource = fs.readFileSync('sw.js', 'utf8');
           assert.ok(swSource.includes('manas-news24-launch-v67'), 'Media center repair must invalidate the previous offline app cache');
-          assert.ok(mediaSource.includes('id="videoVoiceoverConsent"'), 'AI voiceover must require a clear one-time cost permission');
+          assert.ok(mediaSource.includes('मानस न्यूज-24 की मौजूदा हिंदी AI वाइस ओवर सेवा'), 'Existing voiceover service must be clearly identified');
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
-          assert.ok(voiceoverUpload.includes("else if(!$('videoVoiceoverConsent').checked)"), 'Voiceover must clearly explain when cost permission is missing');
-          assert.ok(voiceoverUpload.includes("else{const narration=buildFactualVoiceover(selectedArticle);"), 'Voiceover should automatically generate after article selection and explicit permission');
-          assert.ok(mediaSource.includes('mime.match(/rate=(\\d+)/)') && mediaSource.includes('mime.match(/channels=(\\d+)/)'), 'PCM sample rate and channel metadata must parse correctly');
+          assert.ok(!voiceoverUpload.includes("videoVoiceoverConsent"), 'Existing voiceover must not be blocked by a redundant paid-consent checkbox');
+          assert.ok(voiceoverUpload.includes("const narration=buildFactualVoiceover(selectedArticle);") && voiceoverUpload.includes("await autoGenerateVideoVoiceover(narration)"), 'Voiceover should generate from the selected article using the existing service');
+          assert.ok(mediaSource.includes("AI फोटो विश्लेषण फिलहाल बंद है"), 'Unverified AI photo analysis must be disabled');
           assert.ok(mediaSource.includes("if(hasVideo&&$('videoVoiceoverEnabled').checked)"), 'Automatic video mode must be validated before upload');
-          assert.ok(mediaSource.includes("$('videoVoiceoverConsent').focus();return"), 'Missing AI voiceover permission must stop upload, not silently upload a plain video');
+          assert.ok(mediaSource.includes("if(!selectedArticle)"), 'Automatic voiceover must require a selected article');
           assert.ok(mediaSource.includes('id="detailVideoPlayer"') && mediaSource.includes('id="videoPlayBtn"') && mediaSource.includes('id="videoDownloadBtn"') && mediaSource.includes('id="videoShareBtn"') && mediaSource.includes('id="videoCopyBtn"'), 'Video detail must provide playback, download, share and copy-link controls');
           assert.ok(mediaSource.includes("data-video-preview")===false, 'No obsolete video preview marker should be required');
           console.log('Automatic Blogger label behavior checks passed.');
@@ -332,7 +341,6 @@ jobs:
           grep -Fq 'id="articleVideoAutoMode"' admin.html
           grep -Fq 'id="articleVideoTickerEnabled"' admin.html
           grep -Fq 'id="articleVideoVoiceoverEnabled"' admin.html
-          grep -Fq 'id="articleVideoVoiceoverConsent"' admin.html
           grep -Fq 'id="prepareArticleVideoBtn"' admin.html
           grep -Fq 'async function createArticleVoiceover' admin.html
           grep -Fq 'async function prepareArticleVideo' admin.html
@@ -354,7 +362,6 @@ jobs:
           grep -Fq 'id="articleVideoAutoMode"' admin.html
           grep -Fq 'id="articleVideoTickerEnabled"' admin.html
           grep -Fq 'id="articleVideoVoiceoverEnabled"' admin.html
-          grep -Fq 'id="articleVideoVoiceoverConsent"' admin.html
           grep -Fq 'id="prepareArticleVideoBtn"' admin.html
           grep -Fq 'async function createArticleVoiceover' admin.html
           grep -Fq 'async function prepareArticleVideo' admin.html
