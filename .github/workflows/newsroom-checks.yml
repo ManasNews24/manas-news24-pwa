@@ -104,7 +104,7 @@ jobs:
           const mediaSource = fs.readFileSync('media-lab.html', 'utf8');
           assert.ok(mediaSource.includes("const caption=(selectedCaptions.get(file)||'').trim();"), 'Upload captions must come only from the per-file manual caption field');
           assert.ok(!mediaSource.includes("const caption=(selectedCaptions.get(file)||'').trim()||$('uploadSubject')"), 'Upload subject must never be copied into a photo caption');
-          assert.ok(mediaSource.includes("const patch={alt_text:x.alt_text||a.alt_text"), 'AI analysis must continue updating descriptive metadata');
+          assert.ok(mediaSource.includes("async function autoAnalyzeUploadedImage(){return {ok:false,error:"), 'Unverified AI media analysis must be disabled under free-only policy');
           assert.ok(!mediaSource.includes('caption:x.caption||a.caption'), 'AI photo analysis must never overwrite a manual caption');
           assert.ok(!mediaSource.includes('ai_caption:x.caption') && !mediaSource.includes('एआई कैप्शन सुझाव') && !mediaSource.includes('useAiCaption'), 'Photo AI must never generate, store, or suggest a caption');
           assert.ok(mediaSource.includes("caption_source:$('editCaption').value.trim()?'manual':'empty'"), 'Only explicitly typed photo captions are marked manual');
