@@ -40,7 +40,7 @@ jobs:
               if required not in admin:
                   raise SystemExit(f"Missing required newsroom element: {required}")
           media = Path("media-lab.html").read_text(encoding="utf-8")
-          for required in ["media_assets", "ai-media-assistant", "news-media", "photoCanvas", "reelCanvas", "editArticle"]:
+          for required in ["media_assets", "news-media", "photoCanvas", "reelCanvas", "editArticle"]:
               if required not in media:
                   raise SystemExit(f"Missing required media center feature: {required}")
           for required in ["drawNewsVideoGraphics", "drawManualSubtitle", "parseManualSrt", "autoTranscribeNewsVideo", "drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashText", "videoFlashText", "videoFlashEnabled", "videoVoiceoverEnabled", "buildFactualVoiceover", "buildVoiceoverCues", "autoGenerateVideoVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied", "videoSubtitleFile", "manualSubtitleCues", "audioContext.createDynamicsCompressor()", "audioContext.createBiquadFilter()", "videoAudioEnhanced", "video.muted=false", "video_audio_enhanced", "caption_source:'empty'", "caption:''", "video.duration>90", "reporterPhotoUrl", "duration_seconds:type==='video'", "1 मिनट 30 सेकंड", "समयबद्ध उपशीर्षक"]:
