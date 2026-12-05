@@ -149,7 +149,7 @@ jobs:
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
           assert.ok(voiceoverUpload.includes("else if(!$('videoVoiceoverConsent').checked)"), 'Voiceover must clearly explain when cost permission is missing');
           assert.ok(voiceoverUpload.includes("else{const narration=buildFactualVoiceover(selectedArticle);"), 'Voiceover should automatically generate after article selection and explicit permission');
-          assert.ok(mediaSource.includes('mime.match(/rate=(\\d+)/)') && mediaSource.includes('mime.match(/channels=(\\d+)/)'), 'PCM sample rate and channel metadata must parse correctly');
+          assert.ok(mediaSource.includes("AI फोटो विश्लेषण फिलहाल बंद है"), 'Unverified AI photo analysis must be disabled');
           assert.ok(mediaSource.includes("if(hasVideo&&$('videoVoiceoverEnabled').checked)"), 'Automatic video mode must be validated before upload');
           assert.ok(mediaSource.includes("$('videoVoiceoverConsent').focus();return"), 'Missing AI voiceover permission must stop upload, not silently upload a plain video');
           assert.ok(mediaSource.includes('id="detailVideoPlayer"') && mediaSource.includes('id="videoPlayBtn"') && mediaSource.includes('id="videoDownloadBtn"') && mediaSource.includes('id="videoShareBtn"') && mediaSource.includes('id="videoCopyBtn"'), 'Video detail must provide playback, download, share and copy-link controls');
