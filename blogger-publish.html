@@ -268,7 +268,9 @@ function postContent(a,mediaAssets=[],captionAssets=mediaAssets){
  const pieces=[];
  if(byline){
   let reporterPhoto='';
-  // Reporter DP को img element न बनाएं: Blogger homepage पहली img को खबर का thumbnail मानता है।\n  // CSS background से byline DP दिखेगी, लेकिन news thumbnail extraction में शामिल नहीं होगी।\n  if(byline.photo){try{const photoUrl=new URL(byline.photo);if(photoUrl.protocol==='https:')reporterPhoto='<span role="img" aria-label="'+escHtml(byline.name)+' की प्रोफाइल फोटो" style="display:inline-block;flex:0 0 48px;width:48px;height:48px;background-image:url(\\''+escHtml(photoUrl.href)+'\\');background-position:center;background-size:cover;border-radius:50%;vertical-align:middle;margin-right:10px;border:2px solid #d2a64f"></span>'}catch{}}
+  // Reporter DP is decorative byline media, not a story thumbnail.
+  // Use a CSS background so Blogger's first-image thumbnail parser skips it.
+  if(byline.photo){try{const photoUrl=new URL(byline.photo);if(photoUrl.protocol==='https:')reporterPhoto='<span role="img" aria-label="'+escHtml(byline.name)+' की प्रोफाइल फोटो" style="display:inline-block;flex:0 0 48px;width:48px;height:48px;background-image:url('+escHtml(photoUrl.href)+');background-position:center;background-size:cover;border-radius:50%;vertical-align:middle;margin-right:10px;border:2px solid #d2a64f"></span>'}catch{}}
   const line='<strong>'+escHtml(byline.designation)+':</strong> '+escHtml(byline.name)+(byline.dateline?' · '+escHtml(byline.dateline):'');
   pieces.push('<div style="border-left:3px solid #d2a64f;padding:7px 12px;margin:8px 0 14px;line-height:1.7;display:flex;align-items:center;gap:8px">'+reporterPhoto+'<span>'+line+'</span></div>');
  }else if(a.dateline)pieces.push('<p><strong>'+escHtml(a.dateline)+'</strong></p>');
