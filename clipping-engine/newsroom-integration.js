@@ -15,13 +15,20 @@
   const text=value("body")||value("generatedBody")||value("rawFacts");
   if(!title)throw new Error("पहले खबर की हेडलाइन लिखें।");
   if(!text)throw new Error("पहले खबर का पूरा पाठ तैयार करें।");
-  const blocks=paragraphs(text).map((t,i)=>({id:"p"+i,type:"paragraph",text:t}));
+  let blocks=[],sourceText="";
+  if(/<\\/?[a-z][^>]*>/i.test(text)){
+   const parsed=new DOMParser().parseFromString("<article>"+text+"</article>","text/html");
+   const collected=window.ManasSmartPressEngine.collectArticle(parsed.querySelector("article"));
+   blocks=collected.blocks;sourceText=collected.sourceText;
+  }else{
+   blocks=paragraphs(text).map((t,i)=>({id:"p"+i,type:"paragraph",text:t}));
+   sourceText=blocks.map(b=>b.text).join(" ");
+  }
   const img=$("articleImagePreview")?.querySelector("img")||$("existingArticleMedia")?.querySelector("img");
   const file=$("articleImageFile")?.files?.[0];
   let src=img?.currentSrc||img?.src||"";
   if(!src&&file){if(lastImageUrl)URL.revokeObjectURL(lastImageUrl);lastImageUrl=URL.createObjectURL(file);src=lastImageUrl;}
-  if(src)blocks.splice(Math.min(1,blocks.length),0,{id:"photo0",type:"figure",src,alt:"समाचार फोटो",caption:value("articleImageCaption"),credit:"फोटो : मानस न्यूज-24"});
-  const sourceText=blocks.filter(b=>b.type!=="figure").map(b=>b.text).join(" ");
+  if(src&&!blocks.some(b=>b.type==="figure"))blocks.splice(Math.min(1,blocks.length),0,{id:"photo0",type:"figure",src,alt:"समाचार फोटो",caption:value("articleImageCaption"),credit:"फोटो : मानस न्यूज-24"});
   return {blocks,sourceText,sourceLength:sourceText.length};
  }
  function build(){
