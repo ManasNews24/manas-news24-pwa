@@ -57,3 +57,12 @@ Default to one-click "ऑटोमोड से वीडियो तैया�
 
 ## Release gate
 Do not merge or deploy until authenticated transcription, Hindi voice generation, caption sync, brand rendering, audio behavior, source retention, private storage access, output playback, download/share, and mobile testing pass. Never claim a feature is complete before a test confirms it.
+
+
+## Free-only operating policy (2026-12-05)
+- No paid API, subscription, paid render worker, paid hosting, trial-to-paid plan, credit-card-gated service, or billable overage is permitted.
+- The current Hindi voiceover and automatic transcription Edge Functions call the Google Gemini API. Their zero-cost commercial use has not been verified; the browser clients therefore disable these calls until terms and billing are conclusively verified. Do not treat a configured API key or a quota response as proof of free use.
+- Manual SRT subtitles remain available. Original video audio is preserved; local browser graphics and branding remain available.
+- Current browser rendering exports WebM through MediaRecorder, not MP4. It must be labelled WebM and must not be described as MP4.
+- An AI presenter is excluded unless a provider offers explicit free commercial-use rights with no paid-tier, card, or overage risk.
+- This is a free-only safe fallback, not a complete MP4/AI-presenter release. Browser and Android playback/export testing remains mandatory.
