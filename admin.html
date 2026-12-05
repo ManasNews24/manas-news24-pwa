@@ -1586,10 +1586,12 @@ async function saveProfilePhoto(file){
   const {error:uploadError}=await supabase.storage.from('news-media').upload(path,file,{contentType:file.type,upsert:false});
   if(uploadError)throw new Error('फोटो अपलोड नहीं हुई: '+uploadError.message);
   const {data}=supabase.storage.from('news-media').getPublicUrl(path);
-  const nextMeta={...(currentUser.user_metadata||{}),profile_photo_url:data.publicUrl};
-  const {data:updated,error:updateError}=await supabase.auth.updateUser({data:nextMeta});
-  if(updateError)throw new Error('फोटो सेव नहीं हुई: '+updateError.message);
+  const result=await teamAdminAction({action:'update_own_photo',profile_photo_url:data.publicUrl});
+  if(!result?.ok)throw new Error('फोटो प्रोफाइल में सुरक्षित नहीं हुई।');
+  const {data:updated,error:updateError}=await supabase.auth.getUser();
+  if(updateError)throw new Error('फोटो अपडेट हुई, लेकिन लॉगिन प्रोफाइल रीफ्रेश नहीं हुई: '+updateError.message);
   currentUser=updated.user||currentUser;
+  profile={...profile,profile_photo_url:data.publicUrl};
   updateReporterDashboardProfile(currentUser);
   toast('आपकी प्रोफाइल फोटो सफलतापूर्वक सेट हो गई।');
  }catch(error){toast(error.message||'प्रोफाइल फोटो सेव नहीं हो सकी।')}
@@ -2215,7 +2217,7 @@ async function loadTeam(){
  if(role!=='admin'){box.innerHTML='<div class="empty">टीम प्रबंधन केवल एडमिन के लिए उपलब्ध है।</div>';return}
  box.innerHTML='<div class="empty">टीम विवरण लोड हो रहा है…</div>';
  const {data,error}=await supabase.from('user_profiles')
-  .select('id,display_name,role,is_active,created_at,phone_e164,login_identifier,dateline,access_requested_at')
+  .select('id,display_name,role,is_active,created_at,phone_e164,login_identifier,dateline,profile_photo_url,access_requested_at')
   .order('created_at',{ascending:false});
  if(error){box.innerHTML='<div class="empty">टीम विवरण नहीं मिला: '+esc(error.message)+'</div>';return}
  const rows=data||[],pending=rows.filter(x=>x.is_active===false),requested=pending.filter(x=>x.access_requested_at);
@@ -2234,7 +2236,7 @@ async function loadTeam(){
    '<div class="field"><label>डेटलाइन / स्थान</label><input id="editTeamDateline" maxlength="120" placeholder="जैसे: मांडा, प्रयागराज"></div>'+
    '<div class="field full"><label>DP फोटो बदलें (JPG, PNG या WebP; अधिकतम 5 MB)</label><input id="editTeamPhoto" type="file" accept="image/jpeg,image/png,image/webp"><div id="editTeamPhotoPreviewWrap" class="hidden" style="display:flex;align-items:center;gap:10px;margin-top:8px"><img id="editTeamPhotoPreview" alt="नई DP फोटो का पूर्वावलोकन" style="width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #315b94"><strong>नई फोटो का पूर्वावलोकन</strong></div></div>'+
    '</div><div class="formactions"><button class="btn primary" id="saveTeamProfileBtn" type="submit">प्रोफाइल सुरक्षित करें</button></div></form>';
-  box.prepend(modal);$('editTeamName').value=p.display_name||'';$('editTeamRole').value=p.role||'reporter';$('editTeamPhone').value=(p.phone_e164||'').replace(/^\+91/,'');$('editTeamDateline').value=p.dateline||'';
+  box.prepend(modal);$('editTeamName').value=p.display_name||'';$('editTeamRole').value=p.role||'reporter';$('editTeamPhone').value=(p.phone_e164||'').replace(/^\+91/,'');$('editTeamDateline').value=p.dateline||'';if(p.profile_photo_url){$('editTeamPhotoPreview').src=p.profile_photo_url;$('editTeamPhotoPreviewWrap').classList.remove('hidden');$('editTeamPhotoPreviewWrap').querySelector('strong').textContent='वर्तमान डीपी · नई फोटो चुनने पर बदलेगी';}
   $('closeTeamProfileEdit').onclick=()=>modal.remove();
   $('editTeamPhoto').addEventListener('change',()=>{
    const f=$('editTeamPhoto').files?.[0],wrap=$('editTeamPhotoPreviewWrap'),img=$('editTeamPhotoPreview');
