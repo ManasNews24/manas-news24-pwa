@@ -43,9 +43,14 @@ jobs:
           for required in ["media_assets", "ai-media-assistant", "news-media", "photoCanvas", "reelCanvas", "editArticle"]:
               if required not in media:
                   raise SystemExit(f"Missing required media center feature: {required}")
-          for required in ["drawNewsVideoGraphics", "drawManualSubtitle", "parseManualSrt", "autoTranscribeNewsVideo", "ai-video-transcribe", "drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashText", "videoFlashText", "videoFlashEnabled", "videoVoiceoverEnabled", "buildFactualVoiceover", "buildVoiceoverCues", "autoGenerateVideoVoiceover", "voiceoverBuffer", "videoVoiceoverApplied", "videoFlashTickerApplied", "ai-video-voiceover", "videoSubtitleFile", "manualSubtitleCues", "audioContext.createDynamicsCompressor()", "audioContext.createBiquadFilter()", "videoAudioEnhanced", "video.muted=false", "video_audio_enhanced", "caption_source:'empty'", "caption:''", "video.duration>90", "reporterPhotoUrl", "duration_seconds:type==='video'", "1 मिनट 30 सेकंड", "समयबद्ध उपशीर्षक"]:
+          for required in ["drawNewsVideoGraphics", "drawManualSubtitle", "parseManualSrt", "autoTranscribeNewsVideo", "drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashText", "videoFlashText", "videoFlashEnabled", "videoVoiceoverEnabled", "buildFactualVoiceover", "buildVoiceoverCues", "autoGenerateVideoVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied", "videoSubtitleFile", "manualSubtitleCues", "audioContext.createDynamicsCompressor()", "audioContext.createBiquadFilter()", "videoAudioEnhanced", "video.muted=false", "video_audio_enhanced", "caption_source:'empty'", "caption:''", "video.duration>90", "reporterPhotoUrl", "duration_seconds:type==='video'", "1 मिनट 30 सेकंड", "समयबद्ध उपशीर्षक"]:
               if required not in media:
-                  raise SystemExit(f"Missing automatic video newsroom safeguard/feature: {required}")
+                  raise SystemExit(f"Missing free-only video newsroom feature: {required}")
+          if "functions/v1/ai-video-voiceover" in media or "functions/v1/ai-video-transcribe" in media or "functions/v1/ai-media-assistant" in media:
+              raise SystemExit("Media center must not invoke unverified or potentially billable AI endpoints")
+          if "AI वॉयसओवर सेवा बंद है" not in media or "AI उपशीर्षक सेवा फिलहाल बंद है" not in media:
+              raise SystemExit("Free-only fallback notices must remain visible")
+
           PY
           node --check /tmp/admin.html.mjs
           node --check /tmp/media-lab.html.mjs
@@ -134,8 +139,10 @@ jobs:
           const videoSource = mediaSource.slice(mediaSource.indexOf('async function watermarkNewsVideo('), mediaSource.indexOf('function buildFactualVoiceover('));
           assert.ok(videoSource.indexOf('await video.play()') < videoSource.indexOf('recorder.start(1000);draw();'), 'Video playback must begin before the first canvas frame is drawn');
           assert.ok(videoSource.includes('if(video.ended)return;') && videoSource.includes('requestAnimationFrame(draw)'), 'Canvas rendering must continue for the full video rather than stop while paused before playback');
-          assert.ok(mediaSource.includes("mime.includes('l16')||mime.includes('pcm')"), 'Gemini raw PCM/L16 voiceover must be decoded without decodeAudioData');
-          assert.ok(mediaSource.includes('videoSubtitleApplied') && mediaSource.includes('videoBrandWatermarkApplied'), 'Processed video must record subtitle and logo processing flags');
+          assert.ok(mediaSource.includes("AI उपशीर्षक सेवा फिलहाल बंद है"), 'Unverified AI transcription must remain disabled');
+          assert.ok(mediaSource.includes('id="videoVoiceoverConsent"') && mediaSource.includes('disabled'), 'Paid AI voiceover consent must remain disabled');
+          assert.ok(mediaSource.includes("async function autoGenerateVideoVoiceover(){throw new Error("), 'Billable voiceover endpoint must be blocked');
+          assert.ok(mediaSource.includes("async function autoTranscribeNewsVideo(){throw new Error("), 'Billable transcription endpoint must be blocked');
           const swSource = fs.readFileSync('sw.js', 'utf8');
           assert.ok(swSource.includes('manas-news24-launch-v67'), 'Media center repair must invalidate the previous offline app cache');
           assert.ok(mediaSource.includes('id="videoVoiceoverConsent"'), 'AI voiceover must require a clear one-time cost permission');
