@@ -50,8 +50,10 @@ Default to one-click "ऑटोमोड से वीडियो तैया�
 - Newsroom editor now uses voiceover audio duration for caption cue timing.
 - Newsroom brand toggle now controls the reporter lower third and logo while leaving the ticker/captions independent.
 - Newsroom editor and Media Library restore original footage audio smoothly after the AI narration finishes.
+- Newsroom editor and Media Library video recorders now continue to the longer of source-footage duration or AI narration duration; after short source footage ends, a branded Manas News-24 desk/title card carries the remaining narration and subtitles without looping the source clip.
+- Both updated page scripts passed a JavaScript syntax parse check. Browser playback/rendering and Android regression tests have not yet been run.
 - No production Edge Function has been deployed and no live database/storage policy has been changed.
-- Scene detection, FFmpeg rendering, MP4 encoding, private source archive, server-side quota enforcement, and live-page download integration remain to be implemented and tested before production release.
+- Actual AI presenter video, scene detection, FFmpeg rendering, MP4 encoding, private source archive, server-side quota enforcement, and live-page download integration remain to be implemented and tested before production release.
 
 ## Release gate
 Do not merge or deploy until authenticated transcription, Hindi voice generation, caption sync, brand rendering, audio behavior, source retention, private storage access, output playback, download/share, and mobile testing pass. Never claim a feature is complete before a test confirms it.
