@@ -174,15 +174,39 @@ async function watermarkNewsVideo(file,source='',headline='',place='',reporterNa
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw new Error('इस ब्राउजर में समर्थित वीडियो कोडेक नहीं मिला।');
   recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000,audioBitsPerSecond:128000});const chunks=[];
   const stopped=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onerror=()=>reject(new Error('वीडियो रिकॉर्डिंग विफल हुई'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}))});
-  const draw=()=>{if(video.ended)return;if(video.readyState>=2){ctx.drawImage(video,0,0,w,h);drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashEnabled?flashText:'',video.currentTime);drawManualSubtitle(ctx,w,h,video.currentTime,subtitleCues);drawUploadBrand(ctx,w,h,Math.min(92,w*.14),14,.92,source);}raf=requestAnimationFrame(draw)};
+  let renderStart=0,renderDuration=video.duration;
+  const draw=()=>{
+   const elapsed=Math.max(0,(performance.now()-renderStart)/1000),hasFootage=!video.ended&&video.readyState>=2&&video.currentTime<video.duration;
+   if(hasFootage){ctx.drawImage(video,0,0,w,h);drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashEnabled?flashText:'',video.currentTime);}
+   else{
+    const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#101c36');bg.addColorStop(1,'#263f70');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#e6b85c';ctx.fillRect(0,0,w,Math.max(8,h*.012));
+    ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='800 '+Math.max(24,Math.round(w*.055))+'px system-ui,"Noto Sans Devanagari",sans-serif';
+    ctx.fillText('मानस न्यूज-24',w/2,h*.30);
+    ctx.fillStyle='#e6b85c';ctx.font='700 '+Math.max(17,Math.round(w*.035))+'px system-ui,"Noto Sans Devanagari",sans-serif';
+    ctx.fillText('समाचार प्रस्तुति',w/2,h*.40);
+    ctx.fillStyle='#ffffff';ctx.font='600 '+Math.max(18,Math.round(w*.042))+'px system-ui,"Noto Sans Devanagari",sans-serif';
+    const words=String(headline||'').split(/\\s+/),lines=[];let line='';
+    for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>w*.82&&line){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);
+    lines.slice(0,4).forEach((t,i)=>ctx.fillText(t,w/2,h*.53+i*Math.max(30,h*.055)));
+    ctx.fillStyle='#e6b85c';ctx.font='600 '+Math.max(14,Math.round(w*.026))+'px system-ui,"Noto Sans Devanagari",sans-serif';
+    ctx.fillText(place||'डिजिटल न्यूज़रूम',w/2,h*.79);
+   }
+   drawManualSubtitle(ctx,w,h,elapsed,subtitleCues);
+   drawUploadBrand(ctx,w,h,Math.min(92,w*.14),14,.92,source);
+   if(elapsed<renderDuration)raf=requestAnimationFrame(draw);
+  };
+  if(voiceoverBuffer&&voiceoverBuffer.duration>240)throw new Error('वॉयसओवर चार मिनट से अधिक है। कृपया संपादकीय रूप से संक्षिप्त स्क्रिप्ट चुनें।');
+  renderDuration=Math.max(video.duration,voiceoverBuffer?.duration||0);
   if(audioContext&&audioContext.state==='suspended')await audioContext.resume();
   await video.play().catch(()=>{throw new Error('वीडियो चलाने की अनुमति नहीं मिली। Chrome में पेज खुला रखकर दोबारा प्रयास करें।')});
-  if(voiceoverSource){voiceoverSource.onended=()=>{};voiceoverSource.start(0)}
-  recorder.start(1000);draw();
-  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('वीडियो प्रोसेसिंग बीच में रुक गई। पेज खुला रखकर दोबारा प्रयास करें।')),(video.duration+25)*1000);video.onended=()=>{clearTimeout(timer);resolve()};video.onerror=()=>{clearTimeout(timer);reject(new Error('वीडियो पढ़ने में त्रुटि हुई।'))}});
+  if(voiceoverSource)voiceoverSource.start(0);
+  recorder.start(1000);renderStart=performance.now();draw();
+  await new Promise((resolve,reject)=>{const timer=setTimeout(resolve,(renderDuration+2)*1000);video.onerror=()=>{clearTimeout(timer);reject(new Error('वीडियो पढ़ने में त्रुटि हुई।'))}});
   cancelAnimationFrame(raf);if(recorder.state!=='inactive')recorder.stop();
   const blob=await stopped;stream.getTracks().forEach(t=>t.stop());if(!blob.size)throw new Error('वॉटरमार्क वीडियो खाली बना।');
-  const out=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webm',{type:'video/webm',lastModified:Date.now()});out.videoDurationSeconds=Number(video.duration.toFixed(2));out.videoAudioEnhanced=audioEnhanced;out.videoVoiceoverApplied=!!voiceoverBuffer;out.videoFlashTickerApplied=!!(flashEnabled&&flashText);out.videoSubtitleApplied=!!(subtitleCues&&subtitleCues.length);out.videoBrandWatermarkApplied=true;if(out.size>50*1024*1024)throw new Error('प्रोसेस्ड वीडियो 50 MB से बड़ा है। छोटा वीडियो चुनें।');return out;
+  const out=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webm',{type:'video/webm',lastModified:Date.now()});out.videoDurationSeconds=Number(renderDuration.toFixed(2));out.videoSourceDurationSeconds=Number(video.duration.toFixed(2));out.videoAudioEnhanced=audioEnhanced;out.videoVoiceoverApplied=!!voiceoverBuffer;out.videoFlashTickerApplied=!!(flashEnabled&&flashText);out.videoSubtitleApplied=!!(subtitleCues&&subtitleCues.length);out.videoBrandWatermarkApplied=true;if(out.size>50*1024*1024)throw new Error('प्रोसेस्ड वीडियो 50 MB से बड़ा है। छोटा वीडियो चुनें।');return out;
  }finally{cancelAnimationFrame(raf);if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch{}}stream?.getTracks().forEach(t=>t.stop());capture?.getTracks().forEach(t=>t.stop());try{voiceoverSource?.stop()}catch{}audioContext?.close().catch(()=>{});video.pause();URL.revokeObjectURL(sourceUrl)}
 }
 function buildFactualVoiceover(article){
