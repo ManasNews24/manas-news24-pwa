@@ -1,7 +1,7 @@
 /* Manas News-24 Smart Press Engine — DOM-first editorial prototype */
 (function (root) {
   "use strict";
-  const VERSION = "0.2.0-prototype";
+  const VERSION = "0.3.0-prototype";
   const BLOCK_SELECTOR = "p,h2,h3,h4,blockquote,ul,ol,figure,.separator,.tr-caption-container";
   const clean = value => (value || "").normalize("NFC").replace(/[\\t\\r\\n ]+/gu, " ").trim();
   const hashText = value => {
@@ -103,5 +103,65 @@
     if(!page.querySelector("h1"))warnings.push("मुख्य शीर्षक उपलब्ध नहीं");
     return{ok:problems.length===0,problems,warnings,renderedBlocks:rendered.length,failedImages:failed,textVerified:expected===actual};
   }
-  root.ManasSmartPressEngine={VERSION,collectArticle,validateBlocks,createPreview,inspectPreview};
+
+  function waitForImages(page) {
+    const images=Array.from(page.querySelectorAll("img"));
+    return Promise.all(images.map(img=>new Promise((resolve,reject)=>{
+      if(img.complete){if(img.naturalWidth>0)resolve();else reject(new Error("एक या अधिक फोटो लोड नहीं हुए।"));return;}
+      img.onload=()=>resolve();img.onerror=()=>reject(new Error("एक या अधिक फोटो लोड नहीं हुए।"));
+    })));
+  }
+  function collectStyles() {
+    let css="";
+    Array.from(document.styleSheets).forEach(sheet=>{
+      try{Array.from(sheet.cssRules).forEach(rule=>{css+=rule.cssText+"\\n";});}
+      catch(e){throw new Error("कतरन की डिजाइन स्टाइल सुरक्षित रूप से पढ़ी नहीं जा सकी।");}
+    });
+    return css;
+  }
+  async function inlineImages(page) {
+    const imgs=Array.from(page.querySelectorAll("img"));
+    for(const img of imgs){
+      const src=img.currentSrc||img.src;
+      if(!src)throw new Error("फोटो का पता उपलब्ध नहीं है।");
+      if(src.startsWith("data:"))continue;
+      const response=await fetch(src,{mode:"cors",credentials:"omit"});
+      if(!response.ok)throw new Error("फोटो डाउनलोड नहीं हो सका; PNG निर्यात रोका गया।");
+      const blob=await response.blob();
+      if(!blob.type.startsWith("image/"))throw new Error("फोटो फाइल का प्रारूप मान्य नहीं है।");
+      const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("फोटो पढ़ने में समस्या हुई।"));reader.readAsDataURL(blob);});
+      img.src=dataUrl;
+    }
+  }
+  async function exportPng(page, filename) {
+    if(!page)throw new Error("पहले कतरन का पूर्वावलोकन तैयार करें।");
+    await document.fonts.ready;
+    await waitForImages(page);
+    const rect=page.getBoundingClientRect();
+    const width=Math.ceil(Math.max(rect.width,page.scrollWidth));
+    const height=Math.ceil(Math.max(page.scrollHeight,rect.height));
+    if(width<100||height<100)throw new Error("कतरन का आकार सही नहीं है।");
+    const clone=page.cloneNode(true);
+    clone.style.width=width+"px";clone.style.maxWidth="none";clone.style.margin="0";clone.style.boxShadow="none";
+    await inlineImages(clone);
+    const styles=collectStyles();
+    const wrapper=document.createElement("div");
+    wrapper.setAttribute("xmlns","http://www.w3.org/1999/xhtml");
+    wrapper.style.width=width+"px";wrapper.style.minHeight=height+"px";wrapper.style.background="#fff";
+    const style=document.createElement("style");style.textContent=styles;
+    wrapper.append(style,clone);
+    const serialized=new XMLSerializer().serializeToString(wrapper);
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%">'+serialized+'</foreignObject></svg>';
+    const blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    try{
+      const image=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error("ब्राउज़र इस कतरन को PNG में बदल नहीं सका।"));i.src=url;});
+      const canvas=document.createElement("canvas");canvas.width=width*2;canvas.height=height*2;
+      const ctx=canvas.getContext("2d");ctx.scale(2,2);ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);ctx.drawImage(image,0,0,width,height);
+      const png=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("PNG फाइल तैयार नहीं हो सकी।")),"image/png"));
+      const downloadUrl=URL.createObjectURL(png);const link=document.createElement("a");link.href=downloadUrl;link.download=filename||"manas-news24-khabar-katran.png";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(downloadUrl),30000);
+      return {ok:true,width,height,bytes:png.size};
+    } finally {URL.revokeObjectURL(url);}
+  }
+  root.ManasSmartPressEngine={VERSION,collectArticle,validateBlocks,createPreview,inspectPreview,exportPng};
 })(window);
