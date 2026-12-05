@@ -1566,13 +1566,23 @@ function showPage(page){document.querySelectorAll('.page').forEach(x=>x.classLis
 function ensurePageHomeButtons(){document.querySelectorAll('.page:not(#page-overview)').forEach(page=>{if(page.id!=='page-editor'&&!page.querySelector('.page-home-btn')){const btn=document.createElement('button');btn.type='button';btn.className='page-home-btn';btn.title='डैशबोर्ड पर जाएं';btn.setAttribute('aria-label','डैशबोर्ड पर जाएं');btn.textContent='⌂';btn.addEventListener('click',()=>showPage('overview'));page.insertBefore(btn,page.firstChild)}if(page.id==='page-editor'||page.querySelector('.page-shortcuts'))return;const bar=document.createElement('nav');bar.className='page-shortcuts';bar.setAttribute('aria-label','इस पेज के त्वरित विकल्प');const targets=[...page.querySelectorAll(':scope > .panel,:scope > .welcome,:scope > .featuregrid,:scope > .notice')].filter(el=>!el.classList.contains('page-shortcuts'));targets.forEach((el,index)=>{if(!el.id)el.id='quick-'+page.id+'-'+index;const title=el.querySelector('h2,h3,.panelhead h3')?.textContent?.trim()||el.querySelector('button')?.textContent?.trim()||'विकल्प '+(index+1);const b=document.createElement('button');b.type='button';b.textContent=title.slice(0,18);b.title=title;b.addEventListener('click',()=>el.scrollIntoView({behavior:'smooth',block:'start'}));bar.appendChild(b)});page.insertBefore(bar,page.children[1]||null)})}
 function updateReporterDashboardProfile(user=currentUser){
  const name=profile?.display_name?.trim()||'मानस न्यूज-24';
- const rawPhoto=user?.user_metadata?.profile_photo_url||user?.user_metadata?.avatar_url||user?.user_metadata?.picture||'';
+ // Database profile is the canonical source. Auth metadata may be stale in an
+ // already-open session after the Edge Function updates the profile.
+ const rawPhoto=profile?.profile_photo_url||user?.user_metadata?.profile_photo_url||user?.user_metadata?.avatar_url||user?.user_metadata?.picture||'';
  let photo='';
  try{const u=new URL(rawPhoto,location.href);if(['https:','http:'].includes(u.protocol))photo=u.href}catch(e){}
  const mark=$('dashboardProfileMark');
  if(mark){
-  if(photo){mark.innerHTML='<img src="'+esc(photo)+'" alt="'+esc(name)+' की प्रोफाइल फोटो" referrerpolicy="no-referrer">';mark.classList.add('has-profile-photo')}
-  else{mark.textContent='म';mark.classList.remove('has-profile-photo')}
+  if(photo){
+   mark.innerHTML='<img src="'+esc(photo)+'" alt="'+esc(name)+' की प्रोफाइल फोटो" referrerpolicy="no-referrer">';
+   mark.classList.add('has-profile-photo');
+   mark.title='प्रोफाइल फोटो बदलने के लिए क्लिक करें';
+   mark.setAttribute('aria-label','प्रोफाइल फोटो बदलें');
+  }else{
+   mark.textContent='म';mark.classList.remove('has-profile-photo');
+   mark.title='प्रोफाइल फोटो बदलने के लिए क्लिक करें';
+   mark.setAttribute('aria-label','प्रोफाइल फोटो चुनें');
+  }
  }
 }
 async function saveProfilePhoto(file){
