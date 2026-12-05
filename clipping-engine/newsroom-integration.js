@@ -16,7 +16,7 @@
   if(!title)throw new Error("पहले खबर की हेडलाइन लिखें।");
   if(!text)throw new Error("पहले खबर का पूरा पाठ तैयार करें।");
   let blocks=[],sourceText="";
-  if(/<\\/?[a-z][^>]*>/i.test(text)){
+  if(/<\/?[a-z][^>]*>/i.test(text)){
    const parsed=new DOMParser().parseFromString("<article>"+text+"</article>","text/html");
    const collected=window.ManasSmartPressEngine.collectArticle(parsed.querySelector("article"));
    blocks=collected.blocks;sourceText=collected.sourceText;
