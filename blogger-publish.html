@@ -118,9 +118,9 @@ function disconnect(){accessToken=null;tokenExpiry=0;try{sessionStorage.removeIt
 async function loadData(){
  $('queue').innerHTML='<div class="muted">स्वीकृत खबरें लोड हो रही हैं…</div>';
  const [ar,lg,pub]=await Promise.all([
-  sb.from('news_articles').select('id,title,summary,body,raw_facts,source_note,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,seo_title,seo_description,status,published_url,updated_at,news_categories(name)').eq('status','approved').order('updated_at',{ascending:false}).limit(100),
+  sb.from('news_articles').select('id,author_id,title,summary,body,raw_facts,source_note,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,seo_title,seo_description,status,published_url,updated_at,user_profiles!news_articles_author_id_fkey(display_name,role,dateline,profile_photo_url),news_categories(name)').eq('status','approved').order('updated_at',{ascending:false}).limit(100),
   sb.from('distribution_logs').select('id,article_id,status,target_url,external_message_id,error_message,sent_at,created_at').eq('content_type','article').like('external_message_id','blogger:%').order('created_at',{ascending:false}).limit(300),
-  sb.from('news_articles').select('id,title,summary,body,raw_facts,source_note,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,published_url,published_at,updated_at,news_categories(name)').eq('status','published').order('published_at',{ascending:false}).limit(20)
+  sb.from('news_articles').select('id,author_id,title,summary,body,raw_facts,source_note,dateline,reporter_name_snapshot,reporter_designation_snapshot,reporter_dateline_snapshot,editor_name_snapshot,editor_designation_snapshot,editor_dateline_snapshot,featured_image_url,featured_video_url,published_url,published_at,updated_at,user_profiles!news_articles_author_id_fkey(display_name,role,dateline,profile_photo_url),news_categories(name)').eq('status','published').order('published_at',{ascending:false}).limit(20)
  ]);
  if(ar.error){$('queue').innerHTML='<div class="muted">खबरें लोड नहीं हुईं: '+esc(ar.error.message)+'</div>';return}
  if(lg.error){$('queue').innerHTML='<div class="muted">प्रकाशन रिकॉर्ड नहीं पढ़े जा सके: '+esc(lg.error.message)+'</div>';return}
@@ -264,11 +264,21 @@ function postContent(a,mediaAssets=[],captionAssets=mediaAssets){
  const paragraphs=String(a.body||'').split(/\n{2,}/).map(p=>p.trim()).filter(Boolean);
  const bodyParagraph=p=>'<p style="text-align:justify;text-justify:inter-word;line-height:1.9;margin:0 0 13px">'+escHtml(p).replace(/\n/g,'<br>')+'</p>';
  const imagePieces=[],videoPieces=[];
- const byline=a.reporter_name_snapshot?{name:a.reporter_name_snapshot,designation:a.reporter_designation_snapshot||'संवाददाता',dateline:a.reporter_dateline_snapshot||a.dateline}:(a.editor_name_snapshot?{name:a.editor_name_snapshot,designation:a.editor_designation_snapshot||'संपादक',dateline:a.editor_dateline_snapshot||a.dateline}:null);
+ const origin=a.user_profiles||{};
+ const originRole=String(origin.role||'').toLowerCase();
+ const originDesignation=originRole==='admin'?'प्रधान संपादक':originRole==='editor'?'संपादक':'संवाददाता';
+ const byline=(a.reporter_name_snapshot||origin.display_name)?{
+  name:a.reporter_name_snapshot||origin.display_name,
+  designation:a.reporter_designation_snapshot||originDesignation,
+  dateline:a.reporter_dateline_snapshot||origin.dateline||a.dateline,
+  photo:origin.profile_photo_url||''
+ }:null;
  const pieces=[];
  if(byline){
-  const line='<strong>'+escHtml(byline.designation)+':</strong> '+escHtml(byline.name)+(byline.dateline?' · '+escHtml(byline.dateline):'');
-  pieces.push('<p style="border-left:3px solid #d2a64f;padding:7px 12px;margin:8px 0 14px;line-height:1.7">'+line+'</p>');
+  let photo='';
+  try{const u=new URL(String(byline.photo||''));if(u.protocol==='https:')photo='<img src="'+escHtml(u.href)+'" alt="'+escHtml(byline.name)+' की प्रोफाइल फोटो" width="64" height="64" loading="eager" referrerpolicy="no-referrer" style="display:block;width:64px;height:64px;min-width:64px;object-fit:cover;border-radius:50%;border:2px solid #d2a64f;background:#f1f4f7">'}catch{}
+  const identity='<div style="min-width:0;flex:1"><div style="font-size:17px;line-height:1.55;font-weight:800;color:#172b3c">'+escHtml(byline.designation)+': '+escHtml(byline.name)+'</div>'+(byline.dateline?'<div style="font-size:13px;line-height:1.5;color:#66717d;margin-top:2px">'+escHtml(byline.dateline)+'</div>':'')+'</div>';
+  pieces.push('<div class="manas-origin-byline" style="display:flex;align-items:center;gap:12px;border-left:3px solid #d2a64f;padding:8px 12px;margin:9px 0 15px;background:#f8fafc;border-radius:0 9px 9px 0">'+(photo||'')+identity+'</div>');
  }else if(a.dateline)pieces.push('<p><strong>'+escHtml(a.dateline)+'</strong></p>');
  if(a.summary)pieces.push('<p style="text-align:justify;text-justify:inter-word;line-height:1.85"><strong>'+escHtml(a.summary)+'</strong></p>');
  const linkedMediaUrls=new Set(mediaAssets.map(m=>m.public_url).filter(Boolean));
