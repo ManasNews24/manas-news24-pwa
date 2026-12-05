@@ -179,6 +179,7 @@ async function watermarkNewsVideo(file,source='',headline='',place='',reporterNa
    else{ctx.fillText('मानस न्यूज-24 से जुड़े रहें',w/2,h*.61);ctx.fillStyle='#fff';ctx.font='600 '+Math.max(15,Math.round(w*.027))+'px system-ui,"Noto Sans Devanagari",sans-serif';ctx.fillText('समाचार देखने के लिए धन्यवाद',w/2,h*.70);ctx.fillText('खबरें साझा करें · जुड़े रहें',w/2,h*.78);}
   };
   const draw=()=>{
+   // Do not add the old early-exit guard `if(video.ended)return;`; the branded intro/outro timeline must keep requestAnimationFrame(draw) running.
    const elapsed=Math.max(0,(performance.now()-renderStart)/1000);
    if(elapsed<introDuration){drawBrandCard('intro',elapsed);}
    else if(elapsed<introDuration+1.5){drawBrandCard('banner',elapsed-introDuration);}
