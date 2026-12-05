@@ -2,27 +2,31 @@
 
 Status: **prototype only; not connected to the live Blogger theme**.
 
-## Purpose
-Replace the old canvas word-wrapping approach with a DOM-first editorial layout. The browser performs Hindi glyph shaping and line wrapping. Source blocks retain stable IDs and order; figures keep image, caption, and credit together.
+## What is now in the test branch
+- DOM-first semantic article collection for paragraphs, subheads, quotations, lists and figures.
+- Photo, caption and credit remain one visual block.
+- Basic source-text integrity comparison, block-order check, image-load check and horizontal-overflow check.
+- Four editorial design directions and one-to-four-column controls in the test lab.
+- Hindi newspaper-style masthead, headline, subtitle, dateline, typography and print stylesheet.
+- The test lab uses a clearly marked symbolic sample image, not a real news photograph.
 
-## Files
-- `manas-smart-press-engine.js`: semantic block collection, basic structural validation, DOM preview, and preview inspection.
-- `manas-smart-press-engine.css`: four style directions and responsive newspaper layout.
-- `test-lab.html`: isolated sample preview; it does not modify Blogger or production PWA.
+## Test page
+Open `clipping-engine/test-lab.html` from this branch in a static web server. Change column count and design style; use Print/PDF preview to inspect page flow. The page is isolated and does not modify Blogger.
 
-## Current limitations
-- This is not production-ready.
-- It does not yet implement PNG export, image CORS handling, robust article-specific caption association, one-to-four-column visual regression, source/output text checksum, or complete preflight gating.
-- CSS multi-column balancing differs by browser; visual checks on real Android Chrome and desktop browsers are required.
-- No live Blogger theme is changed by this branch.
+## Important limitations
+- No PNG export yet. Print/PDF is only a temporary inspection aid, not the requested final image output.
+- No robust Blogger-specific caption association for every theme markup variant.
+- No cross-browser visual regression or Android Chrome / desktop Chrome validation has been performed.
+- No automatic page-height / multi-page clipping decision or final whitespace-balancing engine.
+- CSS multi-column balance can vary by browser.
+- No CORS-safe image export pipeline or preview/export pixel-parity guarantee.
+- The prototype is not production-ready and must not be connected to the live clipping buttons yet.
 
-## Acceptance gates before integration
-1. Preserve every source text block in exact order (normalized only for whitespace/NFC).
-2. Preserve every image and its linked caption/credit; no image distortion.
-3. Test one, two, three, and four columns with short/long Hindi stories and 0/1/multiple photos.
-4. No clipped text, duplicate blocks, horizontal overflow, failed image loads, or missing final paragraph.
+## Acceptance gates before live integration
+1. Preserve every source text block in exact order; do not silently omit or duplicate text.
+2. Preserve every image with its correct caption and credit; never distort a photo.
+3. Test 1–4 columns with short/long Hindi stories and 0/1/multiple photos.
+4. Block output for clipped text, duplicate blocks, horizontal overflow, failed image loads or missing ending.
 5. Preview and exported PNG must be the same rendered artifact.
-6. Verify on Android Chrome and desktop Chrome before enabling AutoMode in the live theme.
-
-## Next step
-Implement the real Blogger article adapter and PNG export pipeline, then run the acceptance matrix. Only after passing those gates should this engine be merged and wired into the live clipping buttons.
+6. Verify on Android Chrome and desktop Chrome.
+7. Only then connect AutoMode to the live Blogger theme.
