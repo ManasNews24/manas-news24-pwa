@@ -1,7 +1,7 @@
 /* Manas News-24 Smart Press Engine — DOM-first editorial prototype */
 (function (root) {
   "use strict";
-  const VERSION = "0.3.0-prototype";
+  const VERSION = "0.4.0-prototype";
   const BLOCK_SELECTOR = "p,h2,h3,h4,blockquote,ul,ol,figure,.separator,.tr-caption-container";
   const clean = value => (value || "").normalize("NFC").replace(/[\\t\\r\\n ]+/gu, " ").trim();
   const hashText = value => {
@@ -51,11 +51,40 @@
     });
     return { ok:errors.length===0, errors, warnings, blockCount:blocks.length, imageCount:blocks.filter(b=>b.type==="figure").length };
   }
+
+  function chooseAutoLayout(data, meta) {
+    const blocks=(data&&data.blocks)||data||[];
+    const textLength=blocks.reduce((sum,b)=>sum+(b.type==="figure"?0:b.type==="list"?(b.items||[]).join(" ").length:(b.text||"").length),0);
+    const photos=blocks.filter(b=>b.type==="figure").length;
+    const paragraphs=blocks.filter(b=>b.type==="paragraph").length;
+    let columns=1;
+    if(textLength>900)columns=2;
+    if(textLength>1900)columns=3;
+    if(textLength>3200)columns=4;
+    if(photos>=2 && columns>2)columns=2;
+    if(textLength<550)columns=1;
+    let design="classic";
+    if(meta&&meta.design && ["classic","modern","regional","feature"].includes(meta.design))design=meta.design;
+    else if(photos>=2)design="modern";
+    else if(textLength>2400)design="classic";
+    else if(paragraphs<=3)design="feature";
+    return {columns,design,textLength,photos,mode:"auto"};
+  }
+  function fitHeadline(page) {
+    const title=page.querySelector(".mn-press-head h1");
+    if(!title)return;
+    let size=parseFloat(getComputedStyle(title).fontSize)||40;
+    const min=23;
+    const lineCount=()=>{const range=document.createRange();range.selectNodeContents(title);const rects=Array.from(range.getClientRects()).filter(r=>r.width>0&&r.height>0);return rects.length;};
+    let count=lineCount();
+    while(count>2 && size>min){size-=1;title.style.fontSize=size+"px";count=lineCount();}
+    title.dataset.lineCount=String(count);
+  }
   function createPreview(container, article, options) {
     if(!container) throw new Error("पूर्वावलोकन स्थान नहीं मिला।");
     const data=Array.isArray(article)?{blocks:article}:article;
     const blocks=data.blocks||[];
-    const cfg=Object.assign({columns:2,design:"classic",title:"",subtitle:"",dateLine:""},options||{});
+    const cfg=Object.assign({columns:2,design:"classic",title:"",subtitle:"",dateLine:""},options||{});\n    if(cfg.mode==="auto"){const auto=chooseAutoLayout(data);cfg.columns=auto.columns;cfg.design=auto.design;}
     const page=document.createElement("article");
     page.className="mn-press-page mn-press-"+cfg.design;
     page.style.setProperty("--mn-columns",String(Math.max(1,Math.min(4,Number(cfg.columns)||2))));
@@ -83,7 +112,7 @@
       }
       n.dataset.sourceBlockId=b.id;n.classList.add("mn-press-block");flow.appendChild(n);
     });
-    page.append(head,flow);container.replaceChildren(page);return page;
+    page.append(head,flow);container.replaceChildren(page);fitHeadline(page);return page;
   }
   function inspectPreview(page, data) {
     const problems=[],warnings=[];
@@ -100,7 +129,7 @@
     const expected=(data.sourceText||"").replace(/\\s+/gu," ").trim();
     const actual=blocks.filter(b=>b.type!=="figure").map(b=>b.type==="list"?(b.items||[]).join(" "):b.text).join(" ").replace(/\\s+/gu," ").trim();
     if(expected && expected!==actual)problems.push("मूल खबर के पाठ में अंतर मिला");
-    if(!page.querySelector("h1"))warnings.push("मुख्य शीर्षक उपलब्ध नहीं");
+    if(!page.querySelector("h1"))warnings.push("मुख्य शीर्षक उपलब्ध नहीं");\n    const titleLineCount=Number(page.querySelector("h1")?.dataset.lineCount||0);\n    if(titleLineCount>2)problems.push("मुख्य शीर्षक दो पंक्तियों में फिट नहीं हो रहा");
     return{ok:problems.length===0,problems,warnings,renderedBlocks:rendered.length,failedImages:failed,textVerified:expected===actual};
   }
 
@@ -163,5 +192,5 @@
       return {ok:true,width,height,bytes:png.size};
     } finally {URL.revokeObjectURL(url);}
   }
-  root.ManasSmartPressEngine={VERSION,collectArticle,validateBlocks,createPreview,inspectPreview,exportPng};
+  root.ManasSmartPressEngine={VERSION,collectArticle,validateBlocks,chooseAutoLayout,createPreview,inspectPreview,exportPng};
 })(window);
