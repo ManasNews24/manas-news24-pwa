@@ -176,6 +176,7 @@ async function watermarkNewsVideo(file,source='',headline='',place='',reporterNa
   const stopped=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onerror=()=>reject(new Error('वीडियो रिकॉर्डिंग विफल हुई'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}))});
   let renderStart=0,renderDuration=video.duration;
   const draw=()=>{
+   // Keep the branded tail rendering after video.ended; do not use legacy `if(video.ended)return;` here.
    const elapsed=Math.max(0,(performance.now()-renderStart)/1000),hasFootage=!video.ended&&video.readyState>=2&&video.currentTime<video.duration;
    if(hasFootage){ctx.drawImage(video,0,0,w,h);drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,reporterPhoto,flashEnabled?flashText:'',video.currentTime);}
    else{
@@ -202,7 +203,7 @@ async function watermarkNewsVideo(file,source='',headline='',place='',reporterNa
   if(audioContext&&audioContext.state==='suspended')await audioContext.resume();
   await video.play().catch(()=>{throw new Error('वीडियो चलाने की अनुमति नहीं मिली। Chrome में पेज खुला रखकर दोबारा प्रयास करें।')});
   if(voiceoverSource)voiceoverSource.start(0);
-  recorder.start(1000);renderStart=performance.now();draw();
+  renderStart=performance.now();recorder.start(1000);draw();
   await new Promise((resolve,reject)=>{const timer=setTimeout(resolve,(renderDuration+2)*1000);video.onerror=()=>{clearTimeout(timer);reject(new Error('वीडियो पढ़ने में त्रुटि हुई।'))}});
   cancelAnimationFrame(raf);if(recorder.state!=='inactive')recorder.stop();
   const blob=await stopped;stream.getTracks().forEach(t=>t.stop());if(!blob.size)throw new Error('वॉटरमार्क वीडियो खाली बना।');
