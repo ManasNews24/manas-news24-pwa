@@ -2022,6 +2022,7 @@ async function saveArticle(statusOverride,publishNow=false){
  const body=(reporterAiReady?(reporterShowingRaw?reporterGeneratedText:raw):raw).trim();$('body').value=body;
  const status=statusOverride||$('statusInput').value||'submitted';
  if(!title||!body){toast('हेडलाइन और विवरण अनिवार्य हैं।');$('title').focus();return}
+ const selectedVideoCount=$('articleVideoFile').files?.length||0;if(selectedVideoCount>5){toast('एक खबर के साथ अधिकतम 5 वीडियो चुनें।');$('articleVideoFile').focus();return}
  if(wordCount(title)>30){toast('हेडलाइन अधिकतम 30 शब्दों की रखें।');$('title').focus();return}
  if(!canEditAll()&&!['draft','submitted','changes_requested'].includes(status)){toast('रिपोर्टर केवल ड्राफ्ट या समीक्षा हेतु खबर भेज सकता है।');return}
  const latText=$('latitude').value.trim(),lonText=$('longitude').value.trim();
