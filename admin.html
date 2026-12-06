@@ -1997,8 +1997,7 @@ async function combineArticleVideoClips(files){
   recorder.start(500);draw();
   for(let index=0;index<clips.length;index++){
    active=index;const video=clips[index].video;video.currentTime=0;
-   await video.play().catch(()=>{throw new Error('किसी वीडियो को चलाने की अनुमति नहीं मिली। Chrome में दोबारा प्रयास करें।')});
-   await new Promise((resolve,reject)=>{video.onended=resolve;video.onerror=()=>reject(new Error('एक वीडियो जोड़ते समय पढ़ने में त्रुटि हुई।'))});
+   await new Promise(async(resolve,reject)=>{video.onended=resolve;video.onerror=()=>reject(new Error('एक वीडियो जोड़ते समय पढ़ने में त्रुटि हुई।'));try{await video.play()}catch{reject(new Error('किसी वीडियो को चलाने की अनुमति नहीं मिली। Chrome में दोबारा प्रयास करें।'))}});
    video.pause();
   }
   drawActive=false;cancelAnimationFrame(raf);if(recorder.state!=='inactive')recorder.stop();
