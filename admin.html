@@ -1277,7 +1277,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
         <div class="panel" id="articleMediaPanel" style="margin:8px 0;border:0;border-radius:12px;padding:10px;background:#fff">
          <div id="existingArticleMedia" class="formgrid" style="margin:4px 0 10px"></div>
          <div class="formgrid" style="gap:10px">
-          <div class="field"><label for="articleImageFile">🖼️ फोटो</label><input id="articleImageFile" type="file" accept="image/jpeg,image/png,image/webp"><div id="articleImagePreview" class="small muted" aria-live="polite"></div><label for="articleImageCaption" style="margin-top:7px">कैप्शन</label><input id="articleImageCaption" maxlength="240" placeholder="फोटो का संक्षिप्त विवरण"><small class="muted">कैप्शन वैकल्पिक है।</small></div>
+          <div class="field"><label for="articleImageFile">🖼️ फोटो</label><input id="articleImageFile" type="file" accept="image/jpeg,image/png,image/webp" multiple><div id="articleImagePreview" class="small muted" aria-live="polite"></div><label for="articleImageCaption" style="margin-top:7px">फोटो कैप्शन</label><textarea id="articleImageCaption" rows="2" maxlength="1200" placeholder="हर फोटो का कैप्शन अलग पंक्ति में लिखें (वैकल्पिक)"></textarea><small class="muted">एक से अधिक फोटो चुनें। कैप्शन की पंक्तियां उसी क्रम की फोटो से जुड़ेंगी। खाली छोड़ने पर फोटो बिना कैप्शन प्रकाशित होगी।</small></div>
           <div class="field"><label for="articleVideoFile">🎥 वीडियो</label><input id="articleVideoFile" type="file" accept="video/mp4,video/webm"><div id="articleVideoPreview" class="small muted" aria-live="polite"></div><div id="articleVideoAutoPanel" class="video-automode-panel">
  <div class="video-feature-row" role="group" aria-label="वीडियो सुविधाएं">
   <button type="button" class="video-feature-toggle is-on" id="articleVideoToggleBrand" aria-pressed="true">✓ लोगो</button>
@@ -1993,11 +1993,11 @@ async function saveManualPhotoCaption(assetId,caption,extra={}){
  const {error}=await supabase.from('media_assets').update({caption:caption.trim(),alt_text:caption.trim()||asset.alt_text||'समाचार फोटो',ai_metadata:nextMeta,updated_at:new Date().toISOString(),...extra}).eq('id',assetId).eq('media_type','image');
  if(error)throw new Error('मैनुअल फोटो कैप्शन सुरक्षित नहीं हुआ: '+error.message);
 }
-async function uploadEditorMedia(file,kind,articleId,caption,rightsStatus='permission_pending'){
+async function uploadEditorMedia(file,kind,articleId,caption,rightsStatus='permission_pending',processedOverride=null){
  const allowed=kind==='image'?['image/jpeg','image/png','image/webp']:['video/mp4','video/webm'];if(!allowed.includes(file.type))throw new Error('असमर्थित मीडिया फॉर्मेट।');
  if(file.size>50*1024*1024)throw new Error('मूल मीडिया 50 MB से बड़ा है।');
  $('editorSaveStatus').textContent=kind==='image'?'फोटो का ऑटो प्रोसेसिंग हो रहा है…':'वीडियो पर लोगो और वेब अनुकूलन लागू हो रहा है…';
- const picker=$(kind==='image'?'articleImageFile':'articleVideoFile');let processed=articleProcessedFiles.get(picker);if(!processed)processed=kind==='image'?await optimizeArticleImage(file):await prepareArticleVideo(file);if(processed.size>50*1024*1024)throw new Error('प्रोसेस्ड मीडिया 50 MB से बड़ा है।');
+ const picker=$(kind==='image'?'articleImageFile':'articleVideoFile');let processed=processedOverride||articleProcessedFiles.get(picker);if(!processed)processed=kind==='image'?await optimizeArticleImage(file):await prepareArticleVideo(file);if(processed.size>50*1024*1024)throw new Error('प्रोसेस्ड मीडिया 50 MB से बड़ा है।');
  const path=currentUser.id+'/'+new Date().toISOString().slice(0,10)+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+processed.name.replace(/[^a-zA-Z0-9._-]/g,'_');
  const {error}=await supabase.storage.from('news-media').upload(path,processed,{contentType:processed.type,upsert:false,cacheControl:'31536000'});if(error)throw new Error('मीडिया अपलोड नहीं हुआ: '+error.message);
  const publicUrl=supabase.storage.from('news-media').getPublicUrl(path).data.publicUrl;let width=null,height=null;
@@ -2040,10 +2040,10 @@ async function saveArticle(statusOverride,publishNow=false){
   else result=await supabase.from('news_articles').insert({...payload,author_id:currentUser.id}).select('id').single();
   if(result.error)throw new Error(result.error.message);
   const articleId=result.data.id;$('articleId').value=articleId;
-  const imageFile=$('articleImageFile').files?.[0],videoFile=$('articleVideoFile').files?.[0];
-  if(imageFile){payload.featured_image_url=await uploadEditorMedia(imageFile,'image',articleId,$('articleImageCaption').value.trim());const {error:mediaLinkError}=await supabase.from('news_articles').update({featured_image_url:payload.featured_image_url,updated_at:new Date().toISOString()}).eq('id',articleId);if(mediaLinkError)throw new Error('फोटो खबर से लिंक नहीं हुई: '+mediaLinkError.message)}
+  const imageFiles=Array.from($('articleImageFile').files||[]),videoFile=$('articleVideoFile').files?.[0];
+  if(imageFiles.length){const captions=$('articleImageCaption').value.split(/\\r?\\n/).map(x=>x.trim());for(let index=0;index<imageFiles.length;index++){const imageFile=imageFiles[index];const processed=articleProcessedFiles.get($('articleImageFile'))&&index===0?articleProcessedFiles.get($('articleImageFile')):await optimizeArticleImage(imageFile);const imageUrl=await uploadEditorMedia(imageFile,'image',articleId,captions[index]||'','permission_pending',processed);if(index===0&&!payload.featured_image_url){payload.featured_image_url=imageUrl;const {error:mediaLinkError}=await supabase.from('news_articles').update({featured_image_url:imageUrl,updated_at:new Date().toISOString()}).eq('id',articleId);if(mediaLinkError)throw new Error('मुख्य फोटो खबर से लिंक नहीं हुई: '+mediaLinkError.message)}}}
   if(videoFile){payload.featured_video_url=await uploadEditorMedia(videoFile,'video',articleId,$('articleVideoCaption').value.trim());const {error:mediaLinkError}=await supabase.from('news_articles').update({featured_video_url:payload.featured_video_url,updated_at:new Date().toISOString()}).eq('id',articleId);if(mediaLinkError)throw new Error('वीडियो खबर से लिंक नहीं हुआ: '+mediaLinkError.message)}
-  if(!imageFile&&payload.featured_image_url){
+  if(!imageFiles.length&&payload.featured_image_url){
    const caption=$('articleImageCaption').value.trim();
    const {data:imageAsset,error:imageAssetError}=await supabase.from('media_assets').select('id').eq('article_id',articleId).eq('media_type','image').eq('public_url',payload.featured_image_url).order('created_at',{ascending:false}).limit(1).maybeSingle();
    if(imageAssetError||!imageAsset)throw new Error('संबंधित फोटो रिकॉर्ड नहीं मिला: '+(imageAssetError?.message||''));
