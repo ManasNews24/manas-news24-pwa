@@ -2066,6 +2066,7 @@ async function saveArticle(statusOverride,publishNow=false){
  const status=statusOverride||$('statusInput').value||'submitted';
  if(!title||!body){toast('हेडलाइन और विवरण अनिवार्य हैं।');$('title').focus();return}
  const selectedVideoCount=$('articleVideoFile').files?.length||0;if(selectedVideoCount>5){toast('एक खबर के साथ अधिकतम 5 अलग-अलग वीडियो क्लिप चुनें।');$('articleVideoFile').focus();return}
+ if(id&&selectedVideoCount){toast('वीडियो क्लिप केवल नई खबर बनाते समय जोड़ी जा सकती हैं। लाइव या पहले से सुरक्षित खबर में वीडियो अपडेट नहीं होगा।');$('articleVideoFile').focus();return}
  if(wordCount(title)>30){toast('हेडलाइन अधिकतम 30 शब्दों की रखें।');$('title').focus();return}
  if(!canEditAll()&&!['draft','submitted','changes_requested'].includes(status)){toast('रिपोर्टर केवल ड्राफ्ट या समीक्षा हेतु खबर भेज सकता है।');return}
  const latText=$('latitude').value.trim(),lonText=$('longitude').value.trim();
@@ -2090,17 +2091,14 @@ async function saveArticle(statusOverride,publishNow=false){
   if(videoFiles.length>5)throw new Error('एक खबर के साथ अधिकतम 5 वीडियो अपलोड करें।');
   if(imageFiles.length){const captions=$('articleImageCaption').value.split(/\r?\n/).map(x=>x.trim());for(let index=0;index<imageFiles.length;index++){const imageFile=imageFiles[index];const processed=articleProcessedFiles.get($('articleImageFile'))&&index===0?articleProcessedFiles.get($('articleImageFile')):await optimizeArticleImage(imageFile);const imageUrl=await uploadEditorMedia(imageFile,'image',articleId,captions[index]||'','permission_pending',processed);if(index===0&&!payload.featured_image_url){payload.featured_image_url=imageUrl;const {error:mediaLinkError}=await supabase.from('news_articles').update({featured_image_url:imageUrl,updated_at:new Date().toISOString()}).eq('id',articleId);if(mediaLinkError)throw new Error('मुख्य फोटो खबर से लिंक नहीं हुई: '+mediaLinkError.message)}}}
   if(videoFiles.length){
-   const captions=$('articleVideoCaption').value.split(/\r?\n/).map(x=>x.trim());
-   for(let index=0;index<videoFiles.length;index++){
-    const videoFile=videoFiles[index];
-    const processed=videoFiles.length===1&&index===0&&articleProcessedFiles.get($('articleVideoFile'))?articleProcessedFiles.get($('articleVideoFile')):await prepareArticleVideo(videoFile);
-    const videoUrl=await uploadEditorMedia(videoFile,'video',articleId,captions[index]||captions[0]||'','permission_pending',processed);
-    if(index===0&&!payload.featured_video_url){
-     payload.featured_video_url=videoUrl;
-     const {error:mediaLinkError}=await supabase.from('news_articles').update({featured_video_url:videoUrl,updated_at:new Date().toISOString()}).eq('id',articleId);
-     if(mediaLinkError)throw new Error('मुख्य वीडियो खबर से लिंक नहीं हुआ: '+mediaLinkError.message);
-    }
-   }
+   if(id)throw new Error('वीडियो क्लिप केवल नई खबर बनाते समय जोड़ी जा सकती हैं। पहले से सुरक्षित खबर में वीडियो जोड़ना उपलब्ध नहीं है।');
+   const captions=$('articleVideoCaption').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+   const prepared=articleProcessedFiles.get($('articleVideoFile'))||await prepareArticleVideo(videoFiles);
+   const videoCaption=captions.map((caption,index)=>'क्लिप '+(index+1)+': '+caption).join(' | ')||'संयुक्त समाचार वीडियो';
+   const videoUrl=await uploadEditorMedia(prepared,'video',articleId,videoCaption,'permission_pending',prepared);
+   payload.featured_video_url=videoUrl;
+   const {error:mediaLinkError}=await supabase.from('news_articles').update({featured_video_url:videoUrl,updated_at:new Date().toISOString()}).eq('id',articleId);
+   if(mediaLinkError)throw new Error('संयुक्त वीडियो खबर से लिंक नहीं हुआ: '+mediaLinkError.message);
   }
   if(!imageFiles.length&&payload.featured_image_url){const caption=$('articleImageCaption').value.trim();const {data:imageAsset,error:imageAssetError}=await supabase.from('media_assets').select('id').eq('article_id',articleId).eq('media_type','image').eq('public_url',payload.featured_image_url).order('created_at',{ascending:false}).limit(1).maybeSingle();if(imageAssetError||!imageAsset)throw new Error('संबंधित फोटो रिकॉर्ड नहीं मिला: '+(imageAssetError?.message||''));await saveManualPhotoCaption(imageAsset.id,caption);}
   const action=status==='submitted'?'submitted':status==='approved'?'approved':id?'commented':'submitted';
