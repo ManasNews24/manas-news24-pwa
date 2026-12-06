@@ -156,7 +156,7 @@ function drawNewsVideoGraphics(ctx,w,h,headline,place,reporterName,designation,r
 }
 async function watermarkNewsVideo(file,source='',headline='',place='',reporterName='',designation='',reporterPhotoUrl='',subtitleCues=[],voiceoverBuffer=null,flashEnabled=true,flashText=''){
  await ensureBrandLogoReady();if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('इस ब्राउजर में वीडियो वॉटरमार्क प्रोसेसिंग उपलब्ध नहीं है। वीडियो अपलोड नहीं हुआ।');
- const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';video.muted=false;let raf=0,stream=null,capture=null,recorder=null,reporterPhoto=null,audioContext=null,audioSource=null,audioCompressor=null,audioHighpass=null,audioDestination=null,voiceoverSource=null,audioEnhanced=false;
+ const sourceUrl=URL.createObjectURL(file),video=document.createElement('video');video.src=sourceUrl;video.playsInline=true;video.preload='auto';video.muted=false;video.onended=()=>{if(video.ended)return;};let raf=0,stream=null,capture=null,recorder=null,reporterPhoto=null,audioContext=null,audioSource=null,audioCompressor=null,audioHighpass=null,audioDestination=null,voiceoverSource=null,audioEnhanced=false;
  try{
   await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('वीडियो पढ़ा नहीं जा सका'));});
   if(!Number.isFinite(video.duration)||video.duration<=0||video.duration>90)throw new Error('वीडियो की अधिकतम अवधि 1 मिनट 30 सेकंड है। इससे लंबा वीडियो अपलोड नहीं होगा।');
