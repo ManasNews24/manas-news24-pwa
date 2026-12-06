@@ -1972,20 +1972,18 @@ async function combineArticleVideoClips(files){
  const clips=files.map(file=>({file,url:URL.createObjectURL(file),video:document.createElement('video')}));
  let canvasStream=null,recorder=null,audioContext=null,raf=0;
  try{
-  let totalDuration=0;
   for(const clip of clips){
-   const video=clip.video;video.src=clip.url;video.preload='auto';video.playsInline=true;video.muted=false;
+   const video=clip.video;video.preload='auto';video.playsInline=true;video.muted=false;
+   video.src=clip.url;
    await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error('चयनित वीडियो में से एक पढ़ा नहीं जा सका।'))});
-   if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error('किसी वीडियो की अवधि पढ़ी नहीं जा सकी।');
-   totalDuration+=video.duration;
+   if(!Number.isFinite(video.duration)||video.duration<=0||!video.videoWidth||!video.videoHeight)throw new Error('किसी वीडियो की अवधि या आकार पढ़ा नहीं जा सका।');
   }
-  if(totalDuration>180)throw new Error('पाँचों वीडियो की कुल अवधि 3 मिनट से अधिक है। कृपया छोटी क्लिप चुनें।');
   const first=clips[0].video,w=Math.max(2,Math.round(Math.min(1,1280/first.videoWidth)*first.videoWidth/2)*2),h=Math.max(2,Math.round(Math.min(1,1280/first.videoWidth)*first.videoHeight/2)*2);
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
   canvasStream=canvas.captureStream(25);
-  const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error('ऑडियो संयोजन उपलब्ध नहीं है.');
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error('ऑडियो संयोजन उपलब्ध नहीं है।');
   audioContext=new C();const destination=audioContext.createMediaStreamDestination();
-  const sources=clips.map(({video})=>{const source=audioContext.createMediaElementSource(video),gain=audioContext.createGain();gain.gain.value=1;source.connect(gain);gain.connect(destination);return source});
+  clips.forEach(({video})=>{const source=audioContext.createMediaElementSource(video),gain=audioContext.createGain();gain.gain.value=1;source.connect(gain);gain.connect(destination)});
   destination.stream.getAudioTracks().forEach(track=>canvasStream.addTrack(track));
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));
   if(!mime)throw new Error('इस ब्राउजर में समर्थित वीडियो फॉर्मेट नहीं मिला।');
@@ -1994,15 +1992,26 @@ async function combineArticleVideoClips(files){
   let active=0,drawActive=true;
   const draw=()=>{if(!drawActive)return;const video=clips[active]?.video;if(video&&video.readyState>=2){ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);const scale=Math.min(w/video.videoWidth,h/video.videoHeight),dw=video.videoWidth*scale,dh=video.videoHeight*scale;ctx.drawImage(video,(w-dw)/2,(h-dh)/2,dw,dh)}raf=requestAnimationFrame(draw)};
   if(audioContext.state==='suspended')await audioContext.resume();
+  const playbackStarted=performance.now();
   recorder.start(500);draw();
   for(let index=0;index<clips.length;index++){
    active=index;const video=clips[index].video;video.currentTime=0;
-   await new Promise(async(resolve,reject)=>{video.onended=resolve;video.onerror=()=>reject(new Error('एक वीडियो जोड़ते समय पढ़ने में त्रुटि हुई।'));try{await video.play()}catch{reject(new Error('किसी वीडियो को चलाने की अनुमति नहीं मिली। Chrome में दोबारा प्रयास करें।'))}});
+   const remainingMs=180000-(performance.now()-playbackStarted);
+   if(remainingMs<=0)throw new Error('संयुक्त वीडियो की वास्तविक अवधि 3 मिनट से अधिक हो गई। कृपया छोटी क्लिप चुनें।');
+   await new Promise((resolve,reject)=>{
+    let settled=false;
+    const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(limit);video.onended=null;video.onerror=null;fn(value)};
+    const limit=setTimeout(()=>{video.pause();finish(reject,new Error('संयुक्त वीडियो की वास्तविक अवधि 3 मिनट से अधिक हो गई। कृपया छोटी क्लिप चुनें।'))},remainingMs);
+    video.onended=()=>finish(resolve);
+    video.onerror=()=>finish(reject,new Error('एक वीडियो जोड़ते समय पढ़ने में त्रुटि हुई।'));
+    video.play().catch(()=>finish(reject,new Error('किसी वीडियो को चलाने की अनुमति नहीं मिली। Chrome में दोबारा प्रयास करें।')));
+   });
    video.pause();
   }
+  const actualDuration=(performance.now()-playbackStarted)/1000;
   drawActive=false;cancelAnimationFrame(raf);if(recorder.state!=='inactive')recorder.stop();
   const blob=await stopped;if(!blob.size)throw new Error('संयुक्त वीडियो खाली बनी है।');
-  const out=new File([blob],'manas-news-combined.webm',{type:'video/webm',lastModified:Date.now()});out.videoDurationSeconds=Number(totalDuration.toFixed(2));
+  const out=new File([blob],'manas-news-combined.webm',{type:blob.type||'video/webm',lastModified:Date.now()});out.videoDurationSeconds=Number(actualDuration.toFixed(2));
   if(out.size>100*1024*1024)throw new Error('संयुक्त वीडियो 100 MB से बड़ी है। कृपया कम/छोटी क्लिप चुनें।');
   return out;
  }finally{cancelAnimationFrame(raf);if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch{}}canvasStream?.getTracks().forEach(track=>track.stop());clips.forEach(({video,url})=>{video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url)});await audioContext?.close().catch(()=>{})}
