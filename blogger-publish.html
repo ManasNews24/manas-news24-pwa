@@ -238,7 +238,7 @@ async function updatePublished(articleId){
  try{
   await ensureBlogReady();
   // संपादक/प्रधान संपादक का यह स्पष्ट बटन क्लिक लंबित मीडिया अधिकार की पुष्टि है।
-  const {data:allMedia,error:mediaError}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status,ai_metadata').eq('article_id',articleId).in('status',['approved','pending_review','archived']).order('created_at',{ascending:true});
+  const {data:allMedia,error:mediaError}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status,ai_metadata').eq('article_id',articleId).in('status',['approved','pending_review']).order('created_at',{ascending:true});
   if(mediaError)throw new Error('खबर की फोटो/वीडियो सूची नहीं मिली: '+mediaError.message);
   const pending=(allMedia||[]).filter(m=>m.rights_status==='permission_pending'&&m.status!=='archived');
   if(pending.length){
@@ -482,6 +482,9 @@ async function boot(){
   const target=articles.find(x=>x.id===autoArticle);
   if(target){const existing=latestLog(autoArticle);await publish(autoArticle,!!(existing?.external_message_id&&existing.external_message_id.startsWith('blogger:')&&!['blogger:pending','blogger:failed'].includes(existing.external_message_id)),{silentConfirm:true})}
   else toast('यह खबर प्रकाशन कतार में नहीं मिली। संभव है वह पहले ही प्रकाशित हो चुकी हो या स्वीकृत स्थिति में न हो।');
+ }else if(autoParams.get('updatepublished')==='1'&&autoArticle){
+  if(publishedRowsCache.some(x=>x.id===autoArticle))await updatePublished(autoArticle);
+  else toast('अपडेट के लिए लाइव खबर नहीं मिली। सूची रीफ्रेश करें।');
  }
  const v=JSON.parse(localStorage.getItem(CONFIG_KEY)||'{}');
  if(v.blogId){blogInfo={id:v.blogId,name:v.blogName||'Blogger ब्लॉग',url:v.blogUrl||''};say('Blogger Blog ID सेट है: '+blogInfo.name+' · Google अनुमति पहली बार एक बार दें; इसके बाद उपलब्ध अनुमति रहने तक खबर सीधे प्रकाशित होगी।','good')}
