@@ -303,16 +303,9 @@ function postContent(a,mediaAssets=[],captionAssets=mediaAssets){
    }
   }catch{}
  }
- pieces.push(...imagePieces);
- // वीडियो को खबर के अंतिम पैराग्राफ के ठीक ऊपर रखें; शेष खबर का क्रम न बदलें।
- if(paragraphs.length>1){
-  pieces.push(...paragraphs.slice(0,-1).map(bodyParagraph));
-  pieces.push(...videoPieces);
-  pieces.push(bodyParagraph(paragraphs[paragraphs.length-1]));
- }else{
-  pieces.push(...videoPieces);
-  if(paragraphs.length)pieces.push(bodyParagraph(paragraphs[0]));
- }
+ // मुख्य फोटो सार के तुरंत बाद; शेष फोटो खबर के बीच उचित अंतराल पर।
+ if(imagePieces.length)pieces.push(imagePieces[0]);
+ if(paragraphs.length){const remainingImages=imagePieces.slice(1),bodyParts=[];paragraphs.forEach((paragraph,index)=>{bodyParts.push(bodyParagraph(paragraph));if(remainingImages.length&&index<paragraphs.length-1){const shouldPlace=Math.floor((index+1)*remainingImages.length/Math.max(1,paragraphs.length-1))>Math.floor(index*remainingImages.length/Math.max(1,paragraphs.length-1));if(shouldPlace)bodyParts.push(remainingImages.shift())}});while(remainingImages.length)bodyParts.splice(Math.max(1,bodyParts.length-1),0,remainingImages.shift());const videoAt=Math.max(1,bodyParts.length-1);bodyParts.splice(videoAt,0,...videoPieces);pieces.push(...bodyParts)}else pieces.push(...imagePieces.slice(1),...videoPieces);
  pieces.push('<p><strong>मानस न्यूज-24</strong></p>');
  return pieces.join('\n');
 }
