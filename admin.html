@@ -2104,6 +2104,11 @@ async function saveArticle(statusOverride,publishNow=false){
   $('editorSaveStatus').textContent=log.error?'खबर सुरक्षित हुई; गतिविधि लॉग में समस्या: '+log.error.message:'खबर सफलतापूर्वक सुरक्षित हुई।';
   toast(status==='approved'?(publishNow?'खबर स्वीकृत। Blogger पर प्रकाशन शुरू हो रहा है…':'खबर स्वीकृत होकर Blogger कतार में भेज दी गई।'):status==='submitted'?'खबर संपादक को भेज दी गई।':'खबर के सुधार सुरक्षित हो गए।');
   await loadArticles();await loadOverview();
+  if(id&&status==='published'){
+   $('editorSaveStatus').textContent='लाइव खबर का संशोधन सुरक्षित है। उसी Blogger लिंक पर अपडेट किया जा रहा है…';
+   window.location.href='./blogger-publish.html?article='+encodeURIComponent(articleId)+'&updatepublished=1';
+   return;
+  }
   if(status==='approved'&&publishNow){
    window.location.href='./blogger-publish.html?article='+encodeURIComponent(articleId)+'&autopublish=1';
    return;
