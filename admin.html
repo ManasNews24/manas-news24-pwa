@@ -1862,7 +1862,7 @@ $('applyArticleVideoEdit').onclick=async()=>{
   $('articleVideoEditor').classList.add('hidden');$('articleVideoEditPreview').pause();if(articleVideoEditUrl){URL.revokeObjectURL(articleVideoEditUrl);articleVideoEditUrl=null}toast('मैनुअल वीडियो सुधार प्रीव्यू में सुरक्षित हो गया।');
  }catch(error){toast('वीडियो एडिट नहीं हुआ: '+error.message)}finally{btn.disabled=false;btn.textContent='सुधार लागू करें और प्रीव्यू अपडेट करें'}
 };
-$('articleVideoFile').addEventListener('change',()=>{const files=Array.from($('articleVideoFile').files||[]);$('articleVideoPreview').textContent=files.length?files.length+' वीडियो चुने गए · क्रमवार अपलोड होंगे (अधिकतम 5)':'';articleProcessedFiles.delete($('articleVideoFile'));});
+$('articleVideoFile').addEventListener('change',()=>{const files=Array.from($('articleVideoFile').files||[]);$('articleVideoPreview').textContent=files.length?files.length+' वीडियो चुने गए · चयन क्रम में एक संयुक्त वीडियो बनेगी (अधिकतम 5, कुल अवधि 90 सेकंड तक)':'';articleProcessedFiles.delete($('articleVideoFile'));$('articleVideoReadyPreview').innerHTML='';});
 $('articleVideoPreview').addEventListener('click',e=>{if(e.target.closest('[data-edit-picked]'))openArticleVideoEditor()});
 async function editArticle(id){
  sourceImportMeta=null;$('sourceArticleUrl').value='';$('sourceImportStatus').textContent='स्रोत से प्राप्त सामग्री की पुष्टि करें। स्रोत का नाम और लिंक संपादकीय रिकॉर्ड में सुरक्षित रहेगा।';
@@ -2020,13 +2020,13 @@ for(const [buttonId,inputId] of [['articleVideoToggleBrand','articleVideoAutoMod
 }
 syncArticleVideoFeatureButtons();
 
-$('prepareArticleVideoBtn').onclick=async()=>{const file=$('articleVideoFile').files?.[0];if(!file){toast('पहले वीडियो चुनें।');return}const btn=$('prepareArticleVideoBtn');btn.disabled=true;try{await prepareArticleVideo(file)}catch(e){$('articleVideoAutoStatus').textContent='तैयारी विफल: '+e.message;toast(e.message)}finally{btn.disabled=false}};
+$('prepareArticleVideoBtn').onclick=async()=>{const file=Array.from($('articleVideoFile').files||[]);if(!file.length){toast('पहले वीडियो चुनें।');return}const btn=$('prepareArticleVideoBtn');btn.disabled=true;try{await prepareArticleVideo(file)}catch(e){$('articleVideoAutoStatus').textContent='तैयारी विफल: '+e.message;toast(e.message)}finally{btn.disabled=false}};
 $('articleVideoNarration').value='';
 $('articleVideoAddVoice').onclick=async()=>{try{await prepareArticleVideo(Array.from($('articleVideoFile').files||[]),{voice:true})}catch(e){$('articleVideoEditStatus').textContent='वॉयसओवर नहीं जुड़ा: '+e.message;toast(e.message)}};
-$('articleVideoRemoveVoice').onclick=async()=>{try{await prepareArticleVideo($('articleVideoFile').files?.[0],{voice:false})}catch(e){toast(e.message)}};
-$('articleVideoAddTicker').onclick=async()=>{try{await prepareArticleVideo($('articleVideoFile').files?.[0],{ticker:true})}catch(e){toast(e.message)}};
-$('articleVideoRemoveTicker').onclick=async()=>{try{await prepareArticleVideo($('articleVideoFile').files?.[0],{ticker:false})}catch(e){toast(e.message)}};
-$('articleVideoRebuild').onclick=async()=>{try{await prepareArticleVideo($('articleVideoFile').files?.[0],{})}catch(e){toast(e.message)}};
+$('articleVideoRemoveVoice').onclick=async()=>{try{await prepareArticleVideo(Array.from($('articleVideoFile').files||[]),{voice:false})}catch(e){toast(e.message)}};
+$('articleVideoAddTicker').onclick=async()=>{try{await prepareArticleVideo(Array.from($('articleVideoFile').files||[]),{ticker:true})}catch(e){toast(e.message)}};
+$('articleVideoRemoveTicker').onclick=async()=>{try{await prepareArticleVideo(Array.from($('articleVideoFile').files||[]),{ticker:false})}catch(e){toast(e.message)}};
+$('articleVideoRebuild').onclick=async()=>{try{await prepareArticleVideo(Array.from($('articleVideoFile').files||[]),{})}catch(e){toast(e.message)}};
 $('articleVideoRemoveAll').onclick=()=>{if(!confirm('चुना हुआ वीडियो और उसका तैयार प्रीव्यू हटाएं?'))return;articleProcessedFiles.delete($('articleVideoFile'));$('articleVideoFile').value='';$('articleVideoPreview').innerHTML='';const host=$('articleVideoReadyPreview');if(host.dataset.url)URL.revokeObjectURL(host.dataset.url);host.innerHTML='';host.dataset.url='';articleVoiceoverBuffer=null;articleVoiceoverRemoved=false;$('articleVideoAutoStatus').textContent='वीडियो हटा दिया गया।';$('articleVideoEditStatus').textContent='वीडियो हटाया गया।'};
 
 async function saveManualPhotoCaption(assetId,caption,extra={}){
