@@ -238,7 +238,7 @@ async function updatePublished(articleId){
  try{
   await ensureBlogReady();
   // संपादक/प्रधान संपादक का यह स्पष्ट बटन क्लिक लंबित मीडिया अधिकार की पुष्टि है।
-  const {data:allMedia,error:mediaError}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status,ai_metadata').eq('article_id',articleId).in('status',['approved','pending_review']).order('created_at',{ascending:true});
+  const {data:allMedia,error:mediaError}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status,ai_metadata').eq('article_id',articleId).in('status',['approved','pending_review','archived']).order('created_at',{ascending:true});
   if(mediaError)throw new Error('खबर की फोटो/वीडियो सूची नहीं मिली: '+mediaError.message);
   const pending=(allMedia||[]).filter(m=>m.rights_status==='permission_pending'&&m.status!=='archived');
   if(pending.length){
