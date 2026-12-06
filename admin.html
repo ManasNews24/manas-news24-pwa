@@ -2311,7 +2311,7 @@ $('refreshProfile').onclick=()=>enterApp(currentUser);
 
 async function runAiEditor(mode){
  const visibleText=$('rawFacts').value.trim();
- const raw=(mode==='draft'&&reporterAiReady)?reporterRawBackup:(reporterShowingRaw?reporterRawBackup:visibleText);
+ const raw=visibleText; // हर बार वर्तमान बॉक्स का पूरा पाठ लें, ताकि संपादक के मैनुअल जोड़े/हटाए तथ्य सुरक्षित रहें।
  if(!raw){$('aiStatus').textContent='पहले विवरण वाले बॉक्स में जानकारी लिखें या पेस्ट करें।';$('rawFacts').focus();return}
  if(mode==='translate'&&$('translateLanguage').value==='none'){ $('aiStatus').textContent='पहले अनुवाद की भाषा चुनें।';$('translateLanguage').focus();return }
  if(mode==='translate'&&!confirm('अनुवाद चुनी हुई भाषा में होगा और खबर के वर्तमान शीर्षक, सार तथा मुख्य पाठ को अनुवादित पाठ से बदलेगा। आगे बढ़ें?'))return;
