@@ -18,10 +18,11 @@ jobs:
           test -s admin.html
           test -s media-lab.html
           test -s blogger-publish.html
+          test -s cutting-studio.html
           python3 - <<'PY'
           import re
           from pathlib import Path
-          for name in ["admin.html", "media-lab.html", "blogger-publish.html"]:
+          for name in ["admin.html", "media-lab.html", "blogger-publish.html", "cutting-studio.html"]:
               html = Path(name).read_text(encoding="utf-8")
               scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, re.I)
               inline = [s for s in scripts if s.strip()]
@@ -29,6 +30,14 @@ jobs:
                   raise SystemExit(f"No inline JavaScript found in {name}")
               Path(f"/tmp/{name}.mjs").write_text("\n".join(inline), encoding="utf-8")
               print(f"{name}: found {len(inline)} inline script block(s).")
+          cutting = Path("cutting-studio.html").read_text(encoding="utf-8")
+          for required in ["SINGLE", "DOUBLE", "TRIPLE", "FOUR COLUMN", "FaceDetector", "duplicatePhotoCount", "V102 QUALITY GATE", "demoMode", "status', 'approved", "profile.is_active!==true"]:
+              if required not in cutting:
+                  raise SystemExit(f"Missing Cutting Studio test safeguard or layout: {required}")
+          if "कटिंग स्टूडियो (परीक्षण)" not in Path("admin.html").read_text(encoding="utf-8"):
+              raise SystemExit("Newsroom dashboard must link the Cutting Studio test module")
+          if "./cutting-studio.html" not in Path("sw.js").read_text(encoding="utf-8"):
+              raise SystemExit("Cutting Studio test module must be in the offline cache")
           admin = Path("admin.html").read_text(encoding="utf-8")
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
               if required not in admin:
@@ -57,6 +66,7 @@ jobs:
           node --check /tmp/admin.html.mjs
           node --check /tmp/media-lab.html.mjs
           node --check /tmp/blogger-publish.html.mjs
+          node --check /tmp/cutting-studio.html.mjs
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
