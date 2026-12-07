@@ -18,10 +18,11 @@ jobs:
           test -s admin.html
           test -s media-lab.html
           test -s blogger-publish.html
+          test -s cutting-studio.html
           python3 - <<'PY'
           import re
           from pathlib import Path
-          for name in ["admin.html", "media-lab.html", "blogger-publish.html"]:
+          for name in ["admin.html", "media-lab.html", "blogger-publish.html", "cutting-studio.html"]:
               html = Path(name).read_text(encoding="utf-8")
               scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, re.I)
               inline = [s for s in scripts if s.strip()]
@@ -29,6 +30,14 @@ jobs:
                   raise SystemExit(f"No inline JavaScript found in {name}")
               Path(f"/tmp/{name}.mjs").write_text("\n".join(inline), encoding="utf-8")
               print(f"{name}: found {len(inline)} inline script block(s).")
+          cutting = Path("cutting-studio.html").read_text(encoding="utf-8")
+          for required in ["SINGLE", "DOUBLE", "TRIPLE", "FOUR COLUMN", "FaceDetector", "duplicatePhotoCount", "V102 QUALITY GATE", "demoMode", "eq('status','approved')", "profile.is_active!==true"]:
+              if required not in cutting:
+                  raise SystemExit(f"Missing Cutting Studio test safeguard or layout: {required}")
+          if "कटिंग स्टूडियो (परीक्षण)" not in Path("admin.html").read_text(encoding="utf-8"):
+              raise SystemExit("Newsroom dashboard must link the Cutting Studio test module")
+          if "./cutting-studio.html" not in Path("sw.js").read_text(encoding="utf-8"):
+              raise SystemExit("Cutting Studio test module must be in the offline cache")
           admin = Path("admin.html").read_text(encoding="utf-8")
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
               if required not in admin:
@@ -57,6 +66,7 @@ jobs:
           node --check /tmp/admin.html.mjs
           node --check /tmp/media-lab.html.mjs
           node --check /tmp/blogger-publish.html.mjs
+          node --check /tmp/cutting-studio.html.mjs
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
@@ -146,7 +156,7 @@ jobs:
           assert.ok(mediaSource.includes('चयनित खबर से हिंदी AI वाइस ओवर जोड़ें'), 'Existing Hindi voiceover must be available in media studio');
           assert.ok(mediaSource.includes("async function autoTranscribeNewsVideo(){throw new Error("), 'Billable transcription endpoint must be blocked');
           const swSource = fs.readFileSync('sw.js', 'utf8');
-          assert.ok(swSource.includes('manas-news24-launch-v67'), 'Media center repair must invalidate the previous offline app cache');
+          assert.ok(swSource.includes('manas-news24-launch-v68'), 'Media center repair must invalidate the previous offline app cache');
           assert.ok(mediaSource.includes('मानस न्यूज-24 की मौजूदा हिंदी AI वाइस ओवर सेवा'), 'Existing voiceover service must be clearly identified');
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
           assert.ok(!voiceoverUpload.includes("videoVoiceoverConsent"), 'Existing voiceover must not be blocked by a redundant paid-consent checkbox');
@@ -353,7 +363,7 @@ jobs:
           grep -Fq 'Math.max(16,24*sc)' admin.html
           grep -Fq 'Math.max(20,31*sc)' admin.html
           grep -Fq 'Math.min(124,w*.18)' admin.html
-          grep -Fq 'manas-news24-launch-v67' sw.js
+          grep -Fq 'manas-news24-launch-v68' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
 
       - name: Check new-article video automation controls and processing
@@ -369,5 +379,5 @@ jobs:
           grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
           grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
           grep -Fq 'video_brand_watermark_applied' admin.html
-          grep -Fq 'manas-news24-launch-v67' sw.js
+          grep -Fq 'manas-news24-launch-v68' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
