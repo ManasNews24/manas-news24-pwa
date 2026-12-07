@@ -31,7 +31,7 @@ jobs:
               Path(f"/tmp/{name}.mjs").write_text("\n".join(inline), encoding="utf-8")
               print(f"{name}: found {len(inline)} inline script block(s).")
           cutting = Path("cutting-studio.html").read_text(encoding="utf-8")
-          for required in ["SINGLE", "DOUBLE", "TRIPLE", "FOUR COLUMN", "FaceDetector", "duplicatePhotoCount", "V102 QUALITY GATE", "demoMode", "status', 'approved", "profile.is_active!==true"]:
+          for required in ["SINGLE", "DOUBLE", "TRIPLE", "FOUR COLUMN", "FaceDetector", "duplicatePhotoCount", "V102 QUALITY GATE", "demoMode", "eq('status','approved')", "profile.is_active!==true"]:
               if required not in cutting:
                   raise SystemExit(f"Missing Cutting Studio test safeguard or layout: {required}")
           if "कटिंग स्टूडियो (परीक्षण)" not in Path("admin.html").read_text(encoding="utf-8"):
