@@ -146,7 +146,7 @@ jobs:
           assert.ok(mediaSource.includes('चयनित खबर से हिंदी AI वाइस ओवर जोड़ें'), 'Existing Hindi voiceover must be available in media studio');
           assert.ok(mediaSource.includes("async function autoTranscribeNewsVideo(){throw new Error("), 'Billable transcription endpoint must be blocked');
           const swSource = fs.readFileSync('sw.js', 'utf8');
-          assert.ok(swSource.includes('manas-news24-launch-v67'), 'Media center repair must invalidate the previous offline app cache');
+          assert.ok(swSource.includes('manas-news24-launch-v68'), 'Media center repair must invalidate the previous offline app cache');
           assert.ok(mediaSource.includes('मानस न्यूज-24 की मौजूदा हिंदी AI वाइस ओवर सेवा'), 'Existing voiceover service must be clearly identified');
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
           assert.ok(!voiceoverUpload.includes("videoVoiceoverConsent"), 'Existing voiceover must not be blocked by a redundant paid-consent checkbox');
@@ -353,7 +353,7 @@ jobs:
           grep -Fq 'Math.max(16,24*sc)' admin.html
           grep -Fq 'Math.max(20,31*sc)' admin.html
           grep -Fq 'Math.min(124,w*.18)' admin.html
-          grep -Fq 'manas-news24-launch-v67' sw.js
+          grep -Fq 'manas-news24-launch-v68' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
 
       - name: Check new-article video automation controls and processing
@@ -369,5 +369,5 @@ jobs:
           grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
           grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
           grep -Fq 'video_brand_watermark_applied' admin.html
-          grep -Fq 'manas-news24-launch-v67' sw.js
+          grep -Fq 'manas-news24-launch-v68' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
