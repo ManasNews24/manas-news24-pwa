@@ -51,6 +51,11 @@ jobs:
           renderer_start = admin.index("async function watermarkArticleVideo")
           renderer_end = admin.index("\nasync function combineArticleVideoClips", renderer_start)
           renderer_body = admin[renderer_start:renderer_end]
+          for required in ["mainDuration=voiceoverBuffer?voiceoverBuffer.duration:sourceDuration", "video.loop=!!voiceoverBuffer", "const durationTimer=setTimeout(()=>finish(resolve),Math.max(0,mainDuration)*1000)", "video.pause();fn(value)"]:
+              if required not in renderer_body:
+                  raise SystemExit(f"Missing voiceover-synced visual loop behavior: {required}")
+          if "videoEnded&&durationDone" in renderer_body or "video.currentTime<video.duration" not in renderer_body:
+              raise SystemExit("Main visual must not wait for a natural ended event when voiceover looping is active")
           if "h-bar-" in renderer_body:
               raise SystemExit("Video renderer references undefined h-bar; use the calculated lower-third height")
           if "h-th-12" not in renderer_body:
