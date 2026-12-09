@@ -40,7 +40,7 @@ jobs:
               raise SystemExit("Cutting Studio test module must be in the offline cache")
           admin = Path("admin.html").read_text(encoding="utf-8")
           import re
-          renderer = re.search(r"async function watermarkArticleVideo\\([^\\n]+", admin)
+          renderer = re.search(r"async function watermarkArticleVideo\([^\n]+", admin)
           if not renderer:
               raise SystemExit("Missing watermarkArticleVideo renderer")
           renderer_head = renderer.group(0)
