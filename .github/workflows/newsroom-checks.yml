@@ -381,8 +381,8 @@ jobs:
           grep -Fq 'video_brand_watermark_applied' admin.html
           grep -Fq 'th=Math.max(58,90*sc)' admin.html
           grep -Fq 'Math.max(58,90*sc)' admin.html
-          grep -Fq 'Math.max(17,28*sc)' admin.html
-          grep -Fq 'Math.max(14,22*sc)' admin.html
+          grep -Fq 'Math.max(15,25*sc)' admin.html
+          grep -Fq 'Math.max(13,21*sc)' admin.html
           grep -Fq 'Math.min(124*sc,w*.18)' admin.html
           grep -Fq 'manas-news24-launch-v70' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
