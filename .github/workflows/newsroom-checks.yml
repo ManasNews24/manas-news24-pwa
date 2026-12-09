@@ -39,6 +39,15 @@ jobs:
           if "./cutting-studio.html" not in Path("sw.js").read_text(encoding="utf-8"):
               raise SystemExit("Cutting Studio test module must be in the offline cache")
           admin = Path("admin.html").read_text(encoding="utf-8")
+          import re
+          renderer = re.search(r"async function watermarkArticleVideo\\([^\\n]+", admin)
+          if not renderer:
+              raise SystemExit("Missing watermarkArticleVideo renderer")
+          renderer_head = renderer.group(0)
+          if "drawActive=false;try{" not in renderer_head:
+              raise SystemExit("drawActive must be declared in watermarkArticleVideo function scope before try")
+          if "renderDuration=sourceDuration,drawActive=false" in admin:
+              raise SystemExit("drawActive must not be declared inside the try block")
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
               if required not in admin:
                   raise SystemExit(f"Missing new-article video automation/control: {required}")
