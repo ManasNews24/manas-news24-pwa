@@ -39,6 +39,22 @@ jobs:
           if "./cutting-studio.html" not in Path("sw.js").read_text(encoding="utf-8"):
               raise SystemExit("Cutting Studio test module must be in the offline cache")
           admin = Path("admin.html").read_text(encoding="utf-8")
+          import re
+          renderer = re.search(r"async function watermarkArticleVideo\([^\n]+", admin)
+          if not renderer:
+              raise SystemExit("Missing watermarkArticleVideo renderer")
+          renderer_head = renderer.group(0)
+          if "drawActive=false;try{" not in renderer_head:
+              raise SystemExit("drawActive must be declared in watermarkArticleVideo function scope before try")
+          if "renderDuration=sourceDuration,drawActive=false" in admin:
+              raise SystemExit("drawActive must not be declared inside the try block")
+          renderer_start = admin.index("async function watermarkArticleVideo")
+          renderer_end = admin.index("\nasync function combineArticleVideoClips", renderer_start)
+          renderer_body = admin[renderer_start:renderer_end]
+          if "h-bar-" in renderer_body:
+              raise SystemExit("Video renderer references undefined h-bar; use the calculated lower-third height")
+          if "h-th-12" not in renderer_body:
+              raise SystemExit("Video renderer must position the brand logo using the calculated lower-third height")
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
               if required not in admin:
                   raise SystemExit(f"Missing new-article video automation/control: {required}")
