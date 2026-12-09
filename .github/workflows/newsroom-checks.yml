@@ -63,6 +63,11 @@ jobs:
           for required in ["Math.sin(mediaElapsed*2.2)*2*sc", "Math.sin(mediaElapsed*2.5)*2.2*sc", "Math.sin(mediaElapsed*2.15)*3*sc", "ctx.rotate(Math.sin(mediaElapsed*1.1)*.018)", "edgeTop='#55d6ff'", "edgeRight='#b98cff'", "edgeBottom='#ffd166'", "edgeLeft='#ff4d6d'", "ctx.fillText('ब्रेकिंग न्यूज़',0,0,leftW-12)", "ctx.fillText('मानस न्यूज',0,0,rightW-10)"]:
               if required not in renderer_body:
                   raise SystemExit(f"Missing animated broadcast graphic: {required}")
+          for required in ["const reporterSize=Math.min(58*sc,Math.max(40*sc,th*.72))", "const reporterX=pad+reporterSize/2", "const reporterY=badgeY+Math.min(46*sc,th*.66)/2+bob", "ctx.drawImage(photo,-reporterSize*.48,-reporterSize*.48,reporterSize*.96,reporterSize*.96)", "ctx.arc(0,0,reporterSize*.66,-.8,.95)", "const orbitRx=drawW*.62", "ctx.ellipse(0,0,orbitRx,orbitRy,0,orbitAngle,orbitAngle+Math.PI*1.48)", "ctx.arc(Math.cos(orbitAngle+Math.PI*1.48)*orbitRx,Math.sin(orbitAngle+Math.PI*1.48)*orbitRy", "const textX=pad+5*sc,textW=Math.max(36,leftW-textX-7*sc)", "ctx.fillText(name,textX,bottomY+th*.29,textW)", "ctx.fillText(designation,textX,bottomY+th*.56,textW)", "ctx.fillText(place||'मानस न्यूज-24',textX,bottomY+th*.81,textW)"]:
+              if required not in renderer_body:
+                  raise SystemExit(f"Missing reporter portrait/logo alignment feature: {required}")
+          if "ctx.drawImage(photo,avatarX,avatarY" in renderer_body:
+              raise SystemExit("Reporter portrait must not remain inside the lower-third strip")
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
               if required not in admin:
                   raise SystemExit(f"Missing new-article video automation/control: {required}")
