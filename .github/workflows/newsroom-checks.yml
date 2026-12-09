@@ -42,7 +42,7 @@ jobs:
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
               if required not in admin:
                   raise SystemExit(f"Missing new-article video automation/control: {required}")
-          for required in ["bar=Math.min(h*.30,190*sc)", "Math.max(42,66*sc)", "Math.max(16,24*sc)", "Math.max(20,31*sc)", "Math.min(124,w*.18)"]:
+          for required in ["th=Math.max(58,90*sc)", "Math.max(58,90*sc)", "Math.max(17,28*sc)", "Math.max(14,22*sc)", "Math.min(124*sc,w*.18)"]:
               if required not in admin:
                   raise SystemExit(f"Missing improved video readability setting: {required}")
           for required in ["loginForm", "articleForm", "ai-news-editor", "aiApplyBtn", "स्मार्ट मीडिया सेंटर"]:
@@ -358,11 +358,11 @@ jobs:
           grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
           grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
           grep -Fq 'video_brand_watermark_applied' admin.html
-          grep -Fq 'bar=Math.min(h*.30,190*sc)' admin.html
-          grep -Fq 'Math.max(42,66*sc)' admin.html
-          grep -Fq 'Math.max(16,24*sc)' admin.html
-          grep -Fq 'Math.max(20,31*sc)' admin.html
-          grep -Fq 'Math.min(124,w*.18)' admin.html
+          grep -Fq 'th=Math.max(58,90*sc)' admin.html
+          grep -Fq 'Math.max(58,90*sc)' admin.html
+          grep -Fq 'Math.max(17,28*sc)' admin.html
+          grep -Fq 'Math.max(14,22*sc)' admin.html
+          grep -Fq 'Math.min(124*sc,w*.18)' admin.html
           grep -Fq 'manas-news24-launch-v68' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
 
