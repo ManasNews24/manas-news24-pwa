@@ -74,7 +74,7 @@ jobs:
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
               if required not in admin:
                   raise SystemExit(f"Missing new-article video automation/control: {required}")
-          for required in ["th=Math.max(58,90*sc)", "Math.max(58,90*sc)", "Math.max(15,25*sc)", "Math.max(13,21*sc)", "Math.min(124*sc,w*.18)"]:
+          for required in ["th=Math.max(58,90*sc)", "Math.max(58,90*sc)", "Math.max(15,25*sc)", "Math.max(15,23*sc)", "Math.min(124*sc,w*.18)"]:
               if required not in admin:
                   raise SystemExit(f"Missing improved video readability setting: {required}")
           for required in ["loginForm", "articleForm", "ai-news-editor", "aiApplyBtn", "स्मार्ट मीडिया सेंटर"]:
@@ -393,7 +393,7 @@ jobs:
           grep -Fq 'th=Math.max(58,90*sc)' admin.html
           grep -Fq 'Math.max(58,90*sc)' admin.html
           grep -Fq 'Math.max(15,25*sc)' admin.html
-          grep -Fq 'Math.max(13,21*sc)' admin.html
+          grep -Fq 'Math.max(15,23*sc)' admin.html
           grep -Fq 'Math.min(124*sc,w*.18)' admin.html
           grep -Fq 'manas-news24-launch-v73' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
