@@ -55,6 +55,11 @@ jobs:
               raise SystemExit("Video renderer references undefined h-bar; use the calculated lower-third height")
           if "h-th-12" not in renderer_body:
               raise SystemExit("Video renderer must position the brand logo using the calculated lower-third height")
+          for required in ["const leftW=Math.max(164,w*.245),rightW=Math.max(148,w*.22)", "ctx.fillRect(0,bottomY,leftW,th)", "ctx.fillRect(rightX,bottomY,rightW,th)", "ctx.fillText(name,textX,bottomY+th*.29,textW)", "ctx.fillText(designation,textX,bottomY+th*.56,textW)", "ctx.fillText(place||'मानस न्यूज-24',textX,bottomY+th*.81,textW)", "ctx.fillText(dateLabel,rightX+rightW/2,bottomY+th*.34,rightW-10)", "ctx.fillText(timeLabel,rightX+rightW/2,bottomY+th*.70,rightW-10)", "ctx.fillStyle='#c9152b'", "ctx.fillStyle='#f0b744'"]:
+              if required not in renderer_body:
+                  raise SystemExit(f"Missing matched lower-third layout feature: {required}")
+          if "leftText" in renderer_body or "rightX+rightW-10,bottomY+th*.36" in renderer_body:
+              raise SystemExit("Legacy reversed reporter/date layout must not return")
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
               if required not in admin:
                   raise SystemExit(f"Missing new-article video automation/control: {required}")
@@ -172,7 +177,7 @@ jobs:
           assert.ok(mediaSource.includes('चयनित खबर से हिंदी AI वाइस ओवर जोड़ें'), 'Existing Hindi voiceover must be available in media studio');
           assert.ok(mediaSource.includes("async function autoTranscribeNewsVideo(){throw new Error("), 'Billable transcription endpoint must be blocked');
           const swSource = fs.readFileSync('sw.js', 'utf8');
-          assert.ok(swSource.includes('manas-news24-launch-v69'), 'Media center repair must invalidate the previous offline app cache');
+          assert.ok(swSource.includes('manas-news24-launch-v70'), 'Media center repair must invalidate the previous offline app cache');
           assert.ok(mediaSource.includes('मानस न्यूज-24 की मौजूदा हिंदी AI वाइस ओवर सेवा'), 'Existing voiceover service must be clearly identified');
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
           assert.ok(!voiceoverUpload.includes("videoVoiceoverConsent"), 'Existing voiceover must not be blocked by a redundant paid-consent checkbox');
@@ -379,7 +384,7 @@ jobs:
           grep -Fq 'Math.max(17,28*sc)' admin.html
           grep -Fq 'Math.max(14,22*sc)' admin.html
           grep -Fq 'Math.min(124*sc,w*.18)' admin.html
-          grep -Fq 'manas-news24-launch-v69' sw.js
+          grep -Fq 'manas-news24-launch-v70' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
 
       - name: Check new-article video automation controls and processing
@@ -395,5 +400,5 @@ jobs:
           grep -Fq 'videoFlashTickerApplied=!!ticker' admin.html
           grep -Fq 'videoSubtitleApplied=!!voiceoverBuffer' admin.html
           grep -Fq 'video_brand_watermark_applied' admin.html
-          grep -Fq 'manas-news24-launch-v69' sw.js
+          grep -Fq 'manas-news24-launch-v70' sw.js
           echo "New-article editor video automation controls, voiceover, ticker, subtitles, branding, and cache checks passed."
