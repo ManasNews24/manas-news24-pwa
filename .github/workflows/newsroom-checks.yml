@@ -188,7 +188,7 @@ jobs:
           const videoSource = mediaSource.slice(mediaSource.indexOf('async function watermarkNewsVideo('), mediaSource.indexOf('function buildFactualVoiceover('));
           assert.ok(videoSource.indexOf('await video.play()') < videoSource.indexOf('recorder.start(1000);draw();'), 'Video playback must begin before the first canvas frame is drawn');
           assert.ok(videoSource.includes('if(video.ended)return;') && videoSource.includes('requestAnimationFrame(draw)'), 'Canvas rendering must continue for the full video rather than stop while paused before playback');
-          assert.ok(mediaSource.includes("AI उपशीर्षक सेवा फिलहाल बंद है"), 'Unverified AI transcription must remain disabled');
+          assert.ok(mediaSource.includes("स्वचालित उपशीर्षक फिलहाल उपलब्ध नहीं हैं।"), 'Manual subtitle fallback notice must remain visible');
           assert.ok(mediaSource.includes("async function autoGenerateVideoVoiceover(script){") && mediaSource.includes("functions/v1/ai-video-voiceover"), 'Existing Hindi voiceover service must remain enabled');
           assert.ok(mediaSource.includes('चयनित खबर से हिंदी AI वाइस ओवर जोड़ें'), 'Existing Hindi voiceover must be available in media studio');
           assert.ok(mediaSource.includes("async function autoTranscribeNewsVideo(){throw new Error("), 'Billable transcription endpoint must be blocked');
