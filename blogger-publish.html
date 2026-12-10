@@ -243,27 +243,35 @@ async function updatePublished(articleId){
   const {data:allMedia,error:mediaError}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status,ai_metadata').eq('article_id',articleId).in('status',['approved','pending_review','archived']).order('created_at',{ascending:true});
   if(mediaError)throw new Error('खबर की फोटो सूची नहीं मिली: '+mediaError.message);
   const imageMedia=(allMedia||[]).filter(m=>m.media_type==='image');
+  // अधिकार लंबित फोटो को कभी स्वतः 'owned' न मानें; केवल पुष्टि किए गए अधिकार वाली फोटो जोड़ें।
   const pending=imageMedia.filter(m=>m.rights_status==='permission_pending'&&m.status!=='archived');
-  if(pending.length){
-   const ids=pending.map(m=>m.id);
-   const {error:rightsError}=await sb.from('media_assets').update({rights_status:'owned',updated_at:new Date().toISOString()}).in('id',ids).eq('article_id',articleId);
-   if(rightsError)throw new Error('फोटो अधिकार पुष्टि सुरक्षित नहीं हुई: '+rightsError.message);
-  }
-  const allowed=imageMedia.filter(m=>(['owned','licensed','public_domain'].includes(m.rights_status)||pending.some(p=>p.id===m.id))&&!(!String(m.credit||'').trim()));
+  const allowed=imageMedia.filter(m=>['owned','licensed','public_domain'].includes(m.rights_status)&&String(m.credit||'').trim());
   let content=postContent({...article,featured_video_url:null},allowed,imageMedia);
-  const preservedVideos=String(existing.content||'').match(/<figure\b(?=[^>]*class=["'][^"']*manas-responsive-video)[\s\S]*?<\/figure>/gi)||[];
-  if(preservedVideos.length){
+
+  // अपडेट के समय Blogger की मौजूदा पोस्ट में मौजूद मीडिया को सुरक्षित रखें।
+  // यदि डेटाबेस में पुराने मीडिया रिकॉर्ड/URL अनुपलब्ध हों, तब भी पुनर्निर्माण से फोटो/वीडियो न मिटें।
+  const oldContent=String(existing.content||'');
+  const oldImageBlocks=oldContent.match(/<div\\b(?=[^>]*class=["'][^"']*manas-photo-figure)[\\s\\S]*?<\\/div>/gi)||[];
+  const oldImageTags=oldImageBlocks.length?oldImageBlocks:(oldContent.match(/<img\\b[^>]*>/gi)||[]).map(tag=>'<div class="manas-photo-figure" style="display:block!important;margin:16px 0;text-align:center">'+tag+'</div>');
+  const oldVideoBlocks=oldContent.match(/<figure\\b(?=[^>]*class=["'][^"']*manas-responsive-video)[\\s\\S]*?<\\/figure>/gi)||[];
+  const mediaToPreserve=[...oldImageTags,...oldVideoBlocks].filter(block=>{
+   const id=block.match(/data-manas-media-id=["']([^"']+)["']/i)?.[1];
+   const srcs=[...block.matchAll(/(?:src|poster)=["']([^"']+)["']/gi)].map(m=>m[1].replace(/&amp;/g,'&'));
+   if(id&&content.includes('data-manas-media-id="'+id+'"'))return false;
+   return !srcs.some(src=>src&&content.includes(src));
+  });
+  if(mediaToPreserve.length){
    const signature='<p><strong>मानस न्यूज-24</strong></p>';
-   const videoHtml=preservedVideos.join('\n');
-   content=content.includes(signature)?content.replace(signature,videoHtml+'\n'+signature):content+'\n'+videoHtml;
+   const preservedHtml=mediaToPreserve.join('\\n');
+   content=content.includes(signature)?content.replace(signature,preservedHtml+'\\n'+signature):content+'\\n'+preservedHtml;
   }
   const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content,labels:autoBloggerLabels(article)})});
   const url=updated.url||log.target_url;
   const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'संपादकीय डेस्क',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
   if(error)throw new Error('Blogger पोस्ट अपडेट हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+error.message);
   await sb.from('editorial_actions').insert({article_id:articleId,actor_id:user.id,action:'published_updated',note:'फोटो व खबर के तथ्य सहित मौजूदा Blogger पोस्ट अपडेट की गई: '+url});
-  await sb.from('audit_logs').insert({actor_id:user.id,event_type:'blogger_post_update',entity_type:'news_article',entity_id:articleId,details:{published_url:url,blogger_post_id:postId,media_count:allowed.length,rights_confirmed_count:pending.length,video_modified:false}});
-  toast('लाइव खबर की फोटो और तथ्य अपडेट हो गए। प्रकाशित वीडियो सुरक्षित रखा गया।');
+  await sb.from('audit_logs').insert({actor_id:user.id,event_type:'blogger_post_update',entity_type:'news_article',entity_id:articleId,details:{published_url:url,blogger_post_id:postId,media_count:allowed.length,rights_pending_count:pending.length,previous_media_preserved:true,video_modified:false}});
+  toast('लाइव खबर के तथ्य अपडेट हो गए। पहले से प्रकाशित फोटो/वीडियो सुरक्षित रखे गए; अधिकार लंबित फोटो स्वतः स्वीकृत नहीं की गई।');
   await loadData();
  }catch(e){say('Blogger अपडेट पूरा नहीं हुआ। विवरण सुरक्षित किया गया; पुनः प्रयास करें।','warn');console.warn(e)}
  finally{if(button){button.disabled=false;button.textContent='फोटो व खबर अपडेट करें'}}
