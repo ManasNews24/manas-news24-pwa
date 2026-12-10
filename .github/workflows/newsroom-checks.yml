@@ -190,7 +190,7 @@ jobs:
           assert.ok(videoSource.includes('if(video.ended)return;') && videoSource.includes('requestAnimationFrame(draw)'), 'Canvas rendering must continue for the full video rather than stop while paused before playback');
           assert.ok(mediaSource.includes("स्वचालित उपशीर्षक फिलहाल उपलब्ध नहीं हैं।"), 'Manual subtitle fallback notice must remain visible');
           assert.ok(mediaSource.includes("async function autoGenerateVideoVoiceover(script){") && mediaSource.includes("functions/v1/ai-video-voiceover"), 'Existing Hindi voiceover service must remain enabled');
-          assert.ok(mediaSource.includes('चयनित खबर से हिंदी AI वाइस ओवर जोड़ें'), 'Existing Hindi voiceover must be available in media studio');
+          assert.ok(mediaSource.includes('चयनित खबर से हिंदी वॉयसओवर जोड़ें'), 'Existing Hindi voiceover must be available in media studio');
           assert.ok(mediaSource.includes("async function autoTranscribeNewsVideo(){throw new Error("), 'Billable transcription endpoint must be blocked');
           const swSource = fs.readFileSync('sw.js', 'utf8');
           assert.ok(swSource.includes('manas-news24-launch-v74'), 'Media center repair must invalidate the previous offline app cache');
@@ -198,7 +198,7 @@ jobs:
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
           assert.ok(!voiceoverUpload.includes("videoVoiceoverConsent"), 'Existing voiceover must not be blocked by a redundant paid-consent checkbox');
           assert.ok(voiceoverUpload.includes("const narration=buildFactualVoiceover(selectedArticle);") && voiceoverUpload.includes("await autoGenerateVideoVoiceover(narration)"), 'Voiceover should generate from the selected article using the existing service');
-          assert.ok(mediaSource.includes("AI फोटो विश्लेषण फिलहाल बंद है"), 'Unverified AI photo analysis must be disabled');
+          assert.ok(mediaSource.includes("फोटो का स्वचालित विश्लेषण फिलहाल उपलब्ध नहीं है।"), 'Unverified AI photo analysis must be disabled');
           assert.ok(mediaSource.includes("if(hasVideo&&$('videoVoiceoverEnabled').checked)"), 'Automatic video mode must be validated before upload');
           assert.ok(mediaSource.includes("if(!selectedArticle)"), 'Automatic voiceover must require a selected article');
           assert.ok(mediaSource.includes('id="detailVideoPlayer"') && mediaSource.includes('id="videoPlayBtn"') && mediaSource.includes('id="videoDownloadBtn"') && mediaSource.includes('id="videoShareBtn"') && mediaSource.includes('id="videoCopyBtn"'), 'Video detail must provide playback, download, share and copy-link controls');
