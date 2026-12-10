@@ -1225,8 +1225,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
   </aside>
   <main class="content">
    <section id="page-features" class="page hidden">
-    <div class="welcome"><div><div class="eyebrow">UNIFIED FEATURE CENTER</div><h2>एकीकृत सुविधा केंद्र</h2><p></p></div></div>
-    <div class="notice good"></div>
+    <div class="welcome"><div><h2>न्यूज़रूम सुविधाएं</h2></div></div>
     <div class="featuregrid" id="featureGrid">
      <button class="featurecard" data-feature="editor"><b>01 · समाचार लेखन</b><span>तथ्यों से खबर तैयार करें और भाषा सुधारें</span><small>उपलब्ध · सेवा कनेक्शन पर निर्भर</small></button>
      <button class="featurecard" data-feature="fact"><b>02 · फैक्ट चेक</b><span>स्रोत, दस्तावेज और पुष्टि नोट दर्ज करें</span><small>उपलब्ध · संपादकीय तथ्य-जांच सूची और स्रोत नोट</small></button>
@@ -1263,7 +1262,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
      <div class="panel dashboard-panel"><div class="panelhead"><h3>📰 हाल की खबरें</h3><button class="btn soft" data-goto="articles">सभी खबरें देखें →</button></div><div id="recentArticles"></div></div>
      <div class="panel dashboard-panel"><div class="panelhead"><h3>☷ संपादकीय कतार</h3><span class="dashboard-live"><i></i> समीक्षा</span></div><div id="queue"></div></div>
     </div>
-    <div class="notice dashboard-note">प्रकाशित करें। वास्तविक Blogger लिंक और प्रकाशन स्थिति न्यूज़रूम में स्वतः दर्ज होगी।</div>
+    
    </section>
    <section id="page-articles" class="page hidden">
     <div class="welcome"><div><div class="eyebrow">CONTENT DESK</div><h2>समाचार प्रबंधन</h2><p>ड्राफ्ट, समीक्षा, स्वीकृत और प्रकाशित खबरों को व्यवस्थित करें।</p></div><button class="btn gold" data-goto="editor">＋ नई खबर लिखें</button></div>
@@ -1406,9 +1405,9 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
          <div class="field full"><label>तथ्य जांच — पुष्टि होने पर ही निशान लगाएं</label><div class="notice" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label><input type="checkbox" id="checkNames"> नाम और पद</label><label><input type="checkbox" id="checkPlace"> स्थान</label><label><input type="checkbox" id="checkDate"> तारीख और समय</label><label><input type="checkbox" id="checkNumbers"> संख्या और रकम</label><label><input type="checkbox" id="checkSource"> स्रोत और दस्तावेज</label><label><input type="checkbox" id="checkResponse"> संबंधित पक्ष का पक्ष</label></div></div>
          <div class="field"><label for="seoTitle">SEO शीर्षक</label><input id="seoTitle" maxlength="180"></div>
          <div class="field"><label for="seoDescription">SEO विवरण</label><input id="seoDescription" maxlength="300"></div>
-         <div class="field full"><label for="aiInstruction">विशेष निर्देश</label><textarea id="aiInstruction" style="min-height:76px" maxlength="2000" placeholder="उदाहरण: मानस न्यूज-24 की संपादकीय नीति के अनुसार सभी जरूरी तथ्यों और घटनाक्रम को सुरक्षित रखते हुए पूर्ण, विस्तृत, संतुलित और मौलिक खबर लिखें। खबर को अनावश्यक रूप से छोटा न करें।"></textarea></div>
+         <div class="field full hidden"><label for="aiInstruction">विशेष निर्देश</label><textarea id="aiInstruction" style="min-height:76px" maxlength="2000" placeholder="उदाहरण: मानस न्यूज-24 की संपादकीय नीति के अनुसार सभी जरूरी तथ्यों और घटनाक्रम को सुरक्षित रखते हुए पूर्ण, विस्तृत, संतुलित और मौलिक खबर लिखें। खबर को अनावश्यक रूप से छोटा न करें।"></textarea></div>
          <div class="field"><label for="translateLanguage">अनुवाद की भाषा</label><select id="translateLanguage"><option value="none" selected>अनुवाद नहीं करना</option><option value="en">English</option><option value="ur">اردو</option><option value="bn">বাংলা</option><option value="ne">नेपाली</option></select></div>
-         <div class="field full"><div class="formactions"><button class="btn soft" type="button" id="aiTranslateBtn">अनुवाद करें</button><button class="btn soft" type="button" id="aiReviseBtn">निर्देश से दोबारा सुधारें</button><button class="btn soft" type="button" id="aiPolishBtn">केवल भाषा सुधारें</button></div></div>
+         <div class="field full"><div class="formactions"><button class="btn soft" type="button" id="aiTranslateBtn">अनुवाद करें</button><button class="btn soft" type="button" id="aiReviseBtn">फिर से संपादित करें</button><button class="btn soft" type="button" id="aiPolishBtn">केवल भाषा सुधारें</button></div></div>
         </div>
        </details>
         
@@ -2435,7 +2434,7 @@ async function runAiEditor(mode){
   $('aiResult').textContent='';$('aiResult').classList.add('hidden');
   return false;
  }finally{
-  btn.disabled=false;btn.textContent=mode==='draft'?'खबर तैयार करें / दोबारा तैयार करें':(mode==='revise'?'निर्देशानुसार फिर से संपादित करें':(mode==='translate'?'चुनी भाषा में अनुवाद':'भाषा और व्याकरण सुधारें'));
+  btn.disabled=false;btn.textContent=mode==='draft'?'खबर तैयार करें / दोबारा तैयार करें':(mode==='revise'?'फिर से संपादित करें':(mode==='translate'?'चुनी भाषा में अनुवाद':'भाषा और व्याकरण सुधारें'));
  }
 }
 
