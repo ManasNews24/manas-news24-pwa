@@ -243,15 +243,22 @@ async function updatePublished(articleId){
   const {data:allMedia,error:mediaError}=await sb.from('media_assets').select('id,article_id,public_url,media_type,mime_type,caption,alt_text,credit,rights_status,status,ai_metadata').eq('article_id',articleId).in('status',['approved','pending_review','archived']).order('created_at',{ascending:true});
   if(mediaError)throw new Error('खबर की फोटो सूची नहीं मिली: '+mediaError.message);
   const imageMedia=(allMedia||[]).filter(m=>m.media_type==='image');
-  const pending=imageMedia.filter(m=>m.rights_status==='permission_pending'&&m.status!=='archived');
-  if(pending.length){
-   const ids=pending.map(m=>m.id);
+  const videoMedia=(allMedia||[]).filter(m=>m.media_type==='video');
+  const pendingImages=imageMedia.filter(m=>m.rights_status==='permission_pending'&&m.status!=='archived');
+  const pendingVideos=videoMedia.filter(m=>m.rights_status==='permission_pending'&&m.status!=='archived');
+  if(pendingVideos.length&&!confirm('इस खबर में '+pendingVideos.length+' वीडियो की अनुमति लंबित है। क्या ये वीडियो मानस न्यूज-24/उसके संवाददाता द्वारा स्वयं रिकॉर्ड किए गए हैं या इनके प्रकाशन की अनुमति प्राप्त है? पुष्टि करने पर इन्हें प्रकाशित करने की अनुमति दर्ज होगी।'))throw new Error('वीडियो के प्रकाशन की अनुमति की पुष्टि नहीं हुई; लाइव खबर में कोई बदलाव नहीं किया गया।');
+  const confirmMedia=[...pendingImages,...pendingVideos];
+  if(confirmMedia.length){
+   const ids=confirmMedia.map(m=>m.id);
    const {error:rightsError}=await sb.from('media_assets').update({rights_status:'owned',updated_at:new Date().toISOString()}).in('id',ids).eq('article_id',articleId);
-   if(rightsError)throw new Error('फोटो अधिकार पुष्टि सुरक्षित नहीं हुई: '+rightsError.message);
+   if(rightsError)throw new Error('मीडिया अधिकार पुष्टि सुरक्षित नहीं हुई: '+rightsError.message);
   }
-  const allowed=imageMedia.filter(m=>(['owned','licensed','public_domain'].includes(m.rights_status)||pending.some(p=>p.id===m.id))&&!(!String(m.credit||'').trim()));
-  let content=postContent({...article,featured_video_url:null},allowed,imageMedia);
-  const preservedVideos=String(existing.content||'').match(/<figure\b(?=[^>]*class=["'][^"']*manas-responsive-video)[\s\S]*?<\/figure>/gi)||[];
+  const allowedImages=imageMedia.filter(m=>(['owned','licensed','public_domain'].includes(m.rights_status)||pendingImages.some(p=>p.id===m.id))&&String(m.credit||'').trim());
+  const allowedVideos=videoMedia.filter(m=>['owned','licensed','public_domain'].includes(m.rights_status)||pendingVideos.some(p=>p.id===m.id));
+  const allowed=[...allowedImages,...allowedVideos];
+  let content=postContent({...article,featured_video_url:null},allowed,[...imageMedia,...videoMedia]);
+  const newVideoUrls=[...allowedVideos.map(m=>m.public_url),article.featured_video_url].filter(Boolean);
+  const preservedVideos=(String(existing.content||'').match(/<figure\b(?=[^>]*class=["'][^"']*manas-responsive-video)[\s\S]*?<\/figure>/gi)||[]).filter(block=>!newVideoUrls.some(url=>block.includes(url)));
   if(preservedVideos.length){
    const signature='<p><strong>मानस न्यूज-24</strong></p>';
    const videoHtml=preservedVideos.join('\n');
@@ -262,7 +269,7 @@ async function updatePublished(articleId){
   const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'संपादकीय डेस्क',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
   if(error)throw new Error('Blogger पोस्ट अपडेट हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+error.message);
   await sb.from('editorial_actions').insert({article_id:articleId,actor_id:user.id,action:'published_updated',note:'फोटो व खबर के तथ्य सहित मौजूदा Blogger पोस्ट अपडेट की गई: '+url});
-  await sb.from('audit_logs').insert({actor_id:user.id,event_type:'blogger_post_update',entity_type:'news_article',entity_id:articleId,details:{published_url:url,blogger_post_id:postId,media_count:allowed.length,rights_confirmed_count:pending.length,video_modified:false}});
+  await sb.from('audit_logs').insert({actor_id:user.id,event_type:'blogger_post_update',entity_type:'news_article',entity_id:articleId,details:{published_url:url,blogger_post_id:postId,media_count:allowed.length,rights_confirmed_count:confirmMedia.length,video_count:allowedVideos.length,video_modified:allowedVideos.length>0}});
   toast('लाइव खबर की फोटो और तथ्य अपडेट हो गए। प्रकाशित वीडियो सुरक्षित रखा गया।');
   await loadData();
  }catch(e){say('Blogger अपडेट पूरा नहीं हुआ। विवरण सुरक्षित किया गया; पुनः प्रयास करें।','warn');console.warn(e)}
