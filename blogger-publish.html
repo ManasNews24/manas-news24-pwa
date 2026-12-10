@@ -358,8 +358,8 @@ async function getArticleMedia(articleId){
  return {media:allowed,blocked,captionAssets:all};
 }
 async function verifyAndCleanupPublishedMedia(postId,mediaAssets,verifiedPost=null){
- // Blogger पोस्ट में Supabase के मूल मीडिया URL सीधे उपयोग होते हैं।
- // इसलिए वास्तविक पोस्ट में हर फोटो/वीडियो का ID या URL मिलने के बाद ही रिकॉर्ड archive करें; Storage फाइल कभी न मिटाएं।
+ // प्रकाशित मीडिया को संग्रहित स्थिति में न भेजें। न्यूज़रूम के संपादन/अपडेट कार्यों को
+ // वही मीडिया रिकॉर्ड चाहिए; Blogger में मौजूदगी सत्यापित करना पर्याप्त है।
  const candidates=(mediaAssets||[]).filter(m=>m&&m.id&&['image','video'].includes(m.media_type));
  if(!candidates.length)return {verified:true,archived:0,reason:null};
  let livePost=verifiedPost;
@@ -374,12 +374,9 @@ async function verifyAndCleanupPublishedMedia(postId,mediaAssets,verifiedPost=nu
   const escapedUrl=url.replace(/&/g,'&amp;');
   return !content.includes(markerDouble)&&!content.includes(markerSingle)&&!(url&&content.includes(url))&&!(escapedUrl&&content.includes(escapedUrl));
  });
- if(missing.length)return {verified:false,archived:0,reason:missing.length+' फोटो/वीडियो का ID या URL Blogger पोस्ट में नहीं मिला। मूल मीडिया सुरक्षित रखा गया।'};
- const ids=candidates.map(m=>m.id);
- const {data,error}=await sb.from('media_assets').update({status:'archived',updated_at:new Date().toISOString()}).in('id',ids).in('status',['approved','pending_review']).select('id');
- if(error){console.warn('Published media archive failed',error);return {verified:false,archived:0,reason:'मीडिया सत्यापित है, लेकिन लाइब्रेरी स्थिति अपडेट नहीं हुई: '+error.message}}
- try{await sb.from('audit_logs').insert({actor_id:user.id,event_type:'media_auto_archived_after_publish',entity_type:'news_article',entity_id:candidates[0]?.article_id||null,details:{article_id:candidates[0]?.article_id||null,media_ids:ids,archived_count:(data||[]).length,blogger_post_id:String(postId),verification:'live_post_media_ids_or_urls_confirmed',storage_files_deleted:false}})}catch(e){console.warn('Media archive audit skipped',e)}
- return {verified:true,archived:(data||[]).length,reason:null};
+ if(missing.length)return {verified:false,archived:0,reason:missing.length+' फोटो/वीडियो का ID या URL Blogger पोस्ट में नहीं मिला। मीडिया रिकॉर्ड सक्रिय रखे गए।'};
+ try{await sb.from('audit_logs').insert({actor_id:user.id,event_type:'media_publish_verified_kept_active',entity_type:'news_article',entity_id:candidates[0]?.article_id||null,details:{article_id:candidates[0]?.article_id||null,media_ids:candidates.map(m=>m.id),verified_count:candidates.length,blogger_post_id:String(postId),verification:'live_post_media_ids_or_urls_confirmed',media_status:'unchanged_active'}})}catch(e){console.warn('Media verification audit skipped',e)}
+ return {verified:true,archived:0,reason:null};
 }
 async function syncArticle(articleId,url){
  const payload={status:'published',published_url:url,published_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'मानसदीप मिश्र',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null,updated_at:new Date().toISOString()};
