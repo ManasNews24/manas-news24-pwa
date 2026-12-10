@@ -1,6 +1,6 @@
-const CACHE='manas-news24-launch-v74';
+const CACHE='manas-news24-launch-v75';
 const CACHE_PREFIX='manas-news24-';
-const ASSETS=['./','./index.html','./notify.html','./admin.html','./cutting-studio.html','./social-poster.html','./reader-submit.html','./media-lab.html','./local-news.html','./operations-center.html','./news-pipeline.html','./daily-edition.html','./news-sources.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const ASSETS=['./','./index.html','./notify.html','./admin.html','./cutting-studio.html','./social-poster.html','./reader-submit.html','./media-lab.html','./local-news.html','./operations-center.html','./news-pipeline.html','./daily-edition.html','./news-sources.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./mithi/agro-adapter.js','./mithi/worker.mjs','./mithi/decoder_worker.mjs','./mithi/engine.mjs','./mithi/espeak_g2p.mjs','./mithi/mithi_py.zip','./mithi/mithi_en.zip','./mithi/vendor/espeak/espeak-ng.js','./mithi/vendor/espeak/espeak-ng.data','./mithi/vendor/ort/ort-wasm-simd-threaded.mjs','./mithi/vendor/ort/ort.wasm.min.mjs'];
 const routeKey=url=>{const p=new URL(url).pathname;const file=p.split('/').pop();return file||'index.html'};
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
