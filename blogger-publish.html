@@ -366,7 +366,7 @@ async function verifyAndCleanupPublishedMedia(postId,mediaAssets,verifiedPost=nu
  try{
   if(!livePost)livePost=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'GET'});
  }catch(error){return {verified:false,archived:0,reason:'Blogger पोस्ट की दोबारा पुष्टि नहीं हो सकी: '+(error.message||'कनेक्शन त्रुटि')}}
- if(!(livePost?.status==='LIVE'||livePost?.published))return {verified:false,archived:0,reason:'Blogger पोस्ट LIVE स्थिति में प्रमाणित नहीं हुई।'};
+ if(!(livePost.status==='LIVE'||livePost.published))return {verified:false,archived:0,reason:'Blogger पोस्ट LIVE स्थिति में प्रमाणित नहीं हुई।'};
  const content=String(livePost.content||'');
  const missing=candidates.filter(m=>{
   const id=String(m.id),url=String(m.public_url||'');
@@ -375,7 +375,7 @@ async function verifyAndCleanupPublishedMedia(postId,mediaAssets,verifiedPost=nu
   return !content.includes(markerDouble)&&!content.includes(markerSingle)&&!(url&&content.includes(url))&&!(escapedUrl&&content.includes(escapedUrl));
  });
  if(missing.length)return {verified:false,archived:0,reason:missing.length+' फोटो/वीडियो का ID या URL Blogger पोस्ट में नहीं मिला। मीडिया रिकॉर्ड सक्रिय रखे गए।'};
- try{await sb.from('audit_logs').insert({actor_id:user.id,event_type:'media_publish_verified_kept_active',entity_type:'news_article',entity_id:candidates[0]?.article_id||null,details:{article_id:candidates[0]?.article_id||null,media_ids:candidates.map(m=>m.id),verified_count:candidates.length,blogger_post_id:String(postId),verification:'live_post_media_ids_or_urls_confirmed',media_status:'unchanged_active'}})}catch(e){console.warn('Media verification audit skipped',e)}
+ try{await sb.from('audit_logs').insert({actor_id:user.id,event_type:'media_publish_verified_kept_active',entity_type:'news_article',entity_id:candidates[0]?.article_id||null,details:{article_id:candidates[0]?.article_id||null,media_ids:candidates.map(m=>m.id),verified_count:candidates.length,blogger_post_id:String(postId),verification:'live_post_media_ids_or_urls_confirmed',media_status:'unchanged_active',storage_files_deleted:false}})}catch(e){console.warn('Media verification audit skipped',e)}
  return {verified:true,archived:0,reason:null};
 }
 async function syncArticle(articleId,url){
