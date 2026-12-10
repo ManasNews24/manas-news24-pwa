@@ -1624,8 +1624,8 @@ $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const login=$('email').value.trim(),password=$('password').value;
  if(!login||!password){toast('लॉगिन आईडी और पासवर्ड भरें।');return}
- let authEmail=login;const compact=login.replace(/[\\s-]/g,'');
- if(/^\\+?91[6-9]\\d{9}$/.test(compact)||/^[6-9]\\d{9}$/.test(compact)){const digits=compact.replace(/\\D/g,'').replace(/^91(?=\\d{10}$)/,'');authEmail='mn24-'+digits+'@login.manasnews24.invalid'}
+ let authEmail=login;const compact=login.replace(/[\s-]/g,'');
+ if(/^\+?91[6-9]\d{9}$/.test(compact)||/^[6-9]\d{9}$/.test(compact)){const digits=compact.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');authEmail='mn24-'+digits+'@login.manasnews24.invalid'}
  const b=$('loginBtn'),originalText=b.textContent;b.disabled=true;b.textContent='लॉगिन हो रहा है…';
  try{
   const {data,error}=await supabase.auth.signInWithPassword({email:authEmail,password});
