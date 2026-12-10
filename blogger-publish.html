@@ -251,9 +251,9 @@ async function updatePublished(articleId){
   // अपडेट के समय Blogger की मौजूदा पोस्ट में मौजूद मीडिया को सुरक्षित रखें।
   // यदि डेटाबेस में पुराने मीडिया रिकॉर्ड/URL अनुपलब्ध हों, तब भी पुनर्निर्माण से फोटो/वीडियो न मिटें।
   const oldContent=String(existing.content||'');
-  const oldImageBlocks=oldContent.match(/<div\\b(?=[^>]*class=["'][^"']*manas-photo-figure)[\\s\\S]*?<\\/div>/gi)||[];
-  const oldImageTags=oldImageBlocks.length?oldImageBlocks:(oldContent.match(/<img\\b[^>]*>/gi)||[]).map(tag=>'<div class="manas-photo-figure" style="display:block!important;margin:16px 0;text-align:center">'+tag+'</div>');
-  const oldVideoBlocks=oldContent.match(/<figure\\b(?=[^>]*class=["'][^"']*manas-responsive-video)[\\s\\S]*?<\\/figure>/gi)||[];
+  const oldImageBlocks=oldContent.match(/<div\b(?=[^>]*class=["'][^"']*manas-photo-figure)[\s\\S]*?<\/div>/gi)||[];
+  const oldImageTags=oldImageBlocks.length?oldImageBlocks:(oldContent.match(/<img\b[^>]*>/gi)||[]).map(tag=>'<div class="manas-photo-figure" style="display:block!important;margin:16px 0;text-align:center">'+tag+'</div>');
+  const oldVideoBlocks=oldContent.match(/<figure\b(?=[^>]*class=["'][^"']*manas-responsive-video)[\s\\S]*?<\/figure>/gi)||[];
   const mediaToPreserve=[...oldImageTags,...oldVideoBlocks].filter(block=>{
    const id=block.match(/data-manas-media-id=["']([^"']+)["']/i)?.[1];
    const srcs=[...block.matchAll(/(?:src|poster)=["']([^"']+)["']/gi)].map(m=>m[1].replace(/&amp;/g,'&'));
@@ -262,8 +262,8 @@ async function updatePublished(articleId){
   });
   if(mediaToPreserve.length){
    const signature='<p><strong>मानस न्यूज-24</strong></p>';
-   const preservedHtml=mediaToPreserve.join('\\n');
-   content=content.includes(signature)?content.replace(signature,preservedHtml+'\\n'+signature):content+'\\n'+preservedHtml;
+   const preservedHtml=mediaToPreserve.join('\n');
+   content=content.includes(signature)?content.replace(signature,preservedHtml+'\n'+signature):content+'\n'+preservedHtml;
   }
   const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content,labels:autoBloggerLabels(article)})});
   const url=updated.url||log.target_url;
