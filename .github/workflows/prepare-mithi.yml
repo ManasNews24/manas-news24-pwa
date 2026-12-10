@@ -1,0 +1,37 @@
+name: Prepare Mithi Tiny Charvi assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/prepare-mithi.yml'
+      - 'scripts/fetch-mithi.mjs'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: prepare-mithi-assets
+  cancel-in-progress: false
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download pinned Mithi Tiny browser runtime and model
+        run: node scripts/fetch-mithi.mjs
+      - name: Commit model assets for GitHub Pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mithi
+          if git diff --cached --quiet; then
+            echo "Mithi assets are already current."
+          else
+            git commit -m "Add Mithi Tiny Charvi browser voice assets"
+            git push origin HEAD:main
+          fi
