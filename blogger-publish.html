@@ -253,8 +253,9 @@ async function updatePublished(articleId){
   const oldContent=String(existing.content||'');
   const oldImageBlocks=oldContent.match(/<div\b(?=[^>]*class=["'][^"']*manas-photo-figure)[\s\S]*?<\/div>/gi)||[];
   const oldImageTags=oldImageBlocks.length?oldImageBlocks:(oldContent.match(/<img\b[^>]*>/gi)||[]).map(tag=>'<div class="manas-photo-figure" style="display:block!important;margin:16px 0;text-align:center">'+tag+'</div>');
-  const oldVideoBlocks=oldContent.match(/<figure\b(?=[^>]*class=["'][^"']*manas-responsive-video)[\s\S]*?<\/figure>/gi)||[];
-  const mediaToPreserve=[...oldImageTags,...oldVideoBlocks].filter(block=>{
+  const oldVideoFigures=oldContent.match(/<figure\b(?=[^>]*class=["'][^"']*manas-responsive-video)[\s\S]*?<\/figure>/gi)||[];
+  const oldVideoTags=oldVideoFigures.length?oldVideoFigures:(oldContent.match(/<video\b[\s\S]*?<\/video>/gi)||[]);
+  const mediaToPreserve=[...oldImageTags,...oldVideoTags].filter(block=>{
    const id=block.match(/data-manas-media-id=["']([^"']+)["']/i)?.[1];
    const srcs=[...block.matchAll(/(?:src|poster)=["']([^"']+)["']/gi)].map(m=>m[1].replace(/&amp;/g,'&'));
    if(id&&content.includes('data-manas-media-id="'+id+'"'))return false;
@@ -265,7 +266,24 @@ async function updatePublished(articleId){
    const preservedHtml=mediaToPreserve.join('\n');
    content=content.includes(signature)?content.replace(signature,preservedHtml+'\n'+signature):content+'\n'+preservedHtml;
   }
+  // किसी भी स्थिति में मीडिया घटाकर लाइव पोस्ट अपडेट न करें।
+  const mediaSignature=html=>{
+   const images=[...String(html||'').matchAll(/<img\b[^>]*>/gi)].map(m=>m[0].match(/src=["']([^"']+)["']/i)?.[1]||'');
+   const videos=[...String(html||'').matchAll(/<video\b[\s\S]*?<\/video>/gi)].map(m=>m[0].match(/<source\b[^>]*src=["']([^"']+)["']/i)?.[1]||m[0].match(/src=["']([^"']+)["']/i)?.[1]||'');
+   return {images:images.filter(Boolean),videos:videos.filter(Boolean)};
+  };
+  const beforeMedia=mediaSignature(oldContent),nextMedia=mediaSignature(content);
+  const missingOld=[...beforeMedia.images.filter(src=>!nextMedia.images.includes(src)),...beforeMedia.videos.filter(src=>!nextMedia.videos.includes(src))];
+  if(missingOld.length)throw new Error('सुरक्षा रोक: मौजूदा पोस्ट की '+missingOld.length+' फोटो/वीडियो अपडेट सामग्री में सुरक्षित नहीं हैं। कोई बदलाव नहीं किया गया।');
   const updated=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content,labels:autoBloggerLabels(article)})});
+  // Blogger से वापस पढ़कर मीडिया की पुष्टि करें; कमी मिलने पर पुरानी सामग्री तुरंत बहाल करें।
+  const afterUpdate=await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'GET'});
+  const afterMedia=mediaSignature(afterUpdate?.content||'');
+  const missingAfter=[...beforeMedia.images.filter(src=>!afterMedia.images.includes(src)),...beforeMedia.videos.filter(src=>!afterMedia.videos.includes(src))];
+  if(missingAfter.length){
+   try{await bloggerFetch('/blogs/'+encodeURIComponent(blogInfo.id)+'/posts/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:article.title,content:oldContent,labels:autoBloggerLabels(article)})})}catch(restoreError){console.error('Blogger media rollback failed',restoreError)}
+   throw new Error('Blogger अपडेट में फोटो/वीडियो सुरक्षित होने की पुष्टि नहीं हुई। पुरानी खबर बहाल करने का प्रयास किया गया; न्यूज़रूम रिकॉर्ड नहीं बदला गया।');
+  }
   const url=updated.url||log.target_url;
   const {error}=await sb.from('news_articles').update({published_url:url,updated_at:new Date().toISOString(),editor_id:user.id,editor_name_snapshot:profile.display_name||user.email||'संपादकीय डेस्क',editor_designation_snapshot:profile.role==='admin'?'प्रधान संपादक':'संपादक',editor_dateline_snapshot:profile.dateline||null}).eq('id',articleId).eq('status','published');
   if(error)throw new Error('Blogger पोस्ट अपडेट हुई, लेकिन न्यूज़रूम रिकॉर्ड अपडेट नहीं हुआ: '+error.message);
