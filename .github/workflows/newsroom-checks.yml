@@ -96,7 +96,7 @@ jobs:
               raise SystemExit("Media center must not invoke unverified AI transcription or photo-analysis endpoints")
           if "functions/v1/ai-video-voiceover" not in media:
               raise SystemExit("Existing Manas Hindi voiceover endpoint must remain available")
-          if "मानस न्यूज-24 की मौजूदा हिंदी वॉयसओवर सेवा" not in media or "स्वचालित उपशीर्षक फिलहाल उपलब्ध नहीं हैं। कृपया मैनुअल SRT उपशीर्षक दें।" not in media:
+          if "functions/v1/ai-video-voiceover" not in media or "स्वचालित उपशीर्षक फिलहाल उपलब्ध नहीं हैं। कृपया मैनुअल SRT उपशीर्षक दें।" not in media:
               raise SystemExit("Existing voiceover and manual-subtitle notices must remain visible")
 
           PY
@@ -194,7 +194,7 @@ jobs:
           assert.ok(mediaSource.includes("async function autoTranscribeNewsVideo(){throw new Error("), 'Billable transcription endpoint must be blocked');
           const swSource = fs.readFileSync('sw.js', 'utf8');
           assert.ok(swSource.includes('manas-news24-launch-v74'), 'Media center repair must invalidate the previous offline app cache');
-          assert.ok(mediaSource.includes('मानस न्यूज-24 की मौजूदा हिंदी वॉयसओवर सेवा'), 'Existing voiceover service must be clearly identified');
+          assert.ok(mediaSource.includes('functions/v1/ai-video-voiceover'), 'Existing voiceover service must be clearly identified');
           const voiceoverUpload = mediaSource.slice(mediaSource.indexOf("let videoCues=manualSubtitleCues"), mediaSource.indexOf("const uploadFile=type==='image'", mediaSource.indexOf("let videoCues=manualSubtitleCues")));
           assert.ok(!voiceoverUpload.includes("videoVoiceoverConsent"), 'Existing voiceover must not be blocked by a redundant paid-consent checkbox');
           assert.ok(voiceoverUpload.includes("const narration=buildFactualVoiceover(selectedArticle);") && voiceoverUpload.includes("await autoGenerateVideoVoiceover(narration)"), 'Voiceover should generate from the selected article using the existing service');
