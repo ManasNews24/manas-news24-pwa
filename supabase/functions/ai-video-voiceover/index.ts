@@ -26,6 +26,8 @@ Deno.serve(async (req: Request) => {
   try { input = await req.json(); } catch { return reply(400, { error: "अनुरोध पढ़ा नहीं जा सका।" }); }
   const script = String(input.script || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   if (!script || script.length > 1800) return reply(400, { error: "वाइस ओवर का तथ्यात्मक पाठ खाली है या 1,800 अक्षरों से अधिक है।" });
+  // Zero-cost safety lock: Gemini is blocked until free commercial-use terms and billing protections are verified.
+  return reply(503, { error: "AI वॉयसओवर फिलहाल सुरक्षा कारणों से बंद है। कोई Gemini API कॉल या भुगतान नहीं किया गया। बिना भुगतान वाली सेवा की पुष्टि होने पर ही इसे फिर चालू किया जाएगा।" });
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return reply(503, { error: "वाइस ओवर की सुरक्षित AI कुंजी उपलब्ध नहीं है।" });
   try {
