@@ -191,7 +191,8 @@ function autoBloggerLabels(article){
  const datelinePlace=matches(dateline,places)[0]?.label||'';
  const leadPlace=matches(lead,places)[0]?.label||'';
  const bodyPlace=matches(body,places)[0]?.label||'';
- const primaryPlace=leadPlace||bodyPlace||datelinePlace;
+ const hasStoryDistrict=matches(lead,districts).length>0||matches(body,districts).length>0;
+ const primaryPlace=leadPlace||bodyPlace||(!hasStoryDistrict?datelinePlace:'');
  if(primaryPlace)add(primaryPlace);
  const district=matches(lead,districts)[0]?.label||matches(body,districts)[0]?.label||placeDistrict[primaryPlace]||matches(dateline,districts)[0]?.label||'';
  if(district)add(district);
@@ -221,8 +222,8 @@ function autoBloggerLabels(article){
  const ordered=[...(chosen?[chosen]:[]),...matched.filter(g=>g!==chosen)];
  for(const group of ordered){
   add(group.main);
-  const sub=matches(lead,group.subs)[0]||matches(body,group.subs)[0];
-  if(sub)add(sub.label);
+  const subs=[...matches(lead,group.subs),...matches(body,group.subs)];
+  for(const sub of subs){add(sub.label);if(labels.length===5)break;}
   if(labels.length===5)break;
  }
  // यदि शीर्षक/डेटलाइन में दूसरा स्पष्ट स्थान है तो विषय लेबलों के बाद ही जोड़ें।
