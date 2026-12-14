@@ -192,9 +192,11 @@ function autoBloggerLabels(article){
   'बंपुर':'प्रयागराज','जिगना':'मिर्जापुर'
  };
  // पहले स्पष्ट डेटलाइन के स्थान; उसके बाद शीर्षक/खबर में मौजूद स्थान।
- const matchedPlaces=[];
- for(const [label,terms] of places)if(has(locationText,terms))matchedPlaces.push(label);
- if(!matchedPlaces.length)for(const [label,terms] of places)if(has(storyText,terms))matchedPlaces.push(label);
+ const locationMatches=places.filter(([label,terms])=>has(locationText,terms)).map(([label])=>label);
+ const storyMatches=places.filter(([label,terms])=>has(storyText,terms)).map(([label])=>label);
+ let matchedPlaces=[...new Set([...locationMatches,...storyMatches])];
+ // किसी अधिक विशिष्ट स्थान के साथ उसका सामान्य ब्लॉक-नाम दोबारा न जोड़ें।
+ if(matchedPlaces.some(place=>['मांडा खास','मांडा रोड'].includes(place)))matchedPlaces=matchedPlaces.filter(place=>place!=='मांडा');
  matchedPlaces.slice(0,2).forEach(add);
  const matchedDistricts=[];
  for(const place of matchedPlaces){const district=placeDistrict[place];if(district&&!matchedDistricts.includes(district))matchedDistricts.push(district)}
