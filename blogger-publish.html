@@ -452,12 +452,14 @@ async function publish(articleId,retryExisting,options={}){
   if(postId){
    try{
     const existing=await bloggerFetch(base+'/'+encodeURIComponent(postId),{method:'GET'});
+    // पहले से बने ड्राफ्ट/लाइव पोस्ट में भी नवीनतम प्रासंगिक लेबल लागू करें।
+    const relabeled=await bloggerFetch(base+'/'+encodeURIComponent(postId),{method:'PUT',body:JSON.stringify({kind:'blogger#post',id:postId,blog:{id:blogInfo.id},title:existing.title||publishArticle.title,content:existing.content||'',labels:autoBloggerLabels(article)})});
     if(existing.status==='LIVE'||existing.published){
-     const url=existing.url||('https://www.blogger.com/blog/post/edit/'+encodeURIComponent(blogInfo.id)+'/'+encodeURIComponent(postId));
+     const url=relabeled.url||existing.url||('https://www.blogger.com/blog/post/edit/'+encodeURIComponent(blogInfo.id)+'/'+encodeURIComponent(postId));
      await sb.from('distribution_logs').update({status:'sent',target_url:url,error_message:null,external_message_id:'blogger:'+postId,sent_at:new Date().toISOString()}).eq('id',logId);
      await syncArticle(articleId,url);
-     const verification=await verifyAndCleanupPublishedMedia(postId,linkedMedia,existing);
-     toast(verification.verified?'Blogger पर खबर पहले से प्रकाशित थी। '+verification.archived+' मीडिया रिकॉर्ड सत्यापित करके संग्रहित किए गए; मूल फाइलें सुरक्षित हैं।':'खबर पहले से प्रकाशित है। मीडिया रिकॉर्ड अभी संग्रहित नहीं किए गए: '+verification.reason);
+     const verification=await verifyAndCleanupPublishedMedia(postId,linkedMedia,relabeled);
+     toast(verification.verified?'Blogger पर खबर पहले से प्रकाशित थी। लेबल अपडेट किए गए और '+verification.archived+' मीडिया रिकॉर्ड सत्यापित करके संग्रहित किए गए; मूल फाइलें सुरक्षित हैं।':'खबर पहले से प्रकाशित है। लेबल अपडेट किए गए; मीडिया रिकॉर्ड अभी संग्रहित नहीं किए गए: '+verification.reason);
      await loadData();return;
     }
    }catch(e){if(e.status!==404)throw e;postId=null}
