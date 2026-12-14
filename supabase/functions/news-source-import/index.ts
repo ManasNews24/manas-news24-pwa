@@ -59,7 +59,7 @@ Deno.serve(async(req:Request)=>{
  const declared=Number(response.headers.get("content-length")||0);if(declared>1500000)return reply(413,{error:"स्रोत पेज बहुत बड़ा है।"});const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>1500000)return reply(413,{error:"स्रोत पेज 1.5 MB से बड़ा है।"});
  const html=new TextDecoder("utf-8").decode(bytes);const title=decodeHtml(getMeta(html,"og:title")||getMeta(html,"twitter:title","name")||html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"").replace(/<[^>]+>/g," ").trim().slice(0,240);const description=decodeHtml(getMeta(html,"og:description")||getMeta(html,"description","name")||"").slice(0,600);
  // पेज में कई article cards हो सकते हैं; सबसे लंबा वास्तविक article/main body चुनें।
- const articleCandidates=[...html.matchAll(/<(article|main)\\b[^>]*>([\\s\\S]*?)<\\/\\1>/gi)].map(m=>cleanText(m[2])).filter(value=>value.length>=250&&!looksLikeJsonPayload(value));
+ const articleCandidates=[...html.matchAll(/<(article|main)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(m=>cleanText(m[2])).filter(value=>value.length>=250&&!looksLikeJsonPayload(value));
  articleCandidates.sort((a,b)=>b.length-a.length);
  let extracted=articleCandidates[0]||"";
  const structured=extractStructuredArticle(html);
@@ -98,7 +98,7 @@ if(!hasReadableHindi(text)){
 }
 if(!hasReadableHindi(text))return reply(422,{error:"समाचार वेबसाइट से पढ़ने योग्य हिंदी लेख प्राप्त नहीं हो सका। स्वचालित वैकल्पिक स्रोतों ने भी पूरा लेख नहीं दिया। कृपया मूल खबर का पाठ कॉपी करके विवरण बॉक्स में पेस्ट करें।",diagnostic:{http_status:response.status,html_bytes:bytes.length,page_title:title,extracted_chars:extracted.length,fallback_attempts:fallbackAttempts}});
  const sourceDomain=url.hostname.replace(/^www\\./,"");const sourceNames:Record<string,string>={"amarujala.com":"अमर उजाला","jagran.com":"दैनिक जागरण","livehindustan.com":"हिंदुस्तान","bhaskar.com":"दैनिक भास्कर","ndtv.com":"NDTV","aajtak.in":"आज तक","indiatoday.in":"इंडिया टुडे","thehindu.com":"द हिंदू","news18.com":"News18","abplive.com":"ABP न्यूज़","tv9hindi.com":"TV9 भारतवर्ष","prabhatkhabar.com":"प्रभात खबर","navbharattimes.indiatimes.com":"नवभारत टाइम्स"};const sourceName=Object.entries(sourceNames).find(([domain])=>sourceDomain===domain||sourceDomain.endsWith("."+domain))?.[1]||sourceDomain;
- const sourceParagraphs=text.split(/\\n\\s*\\n/).map(x=>x.trim()).filter(x=>x.length>35).length;
+ const sourceParagraphs=(text.match(/[।!?]+/g)||[]).length;
  const qualityWarning=text.length<650||sourceParagraphs<3?"स्रोत से पूरा लेख स्पष्ट रूप से नहीं मिला (पाठ "+text.length+" अक्षर, अनुच्छेद "+sourceParagraphs+")। अधूरे पाठ से खबर स्वतः तैयार नहीं की गई; मूल लेख का पूरा पाठ विवरण बॉक्स में जोड़ें।":null;
  return reply(200,{source_title:title,source_description:description,source_reference:{title,description},source_domain:sourceDomain,source_name:sourceName,source_url:url.href,source_text:text,source_text_length:text.length,source_paragraphs:sourceParagraphs,extraction_method:extractionMethod,quality_warning});
 });
