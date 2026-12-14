@@ -244,9 +244,10 @@ ${facts}
     result.summary = completeSummary(result.summary, result.body);
     if (!result.summary) throw new Error("summary-incomplete");
     // मूल सामग्री में दिए अंकों के छूटने की स्वतः जांच।
-    const normalizedStory = [result.title, result.summary, result.body].join(" ").replace(/,/g, "");
-    const sourceNumbers = [...new Set((facts.match(/\d[\d,]*(?:\.\d+)?/g) || []).map((value) => value.replace(/,/g, "")))];
-    const missingNumbers = sourceNumbers.filter((value) => !normalizedStory.includes(value));
+    const normalizeDigits = (value: string) => value.replace(/[०-९]/g, (digit) => String("०१२३४५६७८९".indexOf(digit))).replace(/,/g, "");
+    const normalizedStory = normalizeDigits([result.title, result.summary, result.body].join(" "));
+    const sourceNumbers = [...new Set((normalizeDigits(facts).match(/\d[\d]*(?:\.\d+)?/g) || []))];
+    const missingNumbers = sourceNumbers.filter((value) => !new RegExp("(^|[^0-9])" + value.replace(".", "\\.") + "($|[^0-9])").test(normalizedStory));
     result.fact_audit = { checked_numbers: sourceNumbers.length, missing_numbers: missingNumbers };
     if (missingNumbers.length) {
       result.missing_facts = [...new Set([...(Array.isArray(result.missing_facts) ? result.missing_facts : []), ...missingNumbers.map((value) => "मूल जानकारी में दिया अंक/संख्या खबर में नहीं मिला: " + value])];
