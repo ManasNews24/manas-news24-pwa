@@ -146,6 +146,11 @@ jobs:
           const summaryStart = aiEditor.indexOf('const completeSummary =');
           const summaryEnd = aiEditor.indexOf('\n  const modeInstruction', summaryStart);
           assert.ok(summaryStart >= 0 && summaryEnd > summaryStart, 'Complete summary safeguard must exist');
+           assert.ok(aiEditor.includes('मूल जानकारी की तथ्य-सुरक्षा') && aiEditor.includes('हर नाम, पूरा पता'), 'Editorial drafting must explicitly preserve names, addresses, roles, dates and facts');
+           assert.ok(aiEditor.includes('result.fact_audit') && aiEditor.includes('missing_numbers'), 'Generated stories must expose a numeric fact-coverage audit');
+           const sourceImporter = fs.readFileSync('supabase/functions/news-source-import/index.ts', 'utf8');
+           assert.ok(sourceImporter.includes('articleCandidates.sort((a,b)=>b.length-a.length)'), 'Source import must prefer the fullest article body over short related-article cards');
+           assert.ok(sourceImporter.includes('source_reference:{title,description}') && sourceImporter.includes('qualityWarning'), 'Source title/description and extraction completeness must reach editorial review');
           const adminSource = fs.readFileSync('admin.html', 'utf8');
           assert.ok(!adminSource.includes('functions/v1/ai-media-assistant'), 'Photo upload must not invoke automatic AI caption generation');
           assert.ok(!adminSource.includes('autoDescribeArticleImage('), 'Automatic image description/caption helper must not be called');
