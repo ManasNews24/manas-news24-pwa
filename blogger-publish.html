@@ -153,7 +153,7 @@ function renderQueue(publishedRows){
 /* स्वचालित Blogger लेबल: डेटलाइन/खबर के स्थान और मुख्य विषय से अधिकतम पांच प्रासंगिक लेबल */
 function autoBloggerLabels(article){
  const clean=v=>String(v||'').replace(/\s+/g,' ').trim().toLocaleLowerCase('hi-IN');
- const dateline=clean([article.dateline,article.reporter_dateline_snapshot,article.editor_dateline_snapshot].filter(Boolean).join(' '));
+ const dateline=clean(article.dateline);
  const lead=clean([article.title,article.summary].filter(Boolean).join(' '));
  const body=clean(article.body);
  const labels=[];
@@ -191,9 +191,9 @@ function autoBloggerLabels(article){
  const datelinePlace=matches(dateline,places)[0]?.label||'';
  const leadPlace=matches(lead,places)[0]?.label||'';
  const bodyPlace=matches(body,places)[0]?.label||'';
- const primaryPlace=datelinePlace||leadPlace||bodyPlace;
+ const primaryPlace=leadPlace||bodyPlace||datelinePlace;
  if(primaryPlace)add(primaryPlace);
- const district=matches(dateline,districts)[0]?.label||matches(lead,districts)[0]?.label||placeDistrict[primaryPlace]||matches(body,districts)[0]?.label||'';
+ const district=matches(lead,districts)[0]?.label||matches(body,districts)[0]?.label||placeDistrict[primaryPlace]||matches(dateline,districts)[0]?.label||'';
  if(district)add(district);
 
  const aliases={'अपराध एवं कानून':'अपराध','क्राइम':'अपराध','राजनीति एवं सरकार':'राजनीति','शिक्षा एवं रोजगार':'शिक्षा','स्वास्थ्य एवं चिकित्सा':'स्वास्थ्य','कृषि एवं किसान':'किसान','जनसमस्या':'जनसमस्याएं','व्यापार':'कारोबार','विज्ञान-तकनीक':'विज्ञान और तकनीक','अंतरराष्ट्रीय':'देश-दुनिया'};
@@ -209,7 +209,7 @@ function autoBloggerLabels(article){
   {main:'राजनीति',terms:['चुनाव','विधायक','सांसद','मंत्री','विधानसभा','लोकसभा','राजनीतिक दल','मतदान','राजनीति','पंचायत चुनाव'],subs:[['चुनाव',['चुनाव','मतदान','मतदाता']],['पंचायत',['ग्राम पंचायत','प्रधान','पंचायत चुनाव']]]},
   {main:'प्रशासन',terms:['जिलाधिकारी','डीएम','एसडीएम','तहसील','प्रशासन','कलेक्ट्रेट','नगर निगम','विकासखंड','ब्लॉक','ग्राम पंचायत','अधिकारी'],subs:[['प्रशासनिक कार्रवाई',['प्रशासनिक कार्रवाई','निरीक्षण','निर्देश','आदेश']],['ग्राम पंचायत',['ग्राम पंचायत','पंचायत भवन','ग्राम प्रधान']]]},
   {main:'रोजगार',terms:['भर्ती','नौकरी','रोजगार','नियुक्ति','रिक्त पद','चयन सूची','प्रतियोगी परीक्षा'],subs:[['भर्ती',['भर्ती','रिक्त पद','चयन सूची']],['रोजगार',['नौकरी','रोजगार','नियुक्ति']]]},
-  {main:'सरकारी योजनाएं',terms:['सरकारी योजना','योजना','लाभार्थी','पेंशन','राशन','आवास योजना','मनरेगा','उज्ज्वला','आयुष्मान'],subs:[['सरकारी योजना',['सरकारी योजना','लाभार्थी','पेंशन','राशन','आवास योजना','मनरेगा','आयुष्मान']]]},
+  {main:'सरकारी योजनाएं',terms:['सरकारी योजना','लाभार्थी','पेंशन','राशन','आवास योजना','मनरेगा','उज्ज्वला','आयुष्मान'],subs:[['सरकारी योजना',['सरकारी योजना','लाभार्थी','पेंशन','राशन','आवास योजना','मनरेगा','आयुष्मान']]]},
   {main:'खेल',terms:['खेल','कबड्डी','वॉलीबॉल','वालीबॉल','क्रिकेट','फुटबॉल','दंगल','कुश्ती','प्रतियोगिता'],subs:[['कबड्डी',['कबड्डी']],['वॉलीबॉल',['वॉलीबॉल','वालीबॉल']],['क्रिकेट',['क्रिकेट']],['दंगल',['दंगल','कुश्ती']]]},
   {main:'सांस्कृतिक आयोजन',terms:['रामलीला','भागवत कथा','कथा','गणेश उत्सव','दुर्गा पूजा','मेला','धार्मिक आयोजन'],subs:[['रामलीला',['रामलीला']],['धार्मिक आयोजन',['भागवत कथा','कथा','गणेश उत्सव','दुर्गा पूजा']],['मेला',['मेला']]]},
   {main:'कारोबार',terms:['कारोबार','व्यापार','उद्योग','कंपनी','बाजार भाव','अर्थव्यवस्था','बैंकिंग'],subs:[['व्यापार',['व्यापार','कारोबार']],['बैंकिंग',['बैंक','बैंकिंग']]]},
