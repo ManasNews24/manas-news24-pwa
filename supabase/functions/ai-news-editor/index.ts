@@ -250,7 +250,7 @@ ${facts}
     const missingNumbers = sourceNumbers.filter((value) => !new RegExp("(^|[^0-9])" + value.replace(".", "\\.") + "($|[^0-9])").test(normalizedStory));
     result.fact_audit = { checked_numbers: sourceNumbers.length, missing_numbers: missingNumbers };
     if (missingNumbers.length) {
-      result.missing_facts = [...new Set([...(Array.isArray(result.missing_facts) ? result.missing_facts : []), ...missingNumbers.map((value) => "मूल जानकारी में दिया अंक/संख्या खबर में नहीं मिला: " + value])];
+      result.missing_facts = [...new Set([...(Array.isArray(result.missing_facts) ? result.missing_facts : []), ...missingNumbers.map((value) => "मूल जानकारी में दिया अंक/संख्या खबर में नहीं मिला: " + value)])];
       result.cautions = [...new Set([...(Array.isArray(result.cautions) ? result.cautions : []), "कुछ मूल संख्याएं तैयार खबर में नहीं मिलीं; प्रकाशन से पहले मूल सामग्री से मिलान करें।"])];
     }
     if (importedSource) {
