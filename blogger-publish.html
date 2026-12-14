@@ -152,7 +152,7 @@ function renderQueue(publishedRows){
 
 /* स्वचालित Blogger लेबल: डेटलाइन/खबर के स्थान और मुख्य विषय से अधिकतम पांच प्रासंगिक लेबल */
 function autoBloggerLabels(article){
- const clean=value=>String(value||'').replace(/\\s+/g,' ').trim().toLocaleLowerCase('hi-IN');
+ const clean=value=>String(value||'').replace(/\s+/g,' ').trim().toLocaleLowerCase('hi-IN');
  const locationText=clean([article.dateline,article.reporter_dateline_snapshot,article.editor_dateline_snapshot].filter(Boolean).join(' '));
  const storyText=clean([article.title,article.summary,article.body].filter(Boolean).join(' '));
  const labels=[];
