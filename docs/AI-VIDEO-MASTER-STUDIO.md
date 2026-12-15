@@ -79,3 +79,10 @@ Do not merge or deploy until authenticated transcription, Hindi voice generation
 - Added a canvas frame cache to the auto-video renderer. Every valid intro, main-footage, or outro frame is retained; if the next scene has not decoded its first frame yet, the last valid frame is held instead of exposing a black canvas.
 - Main footage continues looping while a voiceover is active. Temporary decode/readiness gaps also reuse the cached frame; the old static desk/title fallback is removed.
 - Static source assertions confirm cache creation, valid-frame capture, cached-frame fallback in intro/outro and main phases, voiceover looping, and removal of the static desk fallback. These are source-level checks only. Browser/Android playback, frame-by-frame transition checks, audio continuity, and actual export tests remain release gates.
+
+
+## Automatic video thumbnail and player poster (2026-12-15)
+- Auto mode now extracts a representative frame from the combined news footage and generates a branded 16:9-style cover image locally in the browser. The cover uses the actual video frame, the story headline, and Manas News-24 branding; it does not call a paid/AI image API.
+- The generated JPEG is uploaded to the existing `news-media` storage bucket and its URL is attached to the corresponding video `media_assets.ai_metadata.processing.thumbnail_url`. It is deliberately not inserted as an ordinary story photo, so the story's original featured image and photo order are preserved.
+- The newsroom's prepared-video preview uses the generated image as its `poster`. Blogger's primary featured video and linked video media renderers use the stored poster URL, so readers see the cover before pressing play.
+- Static source checks passed for generation, upload, metadata association, newsroom preview poster, both Blogger video renderers, voiceover looping, and cached-frame safeguards. Real browser/Android rendering, storage policy permission, actual Blogger publication, poster load, and export playback still require end-to-end testing. No production deployment is claimed.
