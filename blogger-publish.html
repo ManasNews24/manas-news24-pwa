@@ -227,7 +227,7 @@ function autoBloggerLabels(article){
   if(labels.length===5)break;
  }
  // यदि शीर्षक/डेटलाइन में दूसरा स्पष्ट स्थान है तो विषय लेबलों के बाद ही जोड़ें।
- const secondary=matches(lead,places).concat(matches(body,places)).find(x=>x.label!==primaryPlace)?.label;
+ const secondary=matches(lead,places).concat(matches(body,places),matches(dateline,places)).find(x=>x.label!==primaryPlace)?.label;
  if(secondary&&labels.length<5)add(secondary);
  return labels.slice(0,5);
 }
