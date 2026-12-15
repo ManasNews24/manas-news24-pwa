@@ -196,6 +196,7 @@ function autoBloggerLabels(article){
  if(primaryPlace)add(primaryPlace);
  const district=matches(lead,districts)[0]?.label||matches(body,districts)[0]?.label||placeDistrict[primaryPlace]||matches(dateline,districts)[0]?.label||'';
  if(district)add(district);
+ if(lead.includes('लाइव अपडेट')||lead.includes('live update'))add('Live');
 
  const aliases={'अपराध एवं कानून':'अपराध','क्राइम':'अपराध','राजनीति एवं सरकार':'राजनीति','शिक्षा एवं रोजगार':'शिक्षा','स्वास्थ्य एवं चिकित्सा':'स्वास्थ्य','कृषि एवं किसान':'किसान','जनसमस्या':'जनसमस्याएं','व्यापार':'कारोबार','विज्ञान-तकनीक':'विज्ञान और तकनीक','अंतरराष्ट्रीय':'देश-दुनिया'};
  const category=clean(article.news_categories?.name);
