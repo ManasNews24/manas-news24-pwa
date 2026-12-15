@@ -66,3 +66,35 @@ Do not merge or deploy until authenticated transcription, Hindi voice generation
 - Current browser rendering exports WebM through MediaRecorder, not MP4. It must be labelled WebM and must not be described as MP4.
 - An AI presenter is excluded unless a provider offers explicit free commercial-use rights with no paid-tier, card, or overage risk.
 - This is a free-only safe fallback, not a complete MP4/AI-presenter release. Browser and Android playback/export testing remains mandatory.
+
+## Development pass (2026-12-15)
+- Work is isolated on `feature/auto-video-professional-pass-2026-12-15`; production `main` is unchanged.
+- Fixed the logo/reporter toggle wiring: it now has its own brand setting and no longer controls the unrelated automatic voiceover setting. Both lower-third branding and the corner logo honor the same toggle.
+- Updated the short-footage/long-narration behavior per editorial direction: when a voiceover exists, source footage loops until the voiceover finishes; no static desk filler is shown. The main segment lasts for the longer of source footage or narration.
+- Replaced the unconditional “ब्रेकिंग न्यूज़” ticker label with the neutral “समाचार” label so ordinary stories are not falsely presented as breaking news.
+- Static source assertions passed for the separate brand control, both brand-rendering gates, voiceover-loop behavior, max-duration planning, and neutral ticker text. Browser playback, audio timing, and Android regression tests are still required; this branch is not deployed or merged.
+
+
+## Continuous-scene rendering safeguard (2026-12-15)
+- Added a canvas frame cache to the auto-video renderer. Every valid intro, main-footage, or outro frame is retained; if the next scene has not decoded its first frame yet, the last valid frame is held instead of exposing a black canvas.
+- Main footage continues looping while a voiceover is active. Temporary decode/readiness gaps also reuse the cached frame; the old static desk/title fallback is removed.
+- Static source assertions confirm cache creation, valid-frame capture, cached-frame fallback in intro/outro and main phases, voiceover looping, and removal of the static desk fallback. These are source-level checks only. Browser/Android playback, frame-by-frame transition checks, audio continuity, and actual export tests remain release gates.
+
+
+## Automatic video thumbnail and player poster (2026-12-15)
+- Auto mode now extracts a representative frame from the combined news footage and generates a branded 16:9-style cover image locally in the browser. The cover uses the actual video frame, the story headline, and Manas News-24 branding; it does not call a paid/AI image API.
+- The generated JPEG is uploaded to the existing `news-media` storage bucket and its URL is attached to the corresponding video `media_assets.ai_metadata.processing.thumbnail_url`. It is deliberately not inserted as an ordinary story photo, so the story's original featured image and photo order are preserved.
+- The newsroom's prepared-video preview uses the generated image as its `poster`. Blogger's primary featured video and linked video media renderers use the stored poster URL, so readers see the cover before pressing play.
+- Static source checks passed for generation, upload, metadata association, newsroom preview poster, both Blogger video renderers, voiceover looping, and cached-frame safeguards. Real browser/Android rendering, storage policy permission, actual Blogger publication, poster load, and export playback still require end-to-end testing. No production deployment is claimed.
+
+## Thumbnail quality refinement (2026-12-15)
+- The automated newsroom safety workflow now checks the neutral “समाचार” ticker label and verifies that the thumbnail generator and Blogger poster integration remain present.
+- Thumbnail extraction now waits for video metadata, seeks to a representative early frame (rather than blindly using the opening frame), and handles metadata/seek/frame timeouts with cleanup.
+- Corrected Hindi headline whitespace splitting so the thumbnail headline wraps on actual word boundaries. This reduces the chance of a black opening frame or malformed one-line headline becoming the cover.
+- This is a source-level correction; the generated JPEG still needs visual inspection against real source clips, especially clips whose first 1–2 seconds contain fades or black frames.
+
+
+## Narration audio finishing refinement (2026-12-15)
+- Added a dedicated dynamics-compression stage to the generated Hindi narration path before it reaches the final audio stream. This helps control sudden loud syllables and reduce peak distortion without changing the source narration file.
+- Added a short smooth narration fade-in and fade-out; when narration ends, original footage audio returns with the existing gradual gain restoration.
+- This is browser Web Audio processing and uses no paid service. The result still needs listening tests on phone speakers, headphones, and clips with loud original sound; no claim of broadcast loudness certification is made.

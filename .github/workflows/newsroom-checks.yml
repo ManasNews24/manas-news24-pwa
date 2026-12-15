@@ -65,15 +65,21 @@ jobs:
                   raise SystemExit(f"Missing matched lower-third layout feature: {required}")
           if "leftText" in renderer_body or "rightX+rightW-10,bottomY+th*.36" in renderer_body:
               raise SystemExit("Legacy reversed reporter/date layout must not return")
-          for required in ["Math.sin(mediaElapsed*2.2)*2*sc", "Math.sin(mediaElapsed*2.5)*2.2*sc", "Math.sin(mediaElapsed*2.15)*3*sc", "ctx.rotate(Math.sin(mediaElapsed*1.1)*.018)", "edgeTop='#55d6ff'", "edgeRight='#b98cff'", "edgeBottom='#ffd166'", "edgeLeft='#ff4d6d'", "ctx.fillText('ब्रेकिंग न्यूज़',0,0,leftW-14)", "ctx.fillText('मानस न्यूज',0,0,rightW-12)"]:
+          for required in ["Math.sin(mediaElapsed*2.2)*2*sc", "Math.sin(mediaElapsed*2.5)*2.2*sc", "Math.sin(mediaElapsed*2.15)*3*sc", "ctx.rotate(Math.sin(mediaElapsed*1.1)*.018)", "edgeTop='#55d6ff'", "edgeRight='#b98cff'", "edgeBottom='#ffd166'", "edgeLeft='#ff4d6d'", "ctx.fillText('समाचार',0,0,leftW-14)", "ctx.fillText('मानस न्यूज',0,0,rightW-12)"]:
               if required not in renderer_body:
                   raise SystemExit(f"Missing animated broadcast graphic: {required}")
+          for required in ["async function createArticleVideoThumbnail(sourceFile,titleText)", "const targetTime=Math.min(Math.max(.35,video.duration*.12),1.5,Math.max(0,video.duration-.08))", "processed.videoThumbnailFile=thumbnail", "thumbnail_generated:true"]:
+              if required not in admin:
+                  raise SystemExit(f"Missing automatic video thumbnail safeguard: {required}")
+          blogger = Path("blogger-publish.html").read_text(encoding="utf-8")
+          if "thumbnail_url" not in blogger or "poster=" not in blogger:
+              raise SystemExit("Blogger video players must use the generated thumbnail poster when available")
           for required in ["const reporterSize=Math.min(58*sc,Math.max(40*sc,th*.72))", "reporterX=pad+reporterSize/2", "reporterY=badgeY+Math.min(46*sc,th*.66)/2+bob", "ctx.drawImage(photo,-reporterSize*.48,-reporterSize*.48,reporterSize*.96,reporterSize*.96)", "ctx.arc(0,0,reporterSize*.66,-.8,.95)", "const orbitRx=drawW*.62", "ctx.ellipse(0,0,orbitRx,orbitRy,0,orbitAngle,orbitAngle+Math.PI*1.48)", "ctx.arc(Math.cos(orbitAngle+Math.PI*1.48)*orbitRx,Math.sin(orbitAngle+Math.PI*1.48)*orbitRy", "const textX=pad+5*sc,textW=Math.max(36,leftW-textX-7*sc)", "ctx.fillText(name,textX,bottomY+th*.28,textW)", "ctx.fillText(designation,textX,bottomY+th*.56,textW)", "ctx.fillText(place||'मानस न्यूज-24',textX,bottomY+th*.82,textW)"]:
               if required not in renderer_body:
                   raise SystemExit(f"Missing reporter portrait/logo alignment feature: {required}")
           if "ctx.drawImage(photo,avatarX,avatarY" in renderer_body:
               raise SystemExit("Reporter portrait must not remain inside the lower-third strip")
-          for required in ["ctx.strokeText(name,textX,bottomY+th*.28,textW)", "Math.max(13,20*sc)", "ctx.strokeText(designation,textX,bottomY+th*.56,textW)", "Math.max(11,16*sc)", "ctx.strokeText(place||'मानस न्यूज-24',textX,bottomY+th*.82,textW)", "ctx.strokeText(dateLabel,rightX+rightW/2,bottomY+th*.32,rightW-12)", "ctx.strokeText(timeLabel,rightX+rightW/2,bottomY+th*.70,rightW-12)", "ctx.strokeText('ब्रेकिंग न्यूज़',0,0,leftW-14)", "ctx.strokeText('मानस न्यूज',0,0,rightW-12)", "ctx.strokeText(ticker,x,th/2)", "ctx.lineJoin='round'", "ctx.shadowColor='rgba(0,0,0,.96)'"]:
+          for required in ["ctx.strokeText(name,textX,bottomY+th*.28,textW)", "Math.max(13,20*sc)", "ctx.strokeText(designation,textX,bottomY+th*.56,textW)", "Math.max(11,16*sc)", "ctx.strokeText(place||'मानस न्यूज-24',textX,bottomY+th*.82,textW)", "ctx.strokeText(dateLabel,rightX+rightW/2,bottomY+th*.32,rightW-12)", "ctx.strokeText(timeLabel,rightX+rightW/2,bottomY+th*.70,rightW-12)", "ctx.strokeText('समाचार',0,0,leftW-14)", "ctx.strokeText('मानस न्यूज',0,0,rightW-12)", "ctx.strokeText(ticker,x,th/2)", "ctx.lineJoin='round'", "ctx.shadowColor='rgba(0,0,0,.96)'"]:
               if required not in renderer_body:
                   raise SystemExit(f"Missing high-readability broadcast text treatment: {required}")
           for required in ["articleVideoAutoPanel", "articleVideoNarration", "articleVideoAddVoice", "articleVideoRemoveVoice", "articleVideoAddTicker", "articleVideoRemoveTicker", "articleVideoRebuild", "articleVideoRemoveAll", "prepareArticleVideo", "createArticleVoiceover", "videoVoiceoverApplied", "videoFlashTickerApplied"]:
@@ -109,18 +115,18 @@ jobs:
           import assert from 'node:assert/strict';
           const html = fs.readFileSync('blogger-publish.html', 'utf8');
           const start = html.indexOf('function autoBloggerLabels(article){');
-          const end = html.indexOf(String.fromCharCode(10) + '}' + String.fromCharCode(10) + String.fromCharCode(10) + 'async function updatePublished(articleId){', start);
+          const end = html.indexOf(String.fromCharCode(10) + 'async function updatePublished(articleId){', start);
           assert.ok(start >= 0 && end > start, 'Automatic label function must exist');
-          const getLabels = new Function(html.slice(start, end + 2) + '; return autoBloggerLabels;')();
+          const getLabels = new Function(html.slice(start, end) + '; return autoBloggerLabels;')();
           const local = getLabels({title:'मांडा के महेवा कला गांव में बिजली समस्या', summary:'ग्रामीणों ने शिकायत की', dateline:'मांडा, प्रयागराज', reporter_dateline_snapshot:'महेवा कला', news_categories:{name:'जनसमस्या'}});
           for (const label of ['प्रयागराज','मांडा','महेवा कला','जनसमस्याएं']) assert.ok(local.includes(label), 'Missing local label: '+label);
           assert.ok(local.length <= 5, 'Must not exceed five labels');
           const datelineOnly = getLabels({title:'ग्रामीणों की समस्या का समाधान', body:'विद्युत विभाग ने कार्रवाई की', dateline:'भारतगंज, मांडा, प्रयागराज'});
           for (const label of ['भारतगंज','मांडा','प्रयागराज']) assert.ok(datelineOnly.includes(label), 'Dateline location missing: '+label);
           const reporterLocation = getLabels({title:'विद्यालय में कार्यक्रम आयोजित', body:'छात्रों ने सांस्कृतिक कार्यक्रम प्रस्तुत किया', reporter_dateline_snapshot:'जिगना, मिर्जापुर'});
-          for (const label of ['जिगना','मिर्जापुर']) assert.ok(reporterLocation.includes(label), 'Reporter dateline location missing: '+label);
+          assert.ok(!reporterLocation.includes('जिगना') && !reporterLocation.includes('मिर्जापुर'), 'Reporter profile dateline must not be mistaken for the story location');
           const crime = getLabels({title:'जिगना थाना क्षेत्र में चोरी, आरोपी गिरफ्तार', body:'पुलिस ने प्राथमिकी दर्ज की', dateline:'मिर्जापुर'});
-          for (const label of ['मिर्जापुर','जिगना','अपराध','पुलिस विभाग']) assert.ok(crime.includes(label), 'Missing crime label: '+label);
+          for (const label of ['मिर्जापुर','जिगना','अपराध','गिरफ्तारी']) assert.ok(crime.includes(label), 'Missing crime label: '+label);
           const live = getLabels({title:'लाइव अपडेट: मतगणना जारी', body:'ताजा जानकारी', news_categories:{name:'राजनीति'}});
           assert.ok(live.includes('Live'), 'Live update must receive Live label');
           const normal = getLabels({title:'विश्व कप का फाइनल मुकाबला', body:'मैच में रोमांचक जीत'});

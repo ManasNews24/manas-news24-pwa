@@ -196,6 +196,7 @@ function autoBloggerLabels(article){
  if(primaryPlace)add(primaryPlace);
  const district=matches(lead,districts)[0]?.label||matches(body,districts)[0]?.label||placeDistrict[primaryPlace]||matches(dateline,districts)[0]?.label||'';
  if(district)add(district);
+ if(lead.includes('लाइव अपडेट')||lead.includes('live update'))add('Live');
 
  const aliases={'अपराध एवं कानून':'अपराध','क्राइम':'अपराध','राजनीति एवं सरकार':'राजनीति','शिक्षा एवं रोजगार':'शिक्षा','स्वास्थ्य एवं चिकित्सा':'स्वास्थ्य','कृषि एवं किसान':'किसान','जनसमस्या':'जनसमस्याएं','व्यापार':'कारोबार','विज्ञान-तकनीक':'विज्ञान और तकनीक','अंतरराष्ट्रीय':'देश-दुनिया'};
  const category=clean(article.news_categories?.name);
@@ -227,7 +228,7 @@ function autoBloggerLabels(article){
   if(labels.length===5)break;
  }
  // यदि शीर्षक/डेटलाइन में दूसरा स्पष्ट स्थान है तो विषय लेबलों के बाद ही जोड़ें।
- const secondary=matches(lead,places).concat(matches(body,places)).find(x=>x.label!==primaryPlace)?.label;
+ const secondary=matches(lead,places).concat(matches(body,places),matches(dateline,places)).find(x=>x.label!==primaryPlace)?.label;
  if(secondary&&labels.length<5)add(secondary);
  return labels.slice(0,5);
 }
@@ -308,7 +309,7 @@ function postContent(a,mediaAssets=[],captionAssets=mediaAssets){
  }
  // मुख्य वीडियो तथा मीडिया लाइब्रेरी के अन्य वीडियो अंतिम अनुच्छेद से ठीक पहले आएंगे।
  if(a.featured_video_url&&!linkedMediaUrls.has(a.featured_video_url)){
-  try{const u=new URL(a.featured_video_url);if(u.protocol==='https:')videoPieces.push('<figure class="manas-responsive-video" style="display:block;width:100%;max-width:100%;margin:16px 0;overflow:hidden"><video controls playsinline preload="metadata" style="display:block;width:100%!important;max-width:100%!important;height:auto!important;min-width:0;object-fit:contain;background:#000"><source src="'+escHtml(u.href)+'"></video><figcaption style="font-size:13px;color:#555;margin-top:6px">वीडियो: मानस न्यूज-24</figcaption></figure>')}catch{}
+  try{const u=new URL(a.featured_video_url),videoAsset=(captionAssets||[]).find(m=>m.media_type==='video'&&m.public_url===a.featured_video_url),poster=videoAsset?.ai_metadata?.processing?.thumbnail_url||'';if(u.protocol==='https:')videoPieces.push('<figure class="manas-responsive-video" style="display:block;width:100%;max-width:100%;margin:16px 0;overflow:hidden"><video controls playsinline preload="metadata"'+(poster&&/^https:\/\//i.test(poster)?' poster="'+escHtml(poster)+'"':'')+' style="display:block;width:100%!important;max-width:100%!important;height:auto!important;min-width:0;object-fit:contain;background:#000"><source src="'+escHtml(u.href)+'"></video><figcaption style="font-size:13px;color:#555;margin-top:6px">वीडियो: मानस न्यूज-24</figcaption></figure>')}catch{}
  }
  for(const m of mediaAssets){
   const url=m.public_url||'';
@@ -319,7 +320,7 @@ function postContent(a,mediaAssets=[],captionAssets=mediaAssets){
     const photoCredit=String(m.credit||'').trim();
     imagePieces.push('<div class="manas-photo-figure" data-manas-media-id="'+escHtml(m.id)+'" style="display:block!important;visibility:visible!important;margin:16px 0;text-align:center"><img src="'+escHtml(u.href)+'" alt="'+escHtml(m.alt_text||a.title)+'" style="display:block;max-width:100%;height:auto;margin:0 auto">'+(manualCaption?'<p class="manas-photo-caption" style="display:block!important;visibility:visible!important;font-size:14px;line-height:1.6;color:#333;margin:7px 0 0;text-align:center">'+escHtml(manualCaption)+'</p>':'')+(photoCredit?'<p style="display:block!important;font-size:12px;color:#666;margin:2px 0 0;text-align:center">फोटो: '+escHtml(photoCredit)+'</p>':'')+'</div>');
    }else if(m.media_type==='video'){
-    videoPieces.push('<figure class="manas-responsive-video" data-manas-media-id="'+escHtml(m.id)+'" style="display:block;width:100%;max-width:100%;margin:16px 0;overflow:hidden"><video controls playsinline preload="metadata" style="display:block;width:100%!important;max-width:100%!important;height:auto!important;min-width:0;object-fit:contain;background:#000"><source src="'+escHtml(u.href)+'" type="'+escHtml(m.mime_type||'video/webm')+'"></video><figcaption style="font-size:13px;color:#555;margin-top:6px">'+escHtml(m.caption||'')+(m.credit?'<br><small>वीडियो: '+escHtml(m.credit)+'</small>':'')+'</figcaption></figure>');
+    const poster=m.ai_metadata?.processing?.thumbnail_url||'';videoPieces.push('<figure class="manas-responsive-video" data-manas-media-id="'+escHtml(m.id)+'" style="display:block;width:100%;max-width:100%;margin:16px 0;overflow:hidden"><video controls playsinline preload="metadata"'+(poster&&/^https:\/\//i.test(poster)?' poster="'+escHtml(poster)+'"':'')+' style="display:block;width:100%!important;max-width:100%!important;height:auto!important;min-width:0;object-fit:contain;background:#000"><source src="'+escHtml(u.href)+'" type="'+escHtml(m.mime_type||'video/webm')+'"></video><figcaption style="font-size:13px;color:#555;margin-top:6px">'+escHtml(m.caption||'')+(m.credit?'<br><small>वीडियो: '+escHtml(m.credit)+'</small>':'')+'</figcaption></figure>');
    }
   }catch{}
  }
