@@ -88,6 +88,7 @@ Do not merge or deploy until authenticated transcription, Hindi voice generation
 - Static source checks passed for generation, upload, metadata association, newsroom preview poster, both Blogger video renderers, voiceover looping, and cached-frame safeguards. Real browser/Android rendering, storage policy permission, actual Blogger publication, poster load, and export playback still require end-to-end testing. No production deployment is claimed.
 
 ## Thumbnail quality refinement (2026-12-15)
+- The automated newsroom safety workflow now checks the neutral “समाचार” ticker label and verifies that the thumbnail generator and Blogger poster integration remain present.
 - Thumbnail extraction now waits for video metadata, seeks to a representative early frame (rather than blindly using the opening frame), and handles metadata/seek/frame timeouts with cleanup.
 - Corrected Hindi headline whitespace splitting so the thumbnail headline wraps on actual word boundaries. This reduces the chance of a black opening frame or malformed one-line headline becoming the cover.
 - This is a source-level correction; the generated JPEG still needs visual inspection against real source clips, especially clips whose first 1–2 seconds contain fades or black frames.
