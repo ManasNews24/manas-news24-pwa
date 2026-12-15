@@ -70,6 +70,6 @@ Do not merge or deploy until authenticated transcription, Hindi voice generation
 ## Development pass (2026-12-15)
 - Work is isolated on `feature/auto-video-professional-pass-2026-12-15`; production `main` is unchanged.
 - Fixed the logo/reporter toggle wiring: it now has its own brand setting and no longer controls the unrelated automatic voiceover setting. Both lower-third branding and the corner logo honor the same toggle.
-- Fixed the short-footage/long-narration duration defect: source footage no longer loops; the main segment lasts for the longer of source footage or narration, and the branded desk graphic carries the remainder after footage ends.
+- Updated the short-footage/long-narration behavior per editorial direction: when a voiceover exists, source footage loops until the voiceover finishes; no static desk filler is shown. The main segment lasts for the longer of source footage or narration.
 - Replaced the unconditional “ब्रेकिंग न्यूज़” ticker label with the neutral “समाचार” label so ordinary stories are not falsely presented as breaking news.
-- Static source assertions passed for the separate brand control, both brand-rendering gates, no-loop behavior, max-duration planning, and neutral ticker text. Browser playback, audio timing, and Android regression tests are still required; this branch is not deployed or merged.
+- Static source assertions passed for the separate brand control, both brand-rendering gates, voiceover-loop behavior, max-duration planning, and neutral ticker text. Browser playback, audio timing, and Android regression tests are still required; this branch is not deployed or merged.
