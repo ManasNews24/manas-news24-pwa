@@ -92,3 +92,9 @@ Do not merge or deploy until authenticated transcription, Hindi voice generation
 - Thumbnail extraction now waits for video metadata, seeks to a representative early frame (rather than blindly using the opening frame), and handles metadata/seek/frame timeouts with cleanup.
 - Corrected Hindi headline whitespace splitting so the thumbnail headline wraps on actual word boundaries. This reduces the chance of a black opening frame or malformed one-line headline becoming the cover.
 - This is a source-level correction; the generated JPEG still needs visual inspection against real source clips, especially clips whose first 1–2 seconds contain fades or black frames.
+
+
+## Narration audio finishing refinement (2026-12-15)
+- Added a dedicated dynamics-compression stage to the generated Hindi narration path before it reaches the final audio stream. This helps control sudden loud syllables and reduce peak distortion without changing the source narration file.
+- Added a short smooth narration fade-in and fade-out; when narration ends, original footage audio returns with the existing gradual gain restoration.
+- This is browser Web Audio processing and uses no paid service. The result still needs listening tests on phone speakers, headphones, and clips with loud original sound; no claim of broadcast loudness certification is made.
