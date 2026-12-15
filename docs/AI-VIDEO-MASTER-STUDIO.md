@@ -86,3 +86,8 @@ Do not merge or deploy until authenticated transcription, Hindi voice generation
 - The generated JPEG is uploaded to the existing `news-media` storage bucket and its URL is attached to the corresponding video `media_assets.ai_metadata.processing.thumbnail_url`. It is deliberately not inserted as an ordinary story photo, so the story's original featured image and photo order are preserved.
 - The newsroom's prepared-video preview uses the generated image as its `poster`. Blogger's primary featured video and linked video media renderers use the stored poster URL, so readers see the cover before pressing play.
 - Static source checks passed for generation, upload, metadata association, newsroom preview poster, both Blogger video renderers, voiceover looping, and cached-frame safeguards. Real browser/Android rendering, storage policy permission, actual Blogger publication, poster load, and export playback still require end-to-end testing. No production deployment is claimed.
+
+## Thumbnail quality refinement (2026-12-15)
+- Thumbnail extraction now waits for video metadata, seeks to a representative early frame (rather than blindly using the opening frame), and handles metadata/seek/frame timeouts with cleanup.
+- Corrected Hindi headline whitespace splitting so the thumbnail headline wraps on actual word boundaries. This reduces the chance of a black opening frame or malformed one-line headline becoming the cover.
+- This is a source-level correction; the generated JPEG still needs visual inspection against real source clips, especially clips whose first 1–2 seconds contain fades or black frames.
