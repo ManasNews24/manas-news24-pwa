@@ -98,3 +98,10 @@ Do not merge or deploy until authenticated transcription, Hindi voice generation
 - Added a dedicated dynamics-compression stage to the generated Hindi narration path before it reaches the final audio stream. This helps control sudden loud syllables and reduce peak distortion without changing the source narration file.
 - Added a short smooth narration fade-in and fade-out; when narration ends, original footage audio returns with the existing gradual gain restoration.
 - This is browser Web Audio processing and uses no paid service. The result still needs listening tests on phone speakers, headphones, and clips with loud original sound; no claim of broadcast loudness certification is made.
+
+
+## Mobile-first visual clarity refinement (2026-12-15)
+- Video overlay sizing now follows the output's shorter pixel dimension rather than width alone. This keeps the newsroom ticker and reporter lower-third text legible on both portrait and landscape footage, including phone-oriented 9:16 clips.
+- Increased the minimum height of the top ticker and lower-third band so Hindi labels, reporter details, and date/time have more breathing room on small screens.
+- Voiceover word captions now render in a high-contrast, rounded dark caption panel above the lower-third, with larger bold Devanagari type and up to two wrapped lines rather than a small single-line caption near the screen edge.
+- These are source-level layout improvements. Actual Android playback, text legibility at common phone sizes, and portrait/landscape visual review remain required before claiming final mobile quality.
