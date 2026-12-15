@@ -117,7 +117,7 @@ jobs:
           const start = html.indexOf('function autoBloggerLabels(article){');
           const end = html.indexOf(String.fromCharCode(10) + 'async function updatePublished(articleId){', start);
           assert.ok(start >= 0 && end > start, 'Automatic label function must exist');
-          const getLabels = new Function(html.slice(start, end + 2) + '; return autoBloggerLabels;')();
+          const getLabels = new Function(html.slice(start, end) + '; return autoBloggerLabels;')();
           const local = getLabels({title:'मांडा के महेवा कला गांव में बिजली समस्या', summary:'ग्रामीणों ने शिकायत की', dateline:'मांडा, प्रयागराज', reporter_dateline_snapshot:'महेवा कला', news_categories:{name:'जनसमस्या'}});
           for (const label of ['प्रयागराज','मांडा','महेवा कला','जनसमस्याएं']) assert.ok(local.includes(label), 'Missing local label: '+label);
           assert.ok(local.length <= 5, 'Must not exceed five labels');
