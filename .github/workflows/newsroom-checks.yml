@@ -124,7 +124,7 @@ jobs:
           const datelineOnly = getLabels({title:'ग्रामीणों की समस्या का समाधान', body:'विद्युत विभाग ने कार्रवाई की', dateline:'भारतगंज, मांडा, प्रयागराज'});
           for (const label of ['भारतगंज','मांडा','प्रयागराज']) assert.ok(datelineOnly.includes(label), 'Dateline location missing: '+label);
           const reporterLocation = getLabels({title:'विद्यालय में कार्यक्रम आयोजित', body:'छात्रों ने सांस्कृतिक कार्यक्रम प्रस्तुत किया', reporter_dateline_snapshot:'जिगना, मिर्जापुर'});
-          for (const label of ['जिगना','मिर्जापुर']) assert.ok(reporterLocation.includes(label), 'Reporter dateline location missing: '+label);
+          assert.ok(!reporterLocation.includes('जिगना') && !reporterLocation.includes('मिर्जापुर'), 'Reporter profile dateline must not be mistaken for the story location');
           const crime = getLabels({title:'जिगना थाना क्षेत्र में चोरी, आरोपी गिरफ्तार', body:'पुलिस ने प्राथमिकी दर्ज की', dateline:'मिर्जापुर'});
           for (const label of ['मिर्जापुर','जिगना','अपराध','पुलिस विभाग']) assert.ok(crime.includes(label), 'Missing crime label: '+label);
           const live = getLabels({title:'लाइव अपडेट: मतगणना जारी', body:'ताजा जानकारी', news_categories:{name:'राजनीति'}});
