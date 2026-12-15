@@ -73,3 +73,9 @@ Do not merge or deploy until authenticated transcription, Hindi voice generation
 - Updated the short-footage/long-narration behavior per editorial direction: when a voiceover exists, source footage loops until the voiceover finishes; no static desk filler is shown. The main segment lasts for the longer of source footage or narration.
 - Replaced the unconditional “ब्रेकिंग न्यूज़” ticker label with the neutral “समाचार” label so ordinary stories are not falsely presented as breaking news.
 - Static source assertions passed for the separate brand control, both brand-rendering gates, voiceover-loop behavior, max-duration planning, and neutral ticker text. Browser playback, audio timing, and Android regression tests are still required; this branch is not deployed or merged.
+
+
+## Continuous-scene rendering safeguard (2026-12-15)
+- Added a canvas frame cache to the auto-video renderer. Every valid intro, main-footage, or outro frame is retained; if the next scene has not decoded its first frame yet, the last valid frame is held instead of exposing a black canvas.
+- Main footage continues looping while a voiceover is active. Temporary decode/readiness gaps also reuse the cached frame; the old static desk/title fallback is removed.
+- Static source assertions confirm cache creation, valid-frame capture, cached-frame fallback in intro/outro and main phases, voiceover looping, and removal of the static desk fallback. These are source-level checks only. Browser/Android playback, frame-by-frame transition checks, audio continuity, and actual export tests remain release gates.
