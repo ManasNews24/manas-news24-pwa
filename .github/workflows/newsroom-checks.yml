@@ -51,7 +51,7 @@ jobs:
           renderer_start = admin.index("async function watermarkArticleVideo")
           renderer_end = admin.index("\nasync function combineArticleVideoClips", renderer_start)
           renderer_body = admin[renderer_start:renderer_end]
-          for required in ["mainDuration=voiceoverBuffer?voiceoverBuffer.duration:sourceDuration", "video.loop=!!voiceoverBuffer", "const durationTimer=setTimeout(()=>finish(resolve),Math.max(0,mainDuration)*1000)", "video.pause();fn(value)"]:
+          for required in ["mainDuration=Math.max(sourceDuration,voiceoverBuffer?voiceoverBuffer.duration:0)", "video.loop=!!voiceoverBuffer&&voiceoverBuffer.duration>sourceDuration+.1", "await Promise.race([Promise.all([videoFinished,voiceFinished])", "video.pause();renderPhase='outro'"]:
               if required not in renderer_body:
                   raise SystemExit(f"Missing voiceover-synced visual loop behavior: {required}")
           if "videoEnded&&durationDone" in renderer_body or "video.currentTime<video.duration" not in renderer_body:
