@@ -1687,13 +1687,45 @@ $('filterBtn').onclick=renderArticlesTable;$('articleSearch').oninput=renderArti
 function renderExistingArticleMedia(imageUrl,videoUrl){
  const box=$('existingArticleMedia'),items=[];
  if(imageUrl)items.push('<div class="field"><strong>मौजूदा फोटो</strong><a href="'+esc(imageUrl)+'" target="_blank" rel="noopener"><img src="'+esc(imageUrl)+'" alt="खबर की मौजूदा फोटो" style="display:block;width:100%;max-width:320px;max-height:220px;object-fit:contain;border-radius:10px;margin-top:7px;background:#eef1f5"></a><button type="button" class="btn danger" data-remove-existing-media="image" style="margin-top:8px">फोटो हटाएं</button></div>');
- if(videoUrl)items.push('<div class="field"><strong>मौजूदा वीडियो</strong><video src="'+esc(videoUrl)+'" controls playsinline preload="metadata" style="display:block;width:100%;max-width:360px;max-height:240px;border-radius:10px;margin-top:7px;background:#111"></video><a href="'+esc(videoUrl)+'" target="_blank" rel="noopener" class="small">वीडियो अलग से खोलें</a><button type="button" class="btn danger" data-remove-existing-media="video" style="margin-top:8px">वीडियो हटाएं</button></div>');
+ if(videoUrl)items.push('<div class="field"><strong>मौजूदा वीडियो</strong><video src="'+esc(videoUrl)+'" controls playsinline preload="metadata" style="display:block;width:100%;max-width:360px;max-height:240px;border-radius:10px;margin-top:7px;background:#111"></video><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button type="button" class="btn soft" data-download-existing-video>⬇ वीडियो डाउनलोड करें</button><button type="button" class="btn soft" data-share-existing-video>वीडियो साझा करें</button></div><a href="'+esc(videoUrl)+'" target="_blank" rel="noopener" class="small">वीडियो अलग से खोलें</a><button type="button" class="btn danger" data-remove-existing-media="video" style="margin-top:8px">वीडियो हटाएं</button></div>');
  box.innerHTML=items.join('');
  box.querySelectorAll('[data-remove-existing-media]').forEach(btn=>btn.onclick=()=>{
   const kind=btn.dataset.removeExistingMedia;
   if(kind==='image')$('imageUrl').value='';else $('videoUrl').value='';
   renderExistingArticleMedia($('imageUrl').value.trim(),$('videoUrl').value.trim());
  });
+ const downloadBtn=box.querySelector('[data-download-existing-video]');
+ const shareBtn=box.querySelector('[data-share-existing-video]');
+ const safeBase=(($('title')?.value||'Manas-News24-video').trim().replace(/[\\/:*?"<>|]+/g,'-').replace(/\\s+/g,'-').slice(0,80)||'Manas-News24-video');
+ async function getVideoFile(){
+  const response=await fetch(videoUrl,{mode:'cors'});
+  if(!response.ok)throw new Error('वीडियो फाइल प्राप्त नहीं हो सकी।');
+  const blob=await response.blob();
+  const mime=blob.type||'video/mp4';
+  const ext=mime.includes('webm')?'webm':mime.includes('quicktime')?'mov':'mp4';
+  return new File([blob],safeBase+'.'+ext,{type:mime,lastModified:Date.now()});
+ }
+ if(downloadBtn)downloadBtn.onclick=async()=>{
+  const oldText=downloadBtn.textContent;downloadBtn.disabled=true;downloadBtn.textContent='डाउनलोड हो रहा है…';
+  try{
+   const file=await getVideoFile(),url=URL.createObjectURL(file),a=document.createElement('a');
+   a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   downloadBtn.textContent='डाउनलोड शुरू हुआ';
+  }catch(error){
+   const a=document.createElement('a');a.href=videoUrl;a.target='_blank';a.rel='noopener';a.click();
+   downloadBtn.textContent='सीधा वीडियो खोलें';
+  }finally{downloadBtn.disabled=false;setTimeout(()=>{downloadBtn.textContent=oldText},2500)}
+ };
+ if(shareBtn)shareBtn.onclick=async()=>{
+  const oldText=shareBtn.textContent;shareBtn.disabled=true;shareBtn.textContent='तैयार हो रहा है…';
+  try{
+   const file=await getVideoFile();
+   if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:$('title')?.value.trim()||'Manas News-24',text:'Manas News-24 की वीडियो खबर'});
+   else{const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);alert('इस ब्राउज़र में सीधे वीडियो साझा करना उपलब्ध नहीं है। वीडियो डाउनलोड कर दिया गया है।')}
+  }catch(error){if(error.name!=='AbortError')alert('वीडियो साझा नहीं हो सका। कृपया पहले डाउनलोड करके साझा करें।')}
+  finally{shareBtn.disabled=false;shareBtn.textContent=oldText}
+ };
 }
 const articleProcessedFiles=new WeakMap();
 function bindSingleMediaPicker(inputId,previewId,kind){
