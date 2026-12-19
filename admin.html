@@ -2148,7 +2148,7 @@ async function uploadEditorMedia(file,kind,articleId,caption,rightsStatus='permi
  const allowed=kind==='image'?['image/jpeg','image/png','image/webp']:['video/mp4','video/webm'];if(!allowed.includes(file.type))throw new Error('असमर्थित मीडिया फॉर्मेट।');
  if(kind==='image'&&file.size>50*1024*1024)throw new Error('मूल फोटो 50 MB से बड़ी है।');
  $('editorSaveStatus').textContent=kind==='image'?'फोटो का ऑटो प्रोसेसिंग हो रहा है…':'वीडियो पर लोगो और वेब अनुकूलन लागू हो रहा है…';
- const picker=$(kind==='image'?'articleImageFile':'articleVideoFile');let processed=processedOverride||articleProcessedFiles.get(picker);if(!processed)processed=kind==='image'?await optimizeArticleImage(file):await prepareArticleVideo(file);if(processed.size>(kind==='video'?100:50)*1024*1024)throw new Error(kind==='video'?'तैयार वीडियो 100 MB से बड़ी है।':'प्रोसेस्ड फोटो 50 MB से बड़ी है।');
+ const picker=$(kind==='image'?'articleImageFile':'articleVideoFile');let processed=processedOverride||articleProcessedFiles.get(picker);if(!processed)processed=kind==='image'?await optimizeArticleImage(file):await prepareArticleVideo(file);if(kind==='image'&&processed.size>50*1024*1024)throw new Error('प्रोसेस्ड फोटो 50 MB से बड़ी है।');
  const path=currentUser.id+'/'+new Date().toISOString().slice(0,10)+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+processed.name.replace(/[^a-zA-Z0-9._-]/g,'_');
  const {error}=await supabase.storage.from('news-media').upload(path,processed,{contentType:processed.type,upsert:false,cacheControl:'31536000'});if(error)throw new Error('मीडिया अपलोड नहीं हुआ: '+error.message);
  const publicUrl=supabase.storage.from('news-media').getPublicUrl(path).data.publicUrl;let width=null,height=null;
