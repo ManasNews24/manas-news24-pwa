@@ -1697,13 +1697,26 @@ function renderExistingArticleMedia(imageUrl,videoUrl){
  const downloadBtn=box.querySelector('[data-download-existing-video]');
  const shareBtn=box.querySelector('[data-share-existing-video]');
  const safeBase=(($('title')?.value||'Manas-News24-video').trim().replace(/[\\/:*?"<>|]+/g,'-').replace(/\\s+/g,'-').slice(0,80)||'Manas-News24-video');
+ async function readSharedVideoDuration(blob){
+  const objectUrl=URL.createObjectURL(blob),video=document.createElement('video');
+  video.preload='metadata';video.muted=true;video.src=objectUrl;
+  try{return await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('वीडियो की पूरी अवधि पढ़ने में समय लगा।')),15000);
+   video.onloadedmetadata=()=>{clearTimeout(timer);if(Number.isFinite(video.duration)&&video.duration>0)resolve(video.duration);else reject(new Error('वीडियो की अवधि मान्य नहीं है।'))};
+   video.onerror=()=>{clearTimeout(timer);reject(new Error('वीडियो फाइल की अवधि पढ़ी नहीं जा सकी।'))};
+   video.load();
+  })}finally{video.removeAttribute('src');video.load();URL.revokeObjectURL(objectUrl)}
+ }
  async function getVideoFile(){
-  const response=await fetch(videoUrl,{mode:'cors'});
-  if(!response.ok)throw new Error('वीडियो फाइल प्राप्त नहीं हो सकी।');
-  const blob=await response.blob();
-  const mime=blob.type||'video/mp4';
-  const ext=mime.includes('webm')?'webm':mime.includes('quicktime')?'mov':'mp4';
-  return new File([blob],safeBase+'.'+ext,{type:mime,lastModified:Date.now()});
+  const response=await fetch(videoUrl,{mode:'cors',credentials:'omit',cache:'no-store'});
+  if(response.status!==200||response.headers.get('content-range'))throw new Error('सर्वर ने पूरी वीडियो के बजाय आंशिक फाइल भेजी।');
+  const expectedBytes=Number(response.headers.get('content-length')||0),blob=await response.blob();
+  if(!blob.size||(expectedBytes>0&&blob.size!==expectedBytes))throw new Error('वीडियो अधूरी डाउनलोड हुई।');
+  const sourceDuration=await readSharedVideoDuration(blob);
+  const file=await ensureManasMp4(blob,safeBase+'.mp4',true);
+  const outputDuration=await readSharedVideoDuration(file);
+  if(Math.abs(outputDuration-sourceDuration)>Math.max(1.5,sourceDuration*.025))throw new Error('MP4 तैयार होने के बाद वीडियो की अवधि घट गई; अधूरी फाइल साझा नहीं की गई।');
+  return file;
  }
  if(downloadBtn)downloadBtn.onclick=async()=>{
   const oldText=downloadBtn.textContent;downloadBtn.disabled=true;downloadBtn.textContent='डाउनलोड हो रहा है…';
