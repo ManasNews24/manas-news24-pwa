@@ -148,7 +148,28 @@ function renderQueue(publishedRows){
 
  $('published').innerHTML=publishedRows.length?publishedRows.map(a=>{const log=latestLog(a.id);const canUpdate=log?.status==='sent'&&log.external_message_id?.startsWith('blogger:')&&!['blogger:pending','blogger:failed'].includes(log.external_message_id);return '<div class="item"><h3>'+esc(a.title)+'</h3><div class="muted">'+esc(a.dateline||'')+' · '+(a.published_at?new Date(a.published_at).toLocaleString('hi-IN'):'')+'</div>'+(a.published_url?'<a href="'+esc(a.published_url)+'" target="_blank" rel="noopener">खबर और वीडियो देखें</a><div class="actions"><button class="btn primary" data-share-published="'+esc(a.id)+'">खबर/वीडियो साझा करें</button><button class="btn" data-copy-published="'+esc(a.id)+'">लिंक कॉपी करें</button></div>':'')+(canUpdate?'<div class="actions"><button class="btn primary" data-update-published="'+a.id+'">अधिकार पुष्टि कर फोटो/वीडियो सहित अपडेट करें</button></div>':'<p class="muted">अपडेट के लिए सफल Blogger पोस्ट रिकॉर्ड उपलब्ध नहीं है।</p>')+'</div>'}).join(''):'<div class="muted">अभी प्रकाशित खबरों का रिकॉर्ड नहीं है।</div>';
  $('published').querySelectorAll('[data-update-published]').forEach(b=>b.onclick=()=>updatePublished(b.dataset.updatePublished));
- $('published').querySelectorAll('[data-share-published]').forEach(b=>b.onclick=async()=>{const a=publishedRows.find(x=>x.id===b.dataset.sharePublished);if(!a?.published_url)return;const shareData={title:a.title||'मानस न्यूज-24',text:(a.title||'मानस न्यूज-24')+' — खबर और वीडियो देखें',url:a.published_url};try{if(navigator.share){await navigator.share(shareData);return;}const wa='https://wa.me/?text='+encodeURIComponent(shareData.text+' '+shareData.url);window.open(wa,'_blank','noopener');}catch(e){if(e?.name!=='AbortError')toast('शेयर विकल्प नहीं खुला। लिंक कॉपी करें।')}});
+ $('published').querySelectorAll('[data-share-published]').forEach(b=>b.onclick=async()=>{
+  const a=publishedRows.find(x=>x.id===b.dataset.sharePublished);if(!a?.published_url)return;
+  const shareData={title:a.title||'मानस न्यूज-24',text:(a.title||'मानस न्यूज-24')+' — मानस न्यूज-24 पर पूरी खबर पढ़ें',url:a.published_url};
+  try{
+   if(navigator.share){
+    if(a.featured_image_url&&navigator.canShare&&window.File){
+     try{
+      const response=await fetch(a.featured_image_url,{mode:'cors',credentials:'omit',cache:'force-cache'});
+      if(!response.ok)throw new Error('मुख्य फोटो डाउनलोड नहीं हो सकी');
+      const blob=await response.blob();
+      if(!blob.type.startsWith('image/'))throw new Error('मुख्य फोटो का प्रारूप मान्य नहीं है');
+      const ext=blob.type.includes('png')?'png':blob.type.includes('webp')?'webp':'jpg';
+      const file=new File([blob],'manas-news-photo.'+ext,{type:blob.type});
+      if(navigator.canShare({files:[file]})){await navigator.share({...shareData,files:[file]});return;}
+     }catch(photoError){console.warn('Manas photo share fallback:',photoError);}
+    }
+    await navigator.share(shareData);return;
+   }
+   const wa='https://wa.me/?text='+encodeURIComponent(shareData.text+' '+shareData.url);
+   window.open(wa,'_blank','noopener');
+  }catch(e){if(e?.name!=='AbortError')toast('शेयर विकल्प नहीं खुला। लिंक कॉपी करें।')}
+ });
  $('published').querySelectorAll('[data-copy-published]').forEach(b=>b.onclick=async()=>{const a=publishedRows.find(x=>x.id===b.dataset.copyPublished);if(!a?.published_url)return;try{await navigator.clipboard.writeText(a.published_url);toast('खबर और वीडियो का लिंक कॉपी हो गया।')}catch{window.prompt('इस लिंक को कॉपी करें:',a.published_url)}});
 }
 
