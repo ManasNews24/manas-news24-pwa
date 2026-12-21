@@ -10,7 +10,7 @@
 :root{--navy:#101c36;--navy2:#18294b;--gold:#e6b85c;--paper:#f4f6fa;--ink:#182238;--muted:#69758b;--line:#e4e8f0;--white:#fff;--red:#b42332;--green:#16794b;--blue:#315bd6;--shadow:0 12px 34px rgba(16,28,54,.08)}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}
 .topbar{background:linear-gradient(115deg,var(--navy),#243b68);color:#fff;padding:15px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #101c3626}
-.brand{display:flex;align-items:center;gap:12px}.brandmark{width:42px;height:42px;border-radius:13px;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:20px}.brand h1{font-size:18px;margin:0}.brand small{display:block;color:#d5def0;font-size:11px;margin-top:2px}.top-actions{display:flex;align-items:center;gap:9px}.top-actions button{border:1px solid #ffffff36;background:#ffffff12;color:white;padding:9px 12px;border-radius:10px}
+.brand{display:flex;align-items:center;gap:12px}.brandmark{width:42px;height:42px;border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:20px}.brand h1{font-size:18px;margin:0}.brand small{display:block;color:#d5def0;font-size:11px;margin-top:2px}.top-actions{display:flex;align-items:center;gap:9px}.top-actions button{border:1px solid #ffffff36;background:#ffffff12;color:white;padding:9px 12px;border-radius:10px}
 .shell{max-width:1480px;margin:auto;padding:22px;display:grid;grid-template-columns:235px minmax(0,1fr);gap:22px}.sidebar{background:var(--navy);color:white;border-radius:18px;padding:16px;height:max-content;position:sticky;top:88px}.side-label{color:#9eacc8;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:10px 11px}.navbtn{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:#dbe4f7;padding:12px;border-radius:11px;text-align:left;margin:3px 0}.navbtn:hover,.navbtn.active{background:#ffffff18;color:#fff}.navbtn.active{box-shadow:inset 3px 0 var(--gold)}.navicon{width:20px;text-align:center;color:var(--gold)}
 .content{min-width:0}.welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:3px 0 20px}.eyebrow{color:var(--red);font-weight:800;font-size:11px;letter-spacing:.12em}.welcome h2{font-size:27px;margin:5px 0}.welcome p{margin:0;color:var(--muted);font-size:13px}.datepill{background:#fff;border:1px solid var(--line);padding:9px 12px;border-radius:12px;color:var(--muted);font-size:12px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:18px}.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:var(--shadow)}.stat .slabel{font-size:12px;color:var(--muted)}.stat strong{font-size:28px;display:block;margin:7px 0 3px}.stat small{font-size:11px;color:var(--muted)}.stat .dot{width:8px;height:8px;display:inline-block;border-radius:50%;background:var(--gold);margin-right:5px}
@@ -28,7 +28,7 @@
 @media(max-width:560px){
 .featuregrid{grid-template-columns:1fr}.featurecard{min-height:108px;padding:13px}
 .topbar{padding:10px 12px;gap:8px;align-items:center;flex-wrap:wrap}
-.brand{gap:8px}.brandmark{width:34px;height:34px;border-radius:10px;font-size:17px}.brand h1{font-size:15px}.brand small{font-size:9px}
+.brand{gap:8px}.brandmark{width:34px;height:34px;border-radius:50%;font-size:17px}.brand h1{font-size:15px}.brand small{font-size:9px}
 .top-actions{margin-left:auto;gap:6px}.top-actions #userBadge{display:none}.top-actions button{font-size:11px;padding:8px 9px;min-height:38px}
 .shell{display:flex;flex-direction:column;padding:8px;gap:10px}
 .sidebar{position:sticky;top:0;z-index:15;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px;border-radius:13px;overflow:visible}
@@ -625,8 +625,8 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
 
 
 /* Brand logo stays in the top bar; personal DP appears only once on dashboard */
-#appView .newsroom-logo-mark{overflow:hidden;display:grid;place-items:center;background:#fff;border:1px solid #ffffff55}
-#appView .newsroom-logo-mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+#appView .newsroom-logo-mark{overflow:hidden;display:grid;place-items:center;background:transparent;border:0;border-radius:50%}
+#appView .newsroom-logo-mark img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
 #appView .dashboard-mark{overflow:hidden;position:relative}
 #appView .dashboard-mark img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 
