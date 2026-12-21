@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560">
+<defs>
+ <radialGradient id="blue"><stop stop-color="#168cff"/><stop offset=".68" stop-color="#0639b5"/><stop offset="1" stop-color="#00165f"/></radialGradient>
+ <linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#aeb9cf"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#68758d"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff4545"/><stop offset=".45" stop-color="#e60000"/><stop offset="1" stop-color="#8b0000"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="8"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)">
+ <circle cx="500" cy="280" r="250" fill="url(#blue)" stroke="url(#silver)" stroke-width="20"/>
+ <circle cx="500" cy="280" r="224" fill="none" stroke="#8fcaff" stroke-width="5" opacity=".8"/>
+ <path d="M145 185 L860 185 L815 385 L90 385 Z" fill="url(#red)" stroke="#ff7777" stroke-width="8"/>
+ <text x="500" y="340" text-anchor="middle" font-family="Noto Sans Devanagari,Mangal,sans-serif" font-size="150" font-weight="900" fill="#fff" stroke="#8e0000" stroke-width="2" paint-order="stroke">मानस</text>
+ <path d="M210 400 L720 400 L680 485 L170 485 Z" fill="url(#silver)" stroke="#fff" stroke-width="4"/>
+ <text x="435" y="470" text-anchor="middle" font-family="Arial,sans-serif" font-size="102" font-weight="900" fill="#080808">NEWS</text>
+ <circle cx="755" cy="432" r="82" fill="url(#blue)" stroke="#fff" stroke-width="10"/>
+ <text x="755" y="466" text-anchor="middle" font-family="Arial,sans-serif" font-size="100" font-weight="900" fill="#fff">24</text>
+ <circle cx="380" cy="90" r="29" fill="#f00"/><text x="425" y="112" font-family="Arial,sans-serif" font-size="58" font-weight="800" fill="#fff">LIVE</text>
+</g></svg>
