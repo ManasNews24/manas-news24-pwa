@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs>
+ <radialGradient id="globe"><stop stop-color="#168fff"/><stop offset=".58" stop-color="#0754d7"/><stop offset="1" stop-color="#00145d"/></radialGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".32" stop-color="#9eacc4"/><stop offset=".58" stop-color="#fff"/><stop offset="1" stop-color="#64718a"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff3b35"/><stop offset=".48" stop-color="#e90000"/><stop offset="1" stop-color="#870000"/></linearGradient>
+ <linearGradient id="white" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dbe5f5"/></linearGradient>
+ <filter id="ds" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.2" fill="#39d4ff"/></pattern>
+</defs>
+<g filter="url(#ds)">
+ <circle cx="600" cy="395" r="345" fill="url(#globe)" stroke="url(#metal)" stroke-width="22"/>
+ <circle cx="600" cy="395" r="314" fill="none" stroke="#8ecbff" stroke-width="5"/>
+ <path d="M260 165 Q360 90 470 120 L520 145 470 190 405 200 365 245 315 220Z M560 110 L650 90 720 125 700 175 645 190 620 245 565 210Z M735 210 L820 200 870 255 830 295 760 280Z" fill="url(#dots)" opacity=".95"/>
+ <rect x="480" y="120" width="330" height="100" rx="48" fill="url(#red)" stroke="#ffb5b5" stroke-width="7"/>
+ <circle cx="525" cy="170" r="39" fill="#fff" stroke="#ff2424" stroke-width="7"/><path d="M513 142 L513 198 560 170Z" fill="#d80000"/>
+ <text x="675" y="193" text-anchor="middle" font-family="Arial,sans-serif" font-size="67" font-style="italic" font-weight="900" fill="#fff">LIVE</text>
+ <path d="M160 270 L1040 270 L995 505 L115 505Z" fill="url(#red)" stroke="#ff9b9b" stroke-width="9"/>
+ <text x="600" y="458" text-anchor="middle" font-family="Noto Sans Devanagari,Mangal,sans-serif" font-size="205" font-weight="900" fill="#fff" stroke="#7b0000" stroke-width="5" paint-order="stroke">मानस</text>
+ <path d="M275 515 L850 515 L820 635 L245 635Z" fill="url(#white)" stroke="#fff" stroke-width="6"/>
+ <text x="545" y="612" text-anchor="middle" font-family="Arial,sans-serif" font-size="135" font-weight="900" font-style="italic" fill="#080808">NEWS</text>
+ <circle cx="925" cy="575" r="105" fill="url(#globe)" stroke="#fff" stroke-width="12"/><circle cx="925" cy="575" r="94" fill="none" stroke="#ed1b24" stroke-width="7"/>
+ <text x="925" y="618" text-anchor="middle" font-family="Arial,sans-serif" font-size="125" font-weight="900" fill="#fff">24</text>
+ <path d="M390 650 L810 650 L780 710 L360 710Z" fill="#062b82" stroke="#d9eaff" stroke-width="5"/>
+ <text x="585" y="697" text-anchor="middle" font-family="Noto Sans Devanagari,Mangal,sans-serif" font-size="52" font-weight="900" fill="#fff">जनता की आवाज</text>
+</g></svg>
