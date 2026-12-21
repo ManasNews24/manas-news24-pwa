@@ -1176,7 +1176,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
 <body>
 <div id="loginView" class="loginwrap">
  <form id="loginForm" class="login">
-  <div class="brandmark">म</div><div class="eyebrow">MANAS NEWS-24 • NEWSROOM</div>
+  <div class="brandmark newsroom-logo-mark"><img src="./manas-news24-official-logo.svg" alt="मानस न्यूज-24 लोगो"></div><div class="eyebrow">MANAS NEWS-24 • NEWSROOM</div>
   <h2>न्यूज़रूम में आपका स्वागत है</h2><p>एडमिन द्वारा दिया गया मोबाइल नंबर या ईमेल और पासवर्ड दर्ज करें।</p>
   <div class="field"><label for="email">लॉगिन आईडी (मोबाइल नंबर / ईमेल)</label><input id="email" type="text" autocomplete="username" placeholder="मोबाइल नंबर या ईमेल"></div>
    <div class="field"><label for="password">पासवर्ड</label><input id="password" type="password" autocomplete="current-password" placeholder="पासवर्ड"></div>
@@ -1184,7 +1184,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
   <div class="foot">पहली बार प्रवेश के बाद एडमिन की अनुमति का अनुरोध भेजें। स्वीकृति मिलने पर ही न्यूज़रूम खुलेगा।</div>
  </form>
  <form id="recoveryView" class="login hidden">
-  <div class="brandmark">म</div><div class="eyebrow">MANAS NEWS-24 • PASSWORD RESET</div>
+  <div class="brandmark newsroom-logo-mark"><img src="./manas-news24-official-logo.svg" alt="मानस न्यूज-24 लोगो"></div><div class="eyebrow">MANAS NEWS-24 • PASSWORD RESET</div>
   <h2>नया पासवर्ड बनाएँ</h2><p>अपने न्यूज़रूम खाते के लिए नया सुरक्षित पासवर्ड दर्ज करें।</p>
   <div class="field"><label for="newPassword">नया पासवर्ड</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="कम से कम 8 अक्षर"></div>
   <div class="field"><label for="confirmPassword">पासवर्ड दोबारा लिखें</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="नया पासवर्ड दोहराएँ"></div>
@@ -1192,7 +1192,7 @@ button:focus-visible,.btn:focus-visible,.featurecard:focus-visible,.navbtn:focus
   <div class="foot">पासवर्ड कम से कम 8 अक्षरों का रखें। इसे किसी के साथ साझा न करें।</div>
  </form>
 </div>
-<div id="pendingAccessView" class="loginwrap hidden"><div class="login"><div class="brandmark">म</div><div class="eyebrow">MANAS NEWS-24 • ACCESS REQUEST</div><h2>एडमिन की अनुमति आवश्यक</h2><p id="pendingAccessText">आपका खाता बन गया है। न्यूज़रूम शुरू करने के लिए एडमिन से अनुमति लें।</p><button class="btn primary" id="requestAccessBtn" type="button">एडमिन को जुड़ने का अनुरोध भेजें</button><button class="btn soft" id="pendingLogoutBtn" type="button" style="margin-top:8px">लॉगआउट</button><div class="foot">अनुमति मिलने के बाद इसी लॉगिन आईडी और पासवर्ड से प्रवेश करें।</div></div></div>
+<div id="pendingAccessView" class="loginwrap hidden"><div class="login"><div class="brandmark newsroom-logo-mark"><img src="./manas-news24-official-logo.svg" alt="मानस न्यूज-24 लोगो"></div><div class="eyebrow">MANAS NEWS-24 • ACCESS REQUEST</div><h2>एडमिन की अनुमति आवश्यक</h2><p id="pendingAccessText">आपका खाता बन गया है। न्यूज़रूम शुरू करने के लिए एडमिन से अनुमति लें।</p><button class="btn primary" id="requestAccessBtn" type="button">एडमिन को जुड़ने का अनुरोध भेजें</button><button class="btn soft" id="pendingLogoutBtn" type="button" style="margin-top:8px">लॉगआउट</button><div class="foot">अनुमति मिलने के बाद इसी लॉगिन आईडी और पासवर्ड से प्रवेश करें।</div></div></div>
 
 <div id="credentialResult" class="hidden" style="position:fixed;inset:0;z-index:50;background:#081225bb;padding:16px;overflow:auto"><div class="login" style="margin:5vh auto;max-width:560px"><div class="eyebrow">NEW TEAM MEMBER</div><h2>लॉगिन विवरण तैयार</h2><p>यह पासवर्ड केवल अभी दिखाया जाएगा। इसे सुरक्षित रूप से संबंधित सदस्य तक पहुँचाएँ।</p><div class="field"><label>लॉगिन आईडी</label><input id="generatedLoginId" readonly></div><div class="field"><label>ऑटो जनरेट पासवर्ड</label><input id="generatedPassword" readonly></div><div class="field"><label>ऐप लिंक</label><input id="generatedAppLink" readonly></div><button class="btn primary" id="copyCredentialsBtn" type="button">लॉगिन विवरण कॉपी करें</button><a class="btn soft" id="shareCredentialsBtn" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px">WhatsApp पर साझा करें</a><button class="btn soft" id="closeCredentialsBtn" type="button" style="margin-top:8px">बंद करें</button></div></div>
 <div id="appView" class="hidden">
