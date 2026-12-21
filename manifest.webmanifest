@@ -12,15 +12,15 @@
   "theme_color": "#082a70",
   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "manas-news24-official-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "manas-news24-official-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ],
@@ -32,8 +32,8 @@
       "url": "./admin.html",
       "icons": [
         {
-          "src": "icon-192.png",
-          "sizes": "192x192"
+          "src": "manas-news24-official-logo.svg",
+          "sizes": "any"
         }
       ]
     },
@@ -44,8 +44,8 @@
       "url": "./local-news.html",
       "icons": [
         {
-          "src": "icon-192.png",
-          "sizes": "192x192"
+          "src": "manas-news24-official-logo.svg",
+          "sizes": "any"
         }
       ]
     },
@@ -56,8 +56,8 @@
       "url": "./reader-submit.html",
       "icons": [
         {
-          "src": "icon-192.png",
-          "sizes": "192x192"
+          "src": "manas-news24-official-logo.svg",
+          "sizes": "any"
         }
       ]
     },
@@ -68,8 +68,8 @@
       "url": "./notify.html",
       "icons": [
         {
-          "src": "icon-192.png",
-          "sizes": "192x192"
+          "src": "manas-news24-official-logo.svg",
+          "sizes": "any"
         }
       ]
     }
