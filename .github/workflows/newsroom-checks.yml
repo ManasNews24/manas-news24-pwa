@@ -182,7 +182,7 @@ jobs:
           assert.ok(brandHelper.includes('ctx.drawImage(brandLogo'), 'The official Manas News logo must be composited into the watermark');
           assert.ok(mediaSource.includes("source_attribution:$('uploadCredit').value.trim()?'स्रोत: '+$('uploadCredit').value.trim():'स्रोत विवरण लंबित'"), 'Photo metadata must preserve the entered source or mark it pending without inventing a credit');
           assert.ok(mediaSource.includes('original_object_path:uploadedOriginalPath||null'), 'The untouched original image must remain safely stored alongside the optimized copy');
-          assert.ok(mediaSource.includes("brandLogo.src='./icon-192.png'"), 'Watermark must use the repository-approved Manas News app/logo asset');
+          assert.ok(mediaSource.includes("brandLogo.src='./manas-news24-official-logo.svg'"), 'Watermark must use the repository-approved Manas News app/logo asset');
           assert.ok(mediaSource.includes("if(brandLogo.complete&&brandLogo.naturalWidth)"), 'Photo studio branding must not offer an unbranded output');
           const summarySource = aiEditor.slice(summaryStart, summaryEnd).replaceAll(': unknown', '').replaceAll(': string', '');
           const completeSummary = new Function(summarySource + '; return completeSummary;')();
