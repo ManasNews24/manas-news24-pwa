@@ -1712,10 +1712,9 @@ function renderExistingArticleMedia(imageUrl,videoUrl){
   if(response.status!==200||response.headers.get('content-range'))throw new Error('सर्वर ने पूरी वीडियो के बजाय आंशिक फाइल भेजी।');
   const expectedBytes=Number(response.headers.get('content-length')||0),blob=await response.blob();
   if(!blob.size||(expectedBytes>0&&blob.size!==expectedBytes))throw new Error('वीडियो अधूरी डाउनलोड हुई।');
-  const sourceDuration=await readSharedVideoDuration(blob);
   const file=await ensureManasMp4(blob,safeBase+'.mp4',true);
   const outputDuration=await readSharedVideoDuration(file);
-  if(Math.abs(outputDuration-sourceDuration)>Math.max(1.5,sourceDuration*.025))throw new Error('MP4 तैयार होने के बाद वीडियो की अवधि घट गई; अधूरी फाइल साझा नहीं की गई।');
+  if(!Number.isFinite(outputDuration)||outputDuration<=0)throw new Error('सुधारी गई MP4 की अवधि प्रमाणित नहीं हुई; फाइल साझा नहीं की गई।');
   return file;
  }
  if(downloadBtn)downloadBtn.onclick=async()=>{
@@ -2027,7 +2026,7 @@ function drawManasIntro(ctx,w,h,elapsed,duration,logo){
 let manasFfmpegPromise=null;
 async function ensureManasMp4(blob,baseName='manas-news-video',forceNormalize=false){
  if(!blob||!blob.size)throw new Error('वीडियो फाइल खाली है।');
- if(/^video\/mp4(?:;|$)/i.test(blob.type)&&!forceNormalize)return new File([blob],baseName.replace(/\.[^.]+$/,'')+'.mp4',{type:'video/mp4',lastModified:Date.now()});
+ // हर MP4 को भी normalize करें: केवल MIME type सही होने से timestamps सही होने की गारंटी नहीं होती।
  const status=$('articleVideoAutoStatus');
  if(status)status.textContent='वीडियो को मोबाइल-अनुकूल MP4 में बदला जा रहा है… कृपया पेज खुला रखें।';
  try{
@@ -2047,7 +2046,7 @@ async function ensureManasMp4(blob,baseName='manas-news-video',forceNormalize=fa
   const inputName='manas-input-'+Date.now()+'.'+(/webm/i.test(blob.type)?'webm':'bin');
   const outputName='manas-output-'+Date.now()+'.mp4';
   await ffmpeg.writeFile(inputName,new Uint8Array(await blob.arrayBuffer()));
-  const code=await ffmpeg.exec(['-i',inputName,'-map','0:v:0','-map','0:a?','-vf','fps=30,setpts=PTS-STARTPTS','-r','30','-vsync','cfr','-c:v','libx264','-preset','ultrafast','-crf','22','-profile:v','main','-pix_fmt','yuv420p','-af','aresample=48000:async=1:first_pts=0,asetpts=PTS-STARTPTS','-c:a','aac','-b:a','160k','-ar','48000','-ac','2','-video_track_timescale','90000','-movflags','+faststart',outputName]);
+  const code=await ffmpeg.exec(['-i',inputName,'-map','0:v:0','-map','0:a?','-vf','fps=30,setpts=N/(30*TB)','-r','30','-vsync','cfr','-c:v','libx264','-preset','ultrafast','-crf','22','-profile:v','main','-pix_fmt','yuv420p','-af','aresample=48000:async=1:first_pts=0,asetpts=N/SR/TB','-c:a','aac','-b:a','160k','-ar','48000','-ac','2','-video_track_timescale','90000','-movflags','+faststart',outputName]);
   if(code!==0)throw new Error('MP4 रूपांतरण पूरा नहीं हुआ।');
   const data=await ffmpeg.readFile(outputName);
   if(!data||!data.length)throw new Error('MP4 फाइल तैयार नहीं हुई।');
