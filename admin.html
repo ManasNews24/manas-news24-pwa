@@ -2027,25 +2027,8 @@ let manasFfmpegPromise=null;
 async function ensureManasMp4(blob,baseName='manas-news-video',forceNormalize=false){
  if(!blob||!blob.size)throw new Error('वीडियो फाइल खाली है।');
  const status=$('articleVideoAutoStatus');
- // MediaRecorder से मिला MP4 पहले ही डिवाइस के native encoder ने बनाया है।
- // उसे दोबारा FFmpeg-WASM में encode करना मोबाइल पर अनावश्यक RAM/CPU लेता है और अक्सर विफल होता है।
- // caller पहले ही रिकॉर्डिंग की वास्तविक अवधि को अपेक्षित अवधि से मिलाकर जाँचता है।
- const inputMime=String(blob.type||'').toLowerCase().split(';',1)[0].trim();
- const isNativeMp4=inputMime==='video/mp4'||/\.mp4$/i.test(String(baseName||''));
- if(isNativeMp4){
-  const checkUrl=URL.createObjectURL(blob),checkVideo=document.createElement('video');
-  checkVideo.preload='metadata';checkVideo.src=checkUrl;
-  try{
-   await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error('Native MP4 की अवधि जाँच समय पर पूरी नहीं हुई।')),12000);
-    checkVideo.onloadedmetadata=()=>{clearTimeout(timer);resolve()};
-    checkVideo.onerror=()=>{clearTimeout(timer);reject(new Error('Native MP4 पढ़ा नहीं जा सका।'))};
-   });
-   if(!Number.isFinite(checkVideo.duration)||checkVideo.duration<=0)throw new Error('Native MP4 की अवधि प्रमाणित नहीं हुई।');
-   if(status)status.textContent='डिवाइस का तैयार MP4 सुरक्षित रखा गया।';
-   return new File([blob],baseName.replace(/\\.[^.]+$/,'')+'.mp4',{type:'video/mp4',lastModified:Date.now()});
-  }finally{checkVideo.removeAttribute('src');checkVideo.load();URL.revokeObjectURL(checkUrl);}
- }
+ // सभी MP4/WebM इनपुट को एक समान timestamp-normalization से गुजारें।
+ // मोबाइल MP4 में भी non-monotonic DTS हो सकता है; MIME के आधार पर bypass न करें।
  // केवल WebM/अन्य इनपुट को FFmpeg से MP4 में बदलें।
  
  if(status)status.textContent='वीडियो को मोबाइल-अनुकूल MP4 में बदला जा रहा है… कृपया पेज खुला रखें।';
